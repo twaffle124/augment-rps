@@ -87,7 +87,9 @@ export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({ onClose })
               >
                 <div className="flex h-full flex-col rounded-lg border-2 border-black bg-[#FFFDF7] p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-2xl">{aug.icon}</span>
+                    <span className="inline-flex h-9 w-9 items-center justify-center overflow-hidden whitespace-nowrap rounded-lg border-2 border-black bg-[#F4F1EA] text-2xl leading-none">
+                      {aug.icon}
+                    </span>
                     <span
                       className={`rounded border-2 border-black px-2 py-0.5 text-[10px] font-black ${tier.badgeBg} ${tier.badgeText}`}
                     >

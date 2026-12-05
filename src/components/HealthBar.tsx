@@ -9,6 +9,7 @@ interface HealthBarProps {
   accentColor: 'blue' | 'red';
   align: 'left' | 'right';
   isActiveTurn?: boolean;
+  highlightedAugments?: string[];
 }
 
 export const HealthBar: React.FC<HealthBarProps> = ({
@@ -17,6 +18,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   accentColor,
   align,
   isActiveTurn = false,
+  highlightedAugments = [],
 }) => {
   const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
   const [trailPct, setTrailPct] = useState(hpPct);
@@ -119,14 +121,14 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           )}
         {player.mjpReady && (
           <span className="rounded border-2 border-black bg-[#C084FC] px-1.5 py-0.5 text-[10px] font-black text-black">
-            ✊✌️🖐️ 묵찌빠 ON
+            ⚔️ 묵찌빠 ON
           </span>
         )}
         {!player.mjpReady &&
           player.augments.includes('muk_jji_ppa') &&
           player.mjpCooldown > 0 && (
             <span className="rounded border border-black bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
-              묵찌빠 {player.mjpCooldown}R 후
+              ⚔️ 묵찌빠 {player.mjpCooldown}R 후
             </span>
           )}
         {hasNowForReal && (
@@ -164,7 +166,12 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           <span className="text-[11px] font-bold text-neutral-400">없음</span>
         ) : (
           player.augments.map((augId) => (
-            <AugmentBadge key={augId} augmentId={augId} align={align} />
+            <AugmentBadge
+              key={augId}
+              augmentId={augId}
+              align={align}
+              highlighted={highlightedAugments.includes(augId)}
+            />
           ))
         )}
       </div>

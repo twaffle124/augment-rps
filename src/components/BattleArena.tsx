@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
 import { ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
-import { GameMode, HandType, MatchState, PlayerSlot } from '../types/game';
+import { FlashEventBanner, GameMode, HandType, MatchState, PlayerSlot } from '../types/game';
 import { sound } from '../utils/sound';
 import { HandIcon } from './HandIcon';
 import { HealthBar } from './HealthBar';
@@ -79,7 +79,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [timeLeft, setTimeLeft] = useState<number>(ROUND_TIMER_SECONDS);
   const autoPickedRef = useRef<string>('');
   const [shakeClass, setShakeClass] = useState<string>('');
+  const [activeFlash, setActiveFlash] = useState<FlashEventBanner | null>(null);
   const lastSoundKeyRef = useRef<string>('');
+  const lastDraftNoticeRef = useRef<string | null>(null);
 
   const mjpStep = state.mjpState?.step ?? 0;
   const timerKey = `${state.round}-${mjpStep}-${state.phase}-${state.localTurn}`;
@@ -134,6 +136,30 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     onSelectHand,
   ]);
 
+  // Trigger dramatic flash banner & sound when Thief steals an augment after draft
+  useEffect(() => {
+    if (state.phase === 'choosing' && state.draftNotice && state.draftNotice !== lastDraftNoticeRef.current) {
+      lastDraftNoticeRef.current = state.draftNotice;
+      sound.playDramaticEvent();
+      setShakeClass('animate-shake-heavy');
+      setActiveFlash({
+        icon: '🦝',
+        title: '도둑 강탈 발동!!',
+        subtitle: state.draftNotice.replace(/^🦝\s*/, ''),
+        theme: 'rainbow',
+      });
+      const t1 = window.setTimeout(() => setShakeClass(''), 650);
+      const t2 = window.setTimeout(() => setActiveFlash(null), 1600);
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
+    if (!state.draftNotice) {
+      lastDraftNoticeRef.current = null;
+    }
+  }, [state.phase, state.draftNotice]);
+
   useEffect(() => {
     if (state.phase !== 'revealing' || !state.lastResolution) return;
     const res = state.lastResolution;
@@ -150,7 +176,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         setShakeClass('animate-shake-light');
       }
 
-      if (res.mjpTriggered || res.mjpContinued) {
+      if (res.flashEvent) {
+        setActiveFlash(res.flashEvent);
+        sound.playDramaticEvent();
+      } else if (res.mjpTriggered || res.mjpContinued) {
         sound.playShield();
       } else if (res.p1ShieldCapped || res.p2ShieldCapped) {
         sound.playShield();
@@ -172,10 +201,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     }, 180);
 
     const clearShake = window.setTimeout(() => setShakeClass(''), 800);
+    const clearFlash = window.setTimeout(() => setActiveFlash(null), 1750);
 
     return () => {
       window.clearTimeout(hitTimer);
       window.clearTimeout(clearShake);
+      window.clearTimeout(clearFlash);
     };
   }, [state.phase, state.lastResolution]);
 
@@ -198,9 +229,19 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   const getHandCardBonusBadge = (player: typeof activeChooser, hand: HandType): string | null => {
     const bonuses: string[] = [];
-    if (hand === 'rock' && player.augments.includes('stronger_rock')) bonuses.push('+15');
-    if (hand === 'scissors' && player.augments.includes('stronger_scissors')) bonuses.push('+15');
-    if (hand === 'paper' && player.augments.includes('stronger_paper')) bonuses.push('+15');
+    if (hand === 'rock' && player.augments.includes('stronger_rock')) bonuses.push('+10');
+    if (hand === 'scissors' && player.augments.includes('stronger_scissors')) bonuses.push('+10');
+    if (hand === 'paper' && player.augments.includes('stronger_paper')) bonuses.push('+10');
+    if (player.augments.includes('mind_games') && mySentBluff === hand) bonuses.push('예고+8');
+    if (player.augments.includes('power_scouter')) {
+      const maxCount = Math.max(oppHist.rock, oppHist.scissors, oppHist.paper);
+      if (maxCount > 0) {
+        const mostUsed = ALL_HANDS.filter((h) => oppHist[h] === maxCount);
+        if (mostUsed.includes(HAND_META[hand].beats)) {
+          bonuses.push('카운터+7');
+        }
+      }
+    }
     if (player.augments.includes('play_it_again') && player.lastWonHand === hand) {
       bonuses.push('연승+15');
     }
@@ -353,7 +394,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg border-2 border-black bg-[#FFFDF7] px-3 py-2 text-center">
             <Swords className="h-4 w-4 stroke-[3] text-[#9333EA]" />
             <span className="font-display text-base text-[#9333EA] sm:text-lg">
-              ✊✌️🖐️ 묵찌빠 연장전 (STEP {state.mjpState?.step})!
+              ⚔️ 묵찌빠 연장전 (STEP {state.mjpState?.step})!
             </span>
             <span className="rounded border-2 border-black bg-[#FFD60A] px-2 py-0.5 text-xs font-black text-black">
               현재 공격권: {mjpAttackerName} (같은 패면 승리!)
@@ -374,6 +415,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             state.phase === 'choosing' &&
             state.localTurn === 'p1'
           }
+          highlightedAugments={
+            state.phase === 'revealing' && res ? res.triggeredAugments[leftSlot] : []
+          }
         />
         <HealthBar
           player={rightPlayer}
@@ -385,8 +429,42 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             state.phase === 'choosing' &&
             state.localTurn === 'p2'
           }
+          highlightedAugments={
+            state.phase === 'revealing' && res ? res.triggeredAugments[rightSlot] : []
+          }
         />
       </section>
+
+      {/* Dramatic Cut-In Flash Event Banner Overlay */}
+      {activeFlash && (
+        <div className="pointer-events-none fixed inset-x-0 top-1/3 z-50 flex justify-center px-4">
+          <div
+            className={`animate-flash-banner max-w-xl rounded-2xl border-[4px] border-black p-1.5 shadow-[8px_8px_0px_#111] ${
+              activeFlash.theme === 'rainbow'
+                ? 'tier-legendary-bg'
+                : activeFlash.theme === 'red'
+                  ? 'bg-[#FF4D4D]'
+                  : activeFlash.theme === 'purple'
+                    ? 'bg-[#9333EA]'
+                    : 'bg-[#FFD60A]'
+            }`}
+          >
+            <div className="flex items-center gap-3 rounded-xl border-[3px] border-black bg-[#FFFDF7] px-5 py-3">
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-xl border-2 border-black bg-[#FFD60A] text-3xl shadow-[3px_3px_0px_#111]">
+                {activeFlash.icon}
+              </span>
+              <div className="text-left">
+                <div className="font-display text-xl leading-tight text-black sm:text-2xl">
+                  {activeFlash.title}
+                </div>
+                <div className="mt-0.5 text-xs font-black text-neutral-700 sm:text-sm">
+                  {activeFlash.subtitle}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Tabletop Duel Stage */}
       <main className="brutal-card relative flex flex-1 flex-col justify-between rounded-2xl bg-[#FFFDF7] p-4 sm:p-6">
@@ -741,10 +819,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       return (
                         <span
                           key={idx}
-                          className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2.5 py-1 text-xs font-black shadow-[2px_2px_0px_#111] ${chipColor}`}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-black px-2.5 py-1 text-xs font-black shadow-[2px_2px_0px_#111] ${chipColor}`}
                         >
+                          {item.icon && (
+                            <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden whitespace-nowrap text-sm leading-none">
+                              {item.icon}
+                            </span>
+                          )}
                           <span>{item.label}</span>
-                          <span className="rounded bg-black/15 px-1 font-num">{item.value}</span>
+                          <span className="rounded bg-black/15 px-1.5 py-0.5 font-num">{item.value}</span>
                         </span>
                       );
                     })}

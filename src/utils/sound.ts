@@ -235,6 +235,35 @@ class SoundEngine {
     });
   }
 
+  /** Dramatic event sting (Muk-Jji-Ppa, Thief, Last Spark, 1.75x burst, Bored Quit) */
+  public playDramaticEvent(): void {
+    this.playHit(true);
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const chord = [261.63, 329.63, 392.0, 523.25, 659.25];
+    chord.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2200, now + i * 0.035);
+      filter.frequency.exponentialRampToValueAtTime(600, now + i * 0.035 + 0.36);
+
+      osc.frequency.setValueAtTime(f, now + i * 0.035);
+      gain.gain.setValueAtTime(0.1, now + i * 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.035 + 0.38);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.035);
+      osc.stop(now + i * 0.035 + 0.4);
+    });
+  }
+
   /** Metallic clink for draw clash */
   public playDraw(): void {
     const ctx = this.getContext();

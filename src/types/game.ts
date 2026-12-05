@@ -50,9 +50,17 @@ export interface CombatPopup {
 }
 
 export interface DamageBreakdownItem {
+  icon?: string;
   label: string;
   value: string;
   accent?: 'red' | 'blue' | 'yellow' | 'green' | 'purple';
+}
+
+export interface FlashEventBanner {
+  icon: string;
+  title: string;
+  subtitle: string;
+  theme: 'gold' | 'red' | 'purple' | 'rainbow';
 }
 
 export interface RoundResolution {
@@ -73,6 +81,11 @@ export interface RoundResolution {
   mjpTriggered: boolean;
   mjpContinued: boolean;
   mjpFinished: boolean;
+  triggeredAugments: {
+    p1: string[];
+    p2: string[];
+  };
+  flashEvent: FlashEventBanner | null;
   shake: 'none' | 'light' | 'heavy';
   headline: string;
   breakdown: DamageBreakdownItem[];

@@ -112,7 +112,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                     </div>
 
                     {/* Icon Medallion */}
-                    <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-xl border-[3px] border-black bg-[#F4F1EA] text-3xl shadow-[3px_3px_0px_#111] transition-transform duration-150 group-hover:rotate-[-6deg] group-hover:scale-105">
+                    <div className="mb-3 flex h-16 w-16 items-center justify-center overflow-hidden whitespace-nowrap rounded-xl border-[3px] border-black bg-[#F4F1EA] text-3xl shadow-[3px_3px_0px_#111] transition-transform duration-150 group-hover:rotate-[-6deg] group-hover:scale-105">
                       {aug.icon}
                     </div>
 

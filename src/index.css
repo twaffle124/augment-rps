@@ -302,3 +302,71 @@
   -webkit-text-stroke: 5px #111111;
   paint-order: stroke fill;
 }
+
+/* Triggered Augment Badge Pulse + Scale + Bright Glow */
+@keyframes augment-trigger-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 2px 2px 0px #111111, 0 0 0 0 rgba(255, 214, 10, 0.95);
+  }
+  30% {
+    transform: scale(1.22) rotate(-2deg);
+    box-shadow: 4px 4px 0px #111111, 0 0 0 8px rgba(255, 214, 10, 0.55);
+  }
+  60% {
+    transform: scale(1.12) rotate(1deg);
+    box-shadow: 3px 3px 0px #111111, 0 0 0 4px rgba(255, 107, 0, 0.45);
+  }
+  100% {
+    transform: scale(1.06);
+    box-shadow: 3px 3px 0px #111111, 0 0 0 3px rgba(255, 214, 10, 0.75);
+  }
+}
+
+.animate-augment-trigger {
+  animation: augment-trigger-pulse 0.75s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+  z-index: 30;
+}
+
+@keyframes mini-tag-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1);
+  }
+}
+
+.animate-mini-tag-pop {
+  animation: mini-tag-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+}
+
+/* Dramatic Event Cut-in Flash Banner */
+@keyframes flash-banner-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) skewX(-6deg) translateY(-16px);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.05) skewX(-3deg) translateY(0);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1) skewX(-3deg) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95) skewX(-3deg) translateY(-12px);
+  }
+}
+
+.animate-flash-banner {
+  animation: flash-banner-in 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

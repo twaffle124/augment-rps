@@ -92,7 +92,7 @@ export function App() {
     clearAutoAdvance();
     const cur = stateRef.current;
     if (!cur || cur.phase !== 'revealing') return;
-    const next = advanceAfterReveal(cur);
+    const next = advanceAfterReveal(cur, 'online');
     setOpponentReadyNotice(false);
     updateMatchState(next);
     peerRef.current?.send({
@@ -112,6 +112,8 @@ export function App() {
         cur.round,
         cur.consecutiveDraws,
         cur.mjpState,
+        cur.p1Bluff,
+        cur.p2Bluff,
       );
       const revealedState: MatchState = {
         ...cur,
@@ -160,7 +162,7 @@ export function App() {
         // HOST handles Guest messages
         switch (msg.type) {
           case 'HELLO': {
-            const initial = createInitialMatchState(hostNameRef.current, msg.name || '게스트');
+            const initial = createInitialMatchState(hostNameRef.current, msg.name || '게스트', 'online');
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
             setRematchRequested(false);
@@ -175,7 +177,7 @@ export function App() {
           case 'GUEST_REROLL_AUGMENT': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'augment_draft') return;
-            const rerolled = rerollDraftForPlayer(cur, 'p2');
+            const rerolled = rerollDraftForPlayer(cur, 'p2', 'online');
             updateMatchState(rerolled);
             peerRef.current?.send({
               type: 'SYNC_STATE',
@@ -218,7 +220,7 @@ export function App() {
           case 'REMATCH_REQUEST': {
             const cur = stateRef.current;
             if (!cur) return;
-            const fresh = createInitialMatchState(cur.p1.name, cur.p2.name);
+            const fresh = createInitialMatchState(cur.p1.name, cur.p2.name, 'online');
             setOpponentReadyNotice(false);
             setRematchRequested(false);
             updateMatchState(fresh);
@@ -280,7 +282,7 @@ export function App() {
     setMode('local');
     setMySlot('p1');
     mySlotRef.current = 'p1';
-    const initial = createInitialMatchState(p1Name, p2Name);
+    const initial = createInitialMatchState(p1Name, p2Name, 'local');
     updateMatchState(initial);
     setScreen('battle');
   };
@@ -358,13 +360,13 @@ export function App() {
       if (!cur || cur.phase !== 'augment_draft') return;
 
       if (mode === 'local') {
-        updateMatchState(rerollDraftForPlayer(cur, slot));
+        updateMatchState(rerollDraftForPlayer(cur, slot, 'local'));
         return;
       }
 
       // Online Mode
       if (mySlotRef.current === 'p1') {
-        const rerolled = rerollDraftForPlayer(cur, 'p1');
+        const rerolled = rerollDraftForPlayer(cur, 'p1', 'online');
         updateMatchState(rerolled);
         peerRef.current?.send({
           type: 'SYNC_STATE',
@@ -455,6 +457,8 @@ export function App() {
             cur.round,
             cur.consecutiveDraws,
             cur.mjpState,
+            cur.p1Bluff,
+            cur.p2Bluff,
           );
           updateMatchState({
             ...cur,
@@ -500,7 +504,7 @@ export function App() {
     const cur = stateRef.current;
     if (!cur || cur.phase !== 'revealing') return;
     if (mode === 'local') {
-      updateMatchState(advanceAfterReveal(cur));
+      updateMatchState(advanceAfterReveal(cur, 'local'));
     } else if (mySlotRef.current === 'p1') {
       hostAdvanceAfterReveal();
     }
@@ -510,12 +514,12 @@ export function App() {
     const cur = stateRef.current;
     if (!cur) return;
     if (mode === 'local') {
-      updateMatchState(createInitialMatchState(cur.p1.name, cur.p2.name));
+      updateMatchState(createInitialMatchState(cur.p1.name, cur.p2.name, 'local'));
       return;
     }
 
     if (mySlotRef.current === 'p1') {
-      const fresh = createInitialMatchState(cur.p1.name, cur.p2.name);
+      const fresh = createInitialMatchState(cur.p1.name, cur.p2.name, 'online');
       setOpponentReadyNotice(false);
       setRematchRequested(false);
       updateMatchState(fresh);

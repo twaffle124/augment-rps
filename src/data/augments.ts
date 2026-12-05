@@ -92,8 +92,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'STRONGER ROCK',
     tier: 'common',
     icon: '✊',
-    shortTag: '바위 +15',
-    description: '바위(✊)로 승리 시 추가 피해량 +15를 입힙니다.',
+    shortTag: '바위 +10',
+    description: '바위(✊)로 승리 시 추가 피해량 +10을 입힙니다.',
   },
   {
     id: 'stronger_scissors',
@@ -101,8 +101,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'STRONGER SCISSORS',
     tier: 'common',
     icon: '✌️',
-    shortTag: '가위 +15',
-    description: '가위(✌️)로 승리 시 추가 피해량 +15를 입힙니다.',
+    shortTag: '가위 +10',
+    description: '가위(✌️)로 승리 시 추가 피해량 +10을 입힙니다.',
   },
   {
     id: 'stronger_paper',
@@ -110,8 +110,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'STRONGER PAPER',
     tier: 'common',
     icon: '🖐️',
-    shortTag: '보 +15',
-    description: '보(🖐️)로 승리 시 추가 피해량 +15를 입힙니다.',
+    shortTag: '보 +10',
+    description: '보(🖐️)로 승리 시 추가 피해량 +10을 입힙니다.',
   },
   {
     id: 'sturdy_shield',
@@ -128,8 +128,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'FIRST AID',
     tier: 'common',
     icon: '🩹',
-    shortTag: '즉시+15 / 승+5',
-    description: '장착 즉시 체력 +15, 라운드 승리 시마다 체력 +5를 회복합니다.',
+    shortTag: '즉시+10 / 승+5',
+    description: '장착 즉시 체력 +10, 라운드 승리 시마다 체력 +5를 회복합니다.',
   },
   {
     id: 'mind_games',
@@ -137,8 +137,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'MIND GAMES',
     tier: 'common',
     icon: '🎭',
-    shortTag: '가짜 패 예고',
-    description: '패 선택 전, 상대 화면에 가짜 예고 패(바위/가위/보)를 보낼 수 있는 블러핑 버튼 3개가 활성화됩니다.',
+    shortTag: '예고 블러핑 / 적중 +8',
+    description: '패 선택 전 상대 화면에 예고 패를 보낼 수 있으며, 예고한 패를 실제로 내서 승리 시 추가 피해량 +8을 입힙니다.',
   },
   {
     id: 'power_scouter',
@@ -146,8 +146,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'POWER SCOUTER',
     tier: 'common',
     icon: '📊',
-    shortTag: '상대 패 비율 표시',
-    description: '매 라운드 상대가 지금까지 낸 바위/가위/보 사용 비율(%)을 화면에 표시합니다.',
+    shortTag: '패 비율 / 카운터 +7',
+    description: '상대가 낸 패 비율(%)을 표시하며, 상대가 가장 많이 낸 패(공동 1위 인정)를 카운터쳐서 승리 시 추가 피해량 +7을 입힙니다.',
   },
 
   // ================= 희귀 / RARE (5종) =================
@@ -204,8 +204,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'THORNS ARMOR',
     tier: 'epic',
     icon: '🌵',
-    shortTag: '피해량 50% 반사',
-    description: '패배 시 받은 피해량의 50%를 상대에게 반사합니다.',
+    shortTag: '피해량 35% 반사',
+    description: '패배 시 받은 피해량의 35%를 상대에게 반사합니다.',
   },
   {
     id: 'play_it_again',
@@ -261,16 +261,16 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'legendary',
     icon: '💎',
     shortTag: '3R마다 피해 상한 10',
-    description: '장착 즉시 & 이후 3라운드마다 1회 충전되며, 다음 패배 시 받는 피해량의 상한을 최대 10으로 제한합니다.',
+    description: '장착 후 3라운드마다 1회 충전되며, 다음 패배 시 받는 피해량의 상한을 최대 10으로 제한합니다.',
   },
   {
     id: 'muk_jji_ppa',
     name: '묵찌빠',
     enName: 'MUK-JJI-PPA',
     tier: 'legendary',
-    icon: '✊✌️🖐️',
-    shortTag: '2R마다 연장전 돌입',
-    description: '장착 즉시 & 이후 2라운드마다 1회 활성화. 패배 시 즉시 피해를 입지 않고 묵찌빠 연장전에 돌입해 승패가 날 때까지 반복합니다.',
+    icon: '⚔️',
+    shortTag: '3R마다 연장전 돌입',
+    description: '장착 즉시 & 이후 3라운드마다 1회 활성화. 패배 시 즉시 피해를 입지 않고 묵찌빠 연장전에 돌입해 승패가 날 때까지 반복합니다.',
   },
   {
     id: 'thief',
@@ -278,8 +278,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'THIEF',
     tier: 'legendary',
     icon: '🦝',
-    shortTag: '상대 증강 1개 강탈',
-    description: '장착 즉시 상대가 보유한 무작위 증강 1개를 강탈해 내 증강으로 추가하고 상대 목록에서 제거합니다. (장착 즉시 효과 발동)',
+    shortTag: '미보유 증강 1개 강탈',
+    description: '장착 즉시 상대가 보유한 증강 중 내가 없는 무작위 1개를 강탈해 새로 장착합니다. (장착 즉시 효과 발동)',
   },
 ];
 
