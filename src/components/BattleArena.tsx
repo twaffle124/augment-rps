@@ -749,9 +749,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="rounded border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 text-[9px] font-black text-neutral-700 sm:px-2 sm:text-[10px]">
-                  {isMjpActive ? '같은 패=승리' : '가위>보>바위'}
-                </span>
+                {isMjpActive && (
+                  <span className="rounded border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 text-[9px] font-black text-neutral-700 sm:px-2 sm:text-[10px]">
+                    같은 패=승리
+                  </span>
+                )}
               </div>
 
               {/* Right Card Slot */}
