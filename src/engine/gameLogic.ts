@@ -980,21 +980,32 @@ export function resolveRound(
   }
 
   // Tick cooldowns at end of a completed round
+  // 활성화 턴에 발동하지 못했더라도 턴이 끝나면 소모되어 다시 3라운드 대기
   const tickCooldowns = (
     pl: PlayerState,
     justShield: boolean,
     justMjp: boolean,
   ) => {
-    if (pl.augments.includes('insane_shield') && !pl.shieldReady && !justShield) {
-      pl.shieldCooldown = Math.max(0, pl.shieldCooldown - 1);
-      if (pl.shieldCooldown === 0) {
-        pl.shieldReady = true;
+    if (pl.augments.includes('insane_shield')) {
+      if (pl.shieldReady) {
+        pl.shieldReady = false;
+        pl.shieldCooldown = 3;
+      } else if (!justShield) {
+        pl.shieldCooldown = Math.max(0, pl.shieldCooldown - 1);
+        if (pl.shieldCooldown === 0) {
+          pl.shieldReady = true;
+        }
       }
     }
-    if (pl.augments.includes('muk_jji_ppa') && !pl.mjpReady && !justMjp) {
-      pl.mjpCooldown = Math.max(0, pl.mjpCooldown - 1);
-      if (pl.mjpCooldown === 0) {
-        pl.mjpReady = true;
+    if (pl.augments.includes('muk_jji_ppa')) {
+      if (pl.mjpReady) {
+        pl.mjpReady = false;
+        pl.mjpCooldown = 3;
+      } else if (!justMjp) {
+        pl.mjpCooldown = Math.max(0, pl.mjpCooldown - 1);
+        if (pl.mjpCooldown === 0) {
+          pl.mjpReady = true;
+        }
       }
     }
   };
