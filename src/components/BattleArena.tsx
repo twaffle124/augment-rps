@@ -694,9 +694,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                           ✓
                         </div>
                         <span className="font-display text-base sm:text-lg">선택 완료!</span>
-                        <span className="mt-0.5 text-[10px] font-bold text-blue-100 sm:text-[11px]">
-                          동시 공개 대기
-                        </span>
                       </>
                     ) : (
                       <>
@@ -772,9 +769,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                           🃏
                         </div>
                         <span className="font-display text-base sm:text-lg">선택 완료!</span>
-                        <span className="mt-0.5 text-[10px] font-bold text-red-100 sm:text-[11px]">
-                          비밀 카드 세트
-                        </span>
                       </>
                     ) : (
                       <>
