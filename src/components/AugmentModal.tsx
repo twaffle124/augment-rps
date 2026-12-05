@@ -46,9 +46,9 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
     autoPickedRef.current = false;
   }, [round, pickerName]);
 
-  // Wall-clock tick + visibility/focus recovery (immune to mobile background sleep!)
+  // Countdown tick (only in online mode; silent until <= 10s, then audible & visible)
   useEffect(() => {
-    if (pickedId !== null) return;
+    if (mode === 'local' || pickedId !== null) return;
 
     const syncRemaining = () => {
       const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
@@ -73,11 +73,11 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
       document.removeEventListener('visibilitychange', handleResume);
       window.removeEventListener('focus', handleResume);
     };
-  }, [pickedId, round, pickerName]);
+  }, [mode, pickedId, round, pickerName]);
 
-  // Auto-select a random augment when 30s expires
+  // Auto-select a random augment when 30s expires (online mode only)
   useEffect(() => {
-    if (pickedId !== null || timeLeft > 0 || autoPickedRef.current) return;
+    if (mode === 'local' || pickedId !== null || timeLeft > 0 || autoPickedRef.current) return;
     if (choices.length === 0) return;
 
     autoPickedRef.current = true;
@@ -89,7 +89,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
     onSelect(randomPick, true);
   }, [timeLeft, pickedId, choices, onSelect]);
 
-  const showUrgentCountdown = pickedId === null && timeLeft <= 10;
+  const showUrgentCountdown = mode === 'online' && pickedId === null && timeLeft <= 10;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6">
