@@ -43,45 +43,47 @@ export const HealthBar: React.FC<HealthBarProps> = ({
 
   return (
     <div
-      className={`brutal-panel relative rounded-xl bg-[#FFFDF7] p-3 sm:p-4 ${
+      className={`brutal-panel relative rounded-xl bg-[#FFFDF7] p-2.5 sm:p-4 ${
         isActiveTurn ? 'ring-4 ring-[#FFD60A]' : ''
       }`}
     >
       {/* Top Row: Identity + Numeric HP */}
       <div
-        className={`mb-2 flex items-center justify-between gap-2 ${
+        className={`mb-1.5 flex items-center justify-between gap-1 sm:mb-2 sm:gap-2 ${
           align === 'right' ? 'flex-row-reverse' : ''
         }`}
       >
         <div
-          className={`flex items-center gap-2 ${
+          className={`flex min-w-0 items-center gap-1 sm:gap-2 ${
             align === 'right' ? 'flex-row-reverse text-right' : ''
           }`}
         >
           <span
-            className={`rounded-md border-2 border-black px-2 py-0.5 text-[11px] font-black uppercase shadow-[2px_2px_0px_#111] ${badgeColor}`}
+            className={`shrink-0 rounded-md border-2 border-black px-1.5 py-0.5 text-[9px] font-black uppercase shadow-[2px_2px_0px_#111] sm:px-2 sm:text-[11px] ${badgeColor}`}
           >
             {label}
           </span>
-          <span className="font-display max-w-[120px] truncate text-lg sm:max-w-[160px] sm:text-xl">
+          <span className="font-display truncate text-sm sm:text-xl">
             {player.name}
           </span>
         </div>
 
-        <div className="flex items-baseline gap-1 rounded-lg border-2 border-black bg-[#F4F1EA] px-2.5 py-0.5">
+        <div className="flex shrink-0 items-baseline gap-0.5 rounded-lg border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 sm:gap-1 sm:px-2.5">
           <span
-            className={`font-num text-xl font-black leading-none sm:text-2xl ${
+            className={`font-num text-sm font-black leading-none sm:text-2xl ${
               isLowHp ? 'text-[#FF4D4D]' : 'text-black'
             }`}
           >
             {player.hp}
           </span>
-          <span className="font-num text-xs font-bold text-neutral-600">/{player.maxHp}</span>
+          <span className="font-num text-[10px] font-bold text-neutral-600 sm:text-xs">
+            /{player.maxHp}
+          </span>
         </div>
       </div>
 
       {/* Chunky Neo-Brutalist HP Bar */}
-      <div className="relative h-6 w-full overflow-hidden rounded-lg border-[3px] border-black bg-[#E5E0D5]">
+      <div className="relative h-4 w-full overflow-hidden rounded-lg border-[2.5px] border-black bg-[#E5E0D5] sm:h-6 sm:border-[3px]">
         <div
           className={`absolute top-0 bottom-0 bg-[#FFD60A] transition-all duration-500 ease-out ${
             align === 'right' ? 'right-0' : 'left-0'

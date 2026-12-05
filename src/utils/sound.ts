@@ -38,6 +38,15 @@ class SoundEngine {
     return this.muted;
   }
 
+  private vibrate(pattern: number | number[]): void {
+    if (this.muted || typeof navigator === 'undefined') return;
+    try {
+      navigator.vibrate?.(pattern);
+    } catch {
+      // ignore unsupported browsers
+    }
+  }
+
   private createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
     const sampleRate = ctx.sampleRate;
     const length = Math.floor(sampleRate * durationSec);
@@ -72,6 +81,7 @@ class SoundEngine {
 
   /** Chunky wooden board-game piece placement */
   public playTokenPlace(): void {
+    this.vibrate(15);
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -170,6 +180,7 @@ class SoundEngine {
 
   /** Analog punchy comic hit sound */
   public playHit(heavy = false): void {
+    this.vibrate(heavy ? [45, 25, 65] : 28);
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -238,6 +249,7 @@ class SoundEngine {
   /** Dramatic event sting (Muk-Jji-Ppa, Thief, Last Spark, 1.75x burst, Bored Quit) */
   public playDramaticEvent(): void {
     this.playHit(true);
+    this.vibrate([55, 30, 85]);
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;

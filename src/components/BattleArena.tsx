@@ -313,6 +313,39 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     }
   }, [state.round, state.phase]);
 
+  // Keep mobile screen awake during active battle using Wake Lock API
+  useEffect(() => {
+    let sentinel: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+
+    const requestWakeLock = async () => {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+        };
+        if (!nav.wakeLock || cancelled) return;
+        sentinel = await nav.wakeLock.request('screen');
+      } catch {
+        // ignore if unsupported or battery saver blocks it
+      }
+    };
+
+    requestWakeLock();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      sentinel?.release().catch(() => {});
+    };
+  }, []);
+
   const getHandCardBonusBadge = (player: typeof activeChooser, hand: HandType): string | null => {
     const bonuses: string[] = [];
     if (hand === 'rock' && player.augments.includes('stronger_rock')) bonuses.push('+10');
@@ -508,8 +541,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
         )}
 
-      {/* Dual Player HUDs */}
-      <section className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+      {/* Dual Player HUDs (2-column compact on mobile too for one-screen play) */}
+      <section className="mb-3 grid grid-cols-2 gap-2 sm:mb-4 sm:gap-3">
         <HealthBar
           player={leftPlayer}
           label={mode === 'online' ? 'YOU' : 'P1'}
