@@ -204,12 +204,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [state.phase, activeChooserChoice, activeChooserSlot, disconnectedNotice, onSelectHand]);
 
-  // PC keyboard shortcuts: Enter / Space to advance local handoff or local round reveal
+  // PC keyboard shortcuts: Enter / Space to advance local handoff, reveal, or rematch on game_over
   useEffect(() => {
     const isLocalHandoff =
       state.phase === 'local_handoff_draft' || state.phase === 'local_handoff_choose';
     const isLocalReveal = mode === 'local' && state.phase === 'revealing';
-    if (!isLocalHandoff && !isLocalReveal) return;
+    const canRematchKey =
+      state.phase === 'game_over' &&
+      !disconnectedNotice &&
+      !(mode === 'online' && myRematchReady);
+    if (!isLocalHandoff && !isLocalReveal && !canRematchKey) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -222,12 +226,23 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       } else if (isLocalReveal) {
         sound.playClick();
         onNextRound();
+      } else if (canRematchKey) {
+        sound.playAugmentPick('epic');
+        onRematch();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mode, state.phase, onLocalConfirmHandoff, onNextRound]);
+  }, [
+    mode,
+    state.phase,
+    disconnectedNotice,
+    myRematchReady,
+    onLocalConfirmHandoff,
+    onNextRound,
+    onRematch,
+  ]);
 
   useEffect(() => {
     if (state.phase !== 'revealing' || !state.lastResolution) return;

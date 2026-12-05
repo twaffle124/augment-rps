@@ -121,7 +121,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="inline-flex items-center gap-2 rounded-lg border-2 border-black bg-[#FFD60A] px-3 py-1.5 shadow-[3px_3px_0px_#111]">
           <Swords className="h-4 w-4 stroke-[3]" />
           <span className="font-num text-xs font-black tracking-wider">
-            Augment RSP 1.0
+            Augment RPS 1.0
           </span>
         </div>
 
