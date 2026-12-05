@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-cream: #F4F1EA;
+    --ink-black: #111111;
+    --accent-yellow: #FFD60A;
+    --accent-red: #FF4D4D;
+    --accent-blue: #2563EB;
+    --accent-mint: #22C55E;
+  }
+
+  html {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+    background-color: #F4F1EA;
+    background-image: radial-gradient(rgba(17, 17, 17, 0.13) 1.25px, transparent 1.25px);
+    background-size: 18px 18px;
+    color: #111111;
+    word-break: keep-all;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.font-display {
+  font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-comic {
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+}
+
+.font-num {
+  font-family: 'Space Grotesk', 'Black Han Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Neo-Brutalism Tactile Physical Press Interactions */
+.brutal-btn {
+  border: 3px solid #111111;
+  box-shadow: 4px 4px 0px #111111;
+  transition: transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 80ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.brutal-btn:hover:not(:disabled) {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 5.5px 5.5px 0px #111111;
+}
+
+.brutal-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.brutal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: 2px 2px 0px #111111;
+  transform: translate(2px, 2px);
+}
+
+.brutal-card {
+  border: 3px solid #111111;
+  box-shadow: 6px 6px 0px #111111;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.brutal-card-interactive {
+  border: 3px solid #111111;
+  box-shadow: 6px 6px 0px #111111;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: pointer;
+  user-select: none;
+}
+
+.brutal-card-interactive:hover:not(:disabled) {
+  transform: translate(-2px, -3px);
+  box-shadow: 8px 9px 0px #111111;
+}
+
+.brutal-card-interactive:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 2px 2px 0px #111111;
+}
+
+.brutal-card-interactive:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0px #111111;
+}
+
+.brutal-panel {
+  border: 3px solid #111111;
+  box-shadow: 5px 5px 0px #111111;
+}
+
+.brutal-panel-sm {
+  border: 2px solid #111111;
+  box-shadow: 3px 3px 0px #111111;
+}
+
+/* Cardstock Tier Styles (Zero dark neon — crisp printed indie board-game foil) */
+.tier-silver-bg {
+  background: linear-gradient(135deg, #F1F5F9 0%, #CBD5E1 50%, #E2E8F0 100%);
+}
+
+.tier-gold-bg {
+  background: linear-gradient(135deg, #FFF3B0 0%, #FFD60A 55%, #FFB703 100%);
+}
+
+.tier-prism-bg {
+  background: repeating-linear-gradient(
+    -45deg,
+    #FF7AA2 0px,
+    #FF7AA2 16px,
+    #FFD60A 16px,
+    #FFD60A 32px,
+    #60EFFF 32px,
+    #60EFFF 48px,
+    #A7F3D0 48px,
+    #A7F3D0 64px,
+    #C4B5FD 64px,
+    #C4B5FD 80px
+  );
+}
+
+.stripe-danger {
+  background: repeating-linear-gradient(
+    -45deg,
+    #FF4D4D,
+    #FF4D4D 10px,
+    #111111 10px,
+    #111111 14px
+  );
+}
+
+.stripe-reverse {
+  background: repeating-linear-gradient(
+    -45deg,
+    #FFD60A,
+    #FFD60A 12px,
+    #FF4D4D 12px,
+    #FF4D4D 24px
+  );
+}
+
+/* Comic Halftone Overlay */
+.halftone-overlay {
+  background-image: radial-gradient(rgba(17, 17, 17, 0.16) 1.5px, transparent 1.5px);
+  background-size: 8px 8px;
+}
+
+/* Screen Shake Keyframes */
+@keyframes shake-light {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-5px, -3px) rotate(-0.6deg); }
+  30% { transform: translate(5px, 3px) rotate(0.6deg); }
+  45% { transform: translate(-4px, 2px) rotate(-0.4deg); }
+  60% { transform: translate(4px, -2px) rotate(0.4deg); }
+  75% { transform: translate(-2px, 1px) rotate(0deg); }
+}
+
+@keyframes shake-heavy {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  10% { transform: translate(-11px, -7px) rotate(-1.5deg); }
+  20% { transform: translate(11px, 6px) rotate(1.5deg); }
+  30% { transform: translate(-9px, 7px) rotate(-1.2deg); }
+  40% { transform: translate(9px, -6px) rotate(1.2deg); }
+  55% { transform: translate(-6px, 4px) rotate(-0.8deg); }
+  70% { transform: translate(6px, -3px) rotate(0.6deg); }
+  85% { transform: translate(-3px, 2px) rotate(-0.3deg); }
+}
+
+.animate-shake-light {
+  animation: shake-light 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-shake-heavy {
+  animation: shake-heavy 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Comic Damage Popup Animation */
+@keyframes comic-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-14deg) translateY(20px);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.22) rotate(4deg) translateY(-10px);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-2deg) translateY(-14px);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1) rotate(-1deg) translateY(-22px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9) rotate(2deg) translateY(-48px);
+  }
+}
+
+.animate-comic-pop {
+  animation: comic-pop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Card Flip Reveal */
+@keyframes card-reveal-flip {
+  0% {
+    transform: perspective(700px) rotateY(90deg) scale(0.85);
+    opacity: 0.4;
+  }
+  65% {
+    transform: perspective(700px) rotateY(-10deg) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(700px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-card-flip {
+  animation: card-reveal-flip 0.42s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+}
+
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-12deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-2deg);
+  }
+}
+
+.animate-stamp {
+  animation: stamp-slam 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes deal-in {
+  0% {
+    opacity: 0;
+    transform: translateY(32px) rotate(-3deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+.animate-deal-in {
+  animation: deal-in 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+/* Text Comic Outline */
+.text-stroke-sm {
+  -webkit-text-stroke: 1.5px #111111;
+  paint-order: stroke fill;
+}
+
+.text-stroke-md {
+  -webkit-text-stroke: 3px #111111;
+  paint-order: stroke fill;
+}
+
+.text-stroke-lg {
+  -webkit-text-stroke: 5px #111111;
+  paint-order: stroke fill;
+}

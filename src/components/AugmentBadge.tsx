@@ -1,0 +1,90 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { AUGMENT_MAP, TIER_META } from '../data/augments';
+import { sound } from '../utils/sound';
+
+interface AugmentBadgeProps {
+  augmentId: string;
+  align?: 'left' | 'right';
+  compact?: boolean;
+}
+
+export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
+  augmentId,
+  align = 'left',
+  compact = false,
+}) => {
+  const [hovered, setHovered] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const aug = AUGMENT_MAP[augmentId];
+
+  const open = hovered || pinned;
+
+  useEffect(() => {
+    if (!pinned) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setPinned(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [pinned]);
+
+  if (!aug) return null;
+
+  const tier = TIER_META[aug.tier];
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative inline-block"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          sound.playClick();
+          setPinned((v) => !v);
+        }}
+        className={`brutal-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-black ${tier.cardClass} border-2! shadow-[2px_2px_0px_#111]! hover:shadow-[3px_3px_0px_#111]! ${
+          pinned ? 'ring-2 ring-black' : ''
+        }`}
+        title={aug.name}
+      >
+        <span className="text-sm leading-none">{aug.icon}</span>
+        {!compact && (
+          <span className="max-w-[78px] truncate rounded bg-white/90 px-1 py-0.5 text-[11px] leading-none text-black border border-black/80">
+            {aug.name}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          className={`absolute top-full z-50 mt-2 w-60 rounded-lg border-[3px] border-black bg-[#FFFDF7] p-3 text-left shadow-[5px_5px_0px_#111] ${
+            align === 'right' ? 'right-0' : 'left-0'
+          }`}
+        >
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xl leading-none">{aug.icon}</span>
+              <span className="font-display text-base leading-tight text-black">{aug.name}</span>
+            </div>
+            <span
+              className={`rounded border-2 border-black px-1.5 py-0.5 text-[10px] font-black uppercase ${tier.cardClass}`}
+            >
+              {tier.label}
+            </span>
+          </div>
+          <div className="mb-1.5 inline-block rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] font-black text-black">
+            {aug.shortTag}
+          </div>
+          <p className="text-xs font-bold leading-snug text-neutral-800">{aug.description}</p>
+        </div>
+      )}
+    </div>
+  );
+};
