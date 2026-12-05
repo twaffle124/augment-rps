@@ -87,6 +87,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const lastSoundKeyRef = useRef<string>('');
   const lastDraftNoticeRef = useRef<string | null>(null);
   const [rematchCountdown, setRematchCountdown] = useState<number>(6);
+  const [autoRematchCancelled, setAutoRematchCancelled] = useState<boolean>(false);
   const autoRematchTriggeredRef = useRef<boolean>(false);
 
   const mjpStep = state.mjpState?.step ?? 0;
@@ -236,6 +237,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   useEffect(() => {
     if (state.phase !== 'game_over') {
       setRematchCountdown(6);
+      setAutoRematchCancelled(false);
       autoRematchTriggeredRef.current = false;
       return;
     }
@@ -250,21 +252,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   // 6-second auto-rematch countdown on game_over (shows message from 5s remaining)
   useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice) return;
+    if (state.phase !== 'game_over' || disconnectedNotice || autoRematchCancelled) return;
 
     const interval = window.setInterval(() => {
       setRematchCountdown((prev) => Math.max(0, prev - 1));
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [state.phase, disconnectedNotice]);
+  }, [state.phase, disconnectedNotice, autoRematchCancelled]);
 
   useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice) return;
+    if (state.phase !== 'game_over' || disconnectedNotice || autoRematchCancelled) return;
     if (rematchCountdown > 0 || autoRematchTriggeredRef.current) return;
     autoRematchTriggeredRef.current = true;
     onRematch();
-  }, [rematchCountdown, state.phase, disconnectedNotice, onRematch]);
+  }, [rematchCountdown, state.phase, disconnectedNotice, autoRematchCancelled, onRematch]);
 
   useEffect(() => {
     if (state.round === 1 && state.phase === 'augment_draft') {
@@ -557,7 +559,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               <EyeOff className="h-10 w-10 stroke-[2.8]" />
             </div>
             <span className="rounded-lg border-2 border-black bg-[#2563EB] px-3 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
-              {state.p1.name} 선택 완료! (비밀 유지 중)
+              {state.p1.name} 선택 완료!
             </span>
             <h2 className="font-display mt-4 text-3xl sm:text-4xl">
               기기를 <span className="text-[#FF4D4D]">{state.p2.name}</span>에게 넘겨주세요!
@@ -994,12 +996,29 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </p>
 
             {!disconnectedNotice &&
+              !autoRematchCancelled &&
               rematchCountdown <= 5 &&
               rematchCountdown > 0 && (
-                <div className="mt-4 rounded-xl border-2 border-black bg-[#FFD60A] px-4 py-2 text-sm font-black text-black shadow-[3px_3px_0px_#111]">
-                  {rematchCountdown}초 뒤에 다시 시작합니다.
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#FFD60A] px-4 py-2 text-sm font-black text-black shadow-[3px_3px_0px_#111]">
+                  <span>{rematchCountdown}초 뒤에 다시 시작합니다.</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setAutoRematchCancelled(true);
+                    }}
+                    className="brutal-btn rounded-lg bg-[#FFFDF7] px-2.5 py-1 text-xs font-black text-black"
+                  >
+                    자동 재시작 취소
+                  </button>
                 </div>
               )}
+
+            {!disconnectedNotice && autoRematchCancelled && (
+              <div className="mt-4 rounded-xl border-2 border-black bg-[#E5E0D5] px-4 py-2 text-xs font-black text-neutral-700">
+                자동 재시작이 취소되었습니다.
+              </div>
+            )}
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button

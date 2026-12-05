@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { AUGMENT_MAP, TIER_META } from '../data/augments';
 import { sound } from '../utils/sound';
 
@@ -77,9 +78,10 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
         )}
       </button>
 
+      {/* Desktop Hover/Click Tooltip */}
       {open && (
         <div
-          className={`absolute top-full z-50 mt-2 w-64 rounded-lg border-[3px] border-black bg-[#FFFDF7] p-3 text-left shadow-[5px_5px_0px_#111] ${
+          className={`hidden sm:block absolute top-full z-50 mt-2 w-64 rounded-lg border-[3px] border-black bg-[#FFFDF7] p-3 text-left shadow-[5px_5px_0px_#111] ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -98,6 +100,56 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
             {aug.shortTag}
           </div>
           <p className="text-xs font-bold leading-snug text-neutral-800">{aug.description}</p>
+        </div>
+      )}
+
+      {/* Mobile Tap Card Popup (never clips off-screen) */}
+      {pinned && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 p-4 sm:hidden"
+          onClick={(e) => {
+            e.stopPropagation();
+            sound.playClick();
+            setPinned(false);
+          }}
+        >
+          <div
+            className={`w-full max-w-sm rounded-2xl border-[3px] border-black p-1.5 shadow-[6px_6px_0px_#111] ${tier.cardClass}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4 text-left">
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-black bg-[#F4F1EA] text-2xl">
+                    {aug.icon}
+                  </span>
+                  <div>
+                    <div className="font-display text-xl leading-tight text-black">{displayName}</div>
+                    <span
+                      className={`mt-1 inline-block rounded border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase ${tier.badgeBg} ${tier.badgeText}`}
+                    >
+                      {tier.label}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setPinned(false);
+                  }}
+                  className="brutal-btn flex h-8 w-8 items-center justify-center rounded-lg bg-[#F4F1EA]"
+                  aria-label="닫기"
+                >
+                  <X className="h-4 w-4 stroke-[3]" />
+                </button>
+              </div>
+              <div className="mb-2 inline-block rounded border border-black bg-[#FFD60A] px-2 py-0.5 text-xs font-black text-black">
+                {aug.shortTag}
+              </div>
+              <p className="text-sm font-bold leading-relaxed text-neutral-800">{aug.description}</p>
+            </div>
+          </div>
         </div>
       )}
     </div>
