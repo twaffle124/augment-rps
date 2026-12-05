@@ -24,6 +24,7 @@ export function createInitialPlayer(slot: PlayerSlot, name: string): PlayerState
     hp: BASE_HP,
     maxHp: BASE_HP,
     augments: [],
+    stolenCounts: {},
     rerollsLeft: 1,
     winStreak: 0,
     lastHand: null,
@@ -227,9 +228,13 @@ function removeAugmentFromPlayer(
   player: PlayerState,
   augmentId: string,
 ): PlayerState {
+  const nextStolen = { ...(player.stolenCounts ?? {}) };
+  delete nextStolen[augmentId];
+
   const next: PlayerState = {
     ...player,
     augments: player.augments.filter((id) => id !== augmentId),
+    stolenCounts: nextStolen,
   };
   if (augmentId === 'insane_shield') {
     next.shieldReady = false;
@@ -1035,21 +1040,32 @@ export function finalizeAugmentDraft(
     thief: PlayerState,
     victim: PlayerState,
   ): { thief: PlayerState; victim: PlayerState } => {
-    let t = applyAugmentEquip(thief, 'thief');
-    // 상대 보유 증강 중 '내가 아직 보유하지 않은 증강'만 필터링
-    const stealable = getStealableAugments(t.augments, victim.augments);
+    // 도둑 카드는 내 증강 목록에 남지 않고 사라지며, 훔친 카드만 장착됨
+    const stealable = getStealableAugments(thief.augments, victim.augments);
 
     if (stealable.length === 0) {
-      notices.push(`🦝 ${t.name}의 도둑 발동! 하지만 훔칠 수 있는 미보유 증강이 없었습니다.`);
-      return { thief: t, victim };
+      notices.push(`🦝 ${thief.name}의 도둑 발동! 하지만 훔칠 수 있는 미보유 증강이 없었습니다.`);
+      return { thief, victim };
     }
 
     const stolenId = stealable[Math.floor(rng() * stealable.length)];
+    const prevVictimStolenCount = victim.stolenCounts?.[stolenId] ?? 0;
     const v = removeAugmentFromPlayer(victim, stolenId);
-    t = applyAugmentEquip(t, stolenId);
+
+    let t = applyAugmentEquip(thief, stolenId);
+    const newStolenCount = prevVictimStolenCount + 1;
+    t = {
+      ...t,
+      stolenCounts: {
+        ...(t.stolenCounts ?? {}),
+        [stolenId]: newStolenCount,
+      },
+    };
+
     const stolenDef = AUGMENT_MAP[stolenId];
+    const stolenSuffix = '(훔침)'.repeat(newStolenCount);
     notices.push(
-      `🦝 도둑 발동! ${t.name}이(가) ${v.name}의 [${stolenDef?.icon ?? ''} ${stolenDef?.name ?? stolenId}]을(를) 강탈했습니다!`,
+      `🦝 도둑 발동! ${t.name}이(가) ${v.name}의 [${stolenDef?.icon ?? ''} ${stolenDef?.name ?? stolenId}${stolenSuffix}]을(를) 강탈했습니다!`,
     );
     return { thief: t, victim: v };
   };

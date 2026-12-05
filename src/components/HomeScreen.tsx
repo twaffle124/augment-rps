@@ -11,6 +11,8 @@ import {
   Sparkles,
   Swords,
   Share2,
+  HelpCircle,
+  X,
 } from 'lucide-react';
 import { HandIcon } from './HandIcon';
 import { AUGMENTS } from '../data/augments';
@@ -47,6 +49,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [p2Name, setP2Name] = useState('플레이어 2');
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   // Auto-open online join screen if ?room=XXXX is in the invite URL
   useEffect(() => {
@@ -99,8 +102,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <header className="flex items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 rounded-lg border-2 border-black bg-[#FFD60A] px-3 py-1.5 shadow-[3px_3px_0px_#111]">
           <Swords className="h-4 w-4 stroke-[3]" />
-          <span className="font-num text-xs font-black tracking-wider uppercase">
-            INDIE BOARD DUEL · VER 1.0
+          <span className="font-num text-xs font-black tracking-wider">
+            Augment RSP 1.0
           </span>
         </div>
 
@@ -159,11 +162,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <h1 className="font-display mt-3 text-5xl leading-none tracking-tight text-black sm:text-7xl">
             증강 가위바위보
           </h1>
-
-          <p className="mt-3 max-w-xl text-sm font-bold text-neutral-700 sm:text-base">
-            매 2라운드마다 <span className="rounded bg-[#FFD60A] px-1.5 py-0.5 text-black border border-black">랜덤 증강 카드</span>를
-            장착해 규칙을 뒤집어라! 친구와 WebRTC 실시간 대전 또는 한 기기 2인 대전을 즐겨보세요.
-          </p>
         </div>
 
         {/* MAIN VIEW: 2 Primary Mode Cards */}
@@ -488,23 +486,64 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </main>
 
-      {/* Bottom Rule Strip */}
-      <footer className="mt-4 flex flex-wrap items-center justify-center gap-2 text-center">
-        {[
-          '❤️ 기본 체력 100',
-          '💥 승리 피해량 20',
-          '⏱️ 라운드당 10초',
-          '🃏 시작 & 매 2R 증강 3택1 (+1회 리롤)',
-          '🔊 Web Audio 아날로그 효과음',
-        ].map((chip) => (
-          <span
-            key={chip}
-            className="rounded-lg border-2 border-black bg-[#FFFDF7] px-3 py-1 text-xs font-black shadow-[2px_2px_0px_#111]"
-          >
-            {chip}
-          </span>
-        ))}
+      {/* Bottom Game Guide Button */}
+      <footer className="mt-4 flex items-center justify-center">
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            setGuideOpen(true);
+          }}
+          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
+        >
+          <HelpCircle className="h-4 w-4 stroke-[2.8]" />
+          <span>게임 설명</span>
+        </button>
       </footer>
+
+      {/* Game Guide Modal */}
+      {guideOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => {
+            sound.playClick();
+            setGuideOpen(false);
+          }}
+        >
+          <div
+            className="brutal-card w-full max-w-lg rounded-2xl bg-[#F4F1EA] p-5 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b-[3px] border-black pb-3">
+              <h2 className="font-display text-2xl text-black">게임 설명</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setGuideOpen(false);
+                }}
+                className="brutal-btn flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFFDF7]"
+                aria-label="닫기"
+              >
+                <X className="h-5 w-5 stroke-[3]" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm font-bold leading-relaxed text-neutral-800">
+              <p className="rounded-xl border-2 border-black bg-[#FFD60A] p-3 text-black">
+                매 2라운드마다 랜덤 증강 카드를 장착해 규칙을 뒤집어라! 친구와 WebRTC 실시간 대전 또는 한 기기 2인 대전을 즐겨보세요.
+              </p>
+              <ul className="space-y-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
+                <li>• <strong>기본 체력:</strong> 양쪽 모두 100으로 시작합니다.</li>
+                <li>• <strong>기본 전투:</strong> 승리 시 피해량 20, 무승부 시 피해량 0입니다.</li>
+                <li>• <strong>제한 시간:</strong> 라운드당 10초 안에 패를 선택해야 합니다.</li>
+                <li>• <strong>증강 드래프트:</strong> 게임 시작 시(1R)와 이후 매 2라운드(3R, 5R…)마다 3장 중 1장을 선택해 장착합니다. (매치당 리롤 1회 가능)</li>
+                <li>• <strong>4단계 등급:</strong> 일반 · 희귀 · 영웅 · 전설 등급이 있으며 라운드가 진행될수록 높은 등급이 잘 등장합니다.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

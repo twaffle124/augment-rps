@@ -22,6 +22,7 @@ export interface PlayerState {
   hp: number;
   maxHp: number;
   augments: string[];
+  stolenCounts: Record<string, number>;
   rerollsLeft: number;
   winStreak: number;
   lastHand: HandType | null;

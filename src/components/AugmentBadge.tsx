@@ -7,6 +7,7 @@ interface AugmentBadgeProps {
   align?: 'left' | 'right';
   compact?: boolean;
   highlighted?: boolean;
+  stolenCount?: number;
 }
 
 export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
@@ -14,6 +15,7 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
   align = 'left',
   compact = false,
   highlighted = false,
+  stolenCount = 0,
 }) => {
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -36,6 +38,8 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
   if (!aug) return null;
 
   const tier = TIER_META[aug.tier];
+  const stolenSuffix = stolenCount > 0 ? '(훔침)'.repeat(stolenCount) : '';
+  const displayName = `${aug.name}${stolenSuffix}`;
 
   return (
     <div
@@ -47,7 +51,7 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
       {/* Mini Name Tag Popup when triggered during Reveal */}
       {highlighted && (
         <div className="animate-mini-tag-pop pointer-events-none absolute -top-7 left-1/2 z-50 whitespace-nowrap rounded-md border-2 border-black bg-[#FFD60A] px-2 py-0.5 text-[10px] font-black text-black shadow-[2px_2px_0px_#111]">
-          ⚡ {aug.name} 발동!
+          ⚡ {displayName} 발동!
         </div>
       )}
 
@@ -61,14 +65,14 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
         className={`brutal-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-black ${tier.cardClass} border-2! shadow-[2px_2px_0px_#111]! hover:shadow-[3px_3px_0px_#111]! ${
           pinned ? 'ring-2 ring-black' : ''
         } ${highlighted ? 'animate-augment-trigger ring-2 ring-[#FFD60A]' : ''}`}
-        title={aug.name}
+        title={displayName}
       >
         <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden whitespace-nowrap text-sm leading-none">
           {aug.icon}
         </span>
         {!compact && (
-          <span className="max-w-[82px] truncate rounded bg-white/95 px-1 py-0.5 text-[11px] leading-none text-black border border-black/80">
-            {aug.name}
+          <span className="max-w-[110px] truncate rounded bg-white/95 px-1 py-0.5 text-[11px] leading-none text-black border border-black/80">
+            {displayName}
           </span>
         )}
       </button>
@@ -82,7 +86,7 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <span className="text-xl leading-none">{aug.icon}</span>
-              <span className="font-display text-base leading-tight text-black">{aug.name}</span>
+              <span className="font-display text-base leading-tight text-black">{displayName}</span>
             </div>
             <span
               className={`shrink-0 rounded border-2 border-black px-1.5 py-0.5 text-[10px] font-black uppercase ${tier.badgeBg} ${tier.badgeText}`}

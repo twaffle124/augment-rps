@@ -171,6 +171,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
               augmentId={augId}
               align={align}
               highlighted={highlightedAugments.includes(augId)}
+              stolenCount={player.stolenCounts?.[augId] ?? 0}
             />
           ))
         )}

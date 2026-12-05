@@ -82,6 +82,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [activeFlash, setActiveFlash] = useState<FlashEventBanner | null>(null);
   const lastSoundKeyRef = useRef<string>('');
   const lastDraftNoticeRef = useRef<string | null>(null);
+  const [rematchCountdown, setRematchCountdown] = useState<number>(6);
+  const autoRematchTriggeredRef = useRef<boolean>(false);
 
   const mjpStep = state.mjpState?.step ?? 0;
   const timerKey = `${state.round}-${mjpStep}-${state.phase}-${state.localTurn}`;
@@ -211,7 +213,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   }, [state.phase, state.lastResolution]);
 
   useEffect(() => {
-    if (state.phase !== 'game_over') return;
+    if (state.phase !== 'game_over') {
+      setRematchCountdown(6);
+      autoRematchTriggeredRef.current = false;
+      return;
+    }
     if (state.matchWinner === mySlot || (mode === 'local' && state.matchWinner !== 'draw')) {
       sound.playVictory();
     } else if (state.matchWinner === 'draw') {
@@ -220,6 +226,24 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       sound.playDefeat();
     }
   }, [state.phase, state.matchWinner, mySlot, mode]);
+
+  // 6-second auto-rematch countdown on game_over (shows message from 5s remaining)
+  useEffect(() => {
+    if (state.phase !== 'game_over' || disconnectedNotice) return;
+
+    const interval = window.setInterval(() => {
+      setRematchCountdown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [state.phase, disconnectedNotice]);
+
+  useEffect(() => {
+    if (state.phase !== 'game_over' || disconnectedNotice) return;
+    if (rematchCountdown > 0 || autoRematchTriggeredRef.current) return;
+    autoRematchTriggeredRef.current = true;
+    onRematch();
+  }, [rematchCountdown, state.phase, disconnectedNotice, onRematch]);
 
   useEffect(() => {
     if (state.round === 1 && state.phase === 'augment_draft') {
@@ -248,7 +272,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return bonuses.length > 0 ? bonuses.join(' ') : null;
   };
 
-  const showDraftModal = state.phase === 'augment_draft';
+  const showDraftModal = state.phase === 'augment_draft' && !disconnectedNotice;
   const draftSlot: PlayerSlot = mode === 'online' ? mySlot : state.localTurn;
   const draftChoices = draftSlot === 'p1' ? state.p1DraftChoices : state.p2DraftChoices;
   const draftPicked = draftSlot === 'p1' ? state.p1DraftPicked : state.p2DraftPicked;
@@ -364,9 +388,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       </header>
 
-      {/* Disconnect Banner */}
+      {/* Disconnect Banner (always above modals so 홈으로 button is clickable) */}
       {disconnectedNotice && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border-[3px] border-black bg-[#FF4D4D] px-4 py-3 text-white shadow-[4px_4px_0px_#111]">
+        <div className="relative z-[60] mb-3 flex items-center justify-between gap-3 rounded-xl border-[3px] border-black bg-[#FF4D4D] px-4 py-3 text-white shadow-[4px_4px_0px_#111]">
           <div className="flex items-center gap-2 text-sm font-black">
             <ShieldAlert className="h-5 w-5 shrink-0" />
             <span>상대방과의 P2P 연결이 끊어졌습니다.</span>
@@ -890,7 +914,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 : '치열한 명승부였습니다! 바로 리매치에 도전해 보세요!'}
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            {!disconnectedNotice && rematchCountdown <= 5 && rematchCountdown > 0 && (
+              <div className="mt-4 rounded-xl border-2 border-black bg-[#FFD60A] px-4 py-2 text-sm font-black text-black shadow-[3px_3px_0px_#111]">
+                {rematchCountdown}초 뒤에 다시 시작합니다.
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 disabled={mode === 'online' && rematchRequested && mySlot === 'p2'}
