@@ -94,10 +94,10 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           }`}
           style={{ width: `${hpPct}%` }}
         />
-        <div className="pointer-events-none absolute inset-0 flex justify-between px-[20%]">
-          <div className="h-full w-[2px] bg-black/25" />
-          <div className="h-full w-[2px] bg-black/25" />
-          <div className="h-full w-[2px] bg-black/25" />
+        <div className="pointer-events-none absolute inset-0 flex justify-between px-[10%]">
+          {Array.from({ length: 9 }).map((_, idx) => (
+            <div key={idx} className="h-full w-[2px] bg-black/25" />
+          ))}
         </div>
       </div>
 
