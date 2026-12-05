@@ -356,15 +356,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
           )}
 
-          {state.sessionScore && (
-            <div className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-1 font-num text-xs font-black shadow-[2px_2px_0px_#111]">
-              <span className="text-[#2563EB]">{state.sessionScore[leftSlot]}</span>
-              <span className="text-neutral-500">:</span>
-              <span className="text-[#FF4D4D]">{state.sessionScore[rightSlot]}</span>
-              <span className="text-[10px] font-bold text-neutral-600">승수</span>
-            </div>
-          )}
-
           {boredDrawsMax > 0 && (
             <div className="rounded-lg border-2 border-black bg-[#9333EA] px-2.5 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
               😑 연속 무승부 {boredDrawsMax}/3
@@ -973,6 +964,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       : '아쉬운 패배! 다음 판에는 더 강한 증강으로 복수하세요!'
                   : '치열한 명승부였습니다! 바로 리매치에 도전해 보세요!'}
             </p>
+
+            {state.sessionScore && (
+              <div className="mt-5 inline-flex items-center gap-3 rounded-2xl border-[3px] border-black bg-[#F4F1EA] px-5 py-2.5 shadow-[4px_4px_0px_#111]">
+                <span className="text-sm font-black text-[#2563EB]">{leftPlayer.name}</span>
+                <span className="font-num rounded-lg border-2 border-black bg-[#FFFDF7] px-3 py-0.5 text-xl font-black">
+                  <span className="text-[#2563EB]">{state.sessionScore[leftSlot]}</span>
+                  <span className="mx-1.5 text-neutral-400">:</span>
+                  <span className="text-[#FF4D4D]">{state.sessionScore[rightSlot]}</span>
+                </span>
+                <span className="text-sm font-black text-[#FF4D4D]">{rightPlayer.name}</span>
+              </div>
+            )}
 
             {mode === 'online' && !disconnectedNotice && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
