@@ -610,7 +610,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               ) : state.phase === 'revealing' && res ? (
                 <div className="flex flex-col items-center text-center">
                   <div
-                    className={`animate-stamp inline-block rounded-xl border-[3px] border-black px-5 py-1.5 font-display text-2xl shadow-[4px_4px_0px_#111] sm:text-3xl ${
+                    className={`animate-deal-in inline-block rounded-xl border-[3px] border-black px-5 py-1.5 font-display text-2xl shadow-[4px_4px_0px_#111] sm:text-3xl ${
                       res.mjpTriggered || res.mjpContinued
                         ? 'bg-[#9333EA] text-white'
                         : res.winner === 'draw'
@@ -767,7 +767,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     {rightLocked ? (
                       <>
                         <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FFD60A] text-xl text-black shadow-[2px_2px_0px_#111] sm:mb-2 sm:h-12 sm:w-12 sm:text-2xl">
-                          🃏
+                          ❓
                         </div>
                         <span className="font-display text-base sm:text-lg">선택 완료!</span>
                       </>
@@ -990,7 +990,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   className="rounded-xl border-2 border-black bg-[#F4F1EA] p-2.5 text-left shadow-[3px_3px_0px_#111] sm:p-3"
                 >
                   <div className={`mb-1.5 text-[11px] font-black sm:mb-2 sm:text-xs ${color}`}>
-                    {player.name} 최종 증강 ({player.augments.length}개)
+                    {player.name} 최종 증강
                   </div>
                   {player.augments.length === 0 ? (
                     <span className="text-xs font-bold text-neutral-400">없음</span>
