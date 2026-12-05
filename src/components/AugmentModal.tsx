@@ -205,7 +205,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
         <div
           ref={cardsRowRef}
           onScroll={handleCardsScroll}
-          className="no-scrollbar flex gap-3 overflow-x-auto px-[14vw] pb-2 snap-x snap-mandatory scroll-smooth md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
+          className="no-scrollbar flex gap-3 overflow-x-auto px-[14vw] pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
         >
           {choices.map((augId, idx) => {
             const aug = AUGMENT_MAP[augId];

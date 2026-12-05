@@ -441,8 +441,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       </header>
 
-      {/* Disconnect Banner (always above modals so 홈으로 button is clickable) */}
-      {disconnectedNotice && (
+      {/* Disconnect Banner (shown during active match; on game_over it's integrated below) */}
+      {disconnectedNotice && state.phase !== 'game_over' && (
         <div className="relative z-[60] mb-3 flex items-center justify-between gap-3 rounded-xl border-[3px] border-black bg-[#FF4D4D] px-4 py-3 text-white shadow-[4px_4px_0px_#111]">
           <div className="flex items-center gap-2 text-sm font-black">
             <ShieldAlert className="h-5 w-5 shrink-0" />
@@ -1050,9 +1050,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               ))}
             </div>
 
-            {mode === 'online' && !disconnectedNotice && (
+            {mode === 'online' && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:mt-4">
-                {opponentRematchReady ? (
+                {disconnectedNotice ? (
+                  <span className="rounded-xl border-2 border-black bg-[#FF4D4D] px-3 py-1.5 text-xs font-black text-white shadow-[3px_3px_0px_#111] sm:px-4 sm:py-2 sm:text-sm">
+                    ⚠️ 상대방이 게임을 나갔습니다.
+                  </span>
+                ) : opponentRematchReady ? (
                   <span className="rounded-xl border-2 border-black bg-[#22C55E] px-3 py-1.5 text-xs font-black text-white shadow-[3px_3px_0px_#111] sm:px-4 sm:py-2 sm:text-sm">
                     ✓ 상대방 준비 완료! (다시 대결하기를 누르면 시작됩니다)
                   </span>
