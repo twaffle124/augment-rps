@@ -192,7 +192,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   친구와 온라인 대전
                 </h2>
                 <p className="mt-2 text-sm font-bold text-blue-100 leading-relaxed">
-                  별도 서버 없이 4자리 방 코드를 생성하고 공유하세요! 둘 다 패를 고른 뒤 동시에 공개됩니다.
+                  별도 서버 없이 4자리 방 코드를 생성하고 공유하세요!
                 </p>
               </div>
 
@@ -223,10 +223,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 <h2 className="font-display text-3xl leading-tight sm:text-4xl">
-                  한 기기 2인 대전
+                  로컬 2인 대전
                 </h2>
                 <p className="mt-2 text-sm font-bold text-red-100 leading-relaxed">
-                  오프라인 & 테스트용 로컬 대전! P1과 P2가 가림막 화면으로 번갈아 패를 선택해 대결합니다.
+                  오프라인 로컬 대전! P1과 P2가 가림막 화면으로 번갈아 패를 선택해 대결합니다.
                 </p>
               </div>
 
@@ -241,20 +241,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* ONLINE P2P LOBBY VIEW */}
         {subView === 'online' && (
           <div className="brutal-card w-full max-w-2xl rounded-2xl bg-[#FFFDF7] p-5 sm:p-7">
-            <div className="mb-5 flex items-center justify-between border-b-[3px] border-black pb-3">
+            <div className="mb-5 flex items-center justify-between gap-2 border-b-[3px] border-black pb-3">
               <button
                 type="button"
                 onClick={handleBackToMain}
-                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#F4F1EA] px-3 py-1.5 text-xs font-black"
+                className="brutal-btn flex shrink-0 items-center gap-1 rounded-lg bg-[#F4F1EA] px-3 py-1.5 text-xs font-black"
               >
                 <ArrowLeft className="h-4 w-4 stroke-[3]" />
                 뒤로
               </button>
-              <div className="flex items-center gap-2">
-                <Wifi className="h-5 w-5 stroke-[3] text-[#2563EB]" />
-                <h2 className="font-display text-2xl">친구와 온라인 대전</h2>
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <Wifi className="h-5 w-5 shrink-0 stroke-[3] text-[#2563EB]" />
+                <h2 className="font-display truncate text-lg sm:text-2xl">친구와 온라인 대전</h2>
               </div>
-              <div className="w-14" />
+              <div className="hidden sm:block sm:w-14" />
             </div>
 
             {/* Nickname */}
@@ -425,20 +425,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* LOCAL 2P SETUP VIEW */}
         {subView === 'local' && (
           <div className="brutal-card w-full max-w-xl rounded-2xl bg-[#FFFDF7] p-5 sm:p-7">
-            <div className="mb-5 flex items-center justify-between border-b-[3px] border-black pb-3">
+            <div className="mb-5 flex items-center justify-between gap-2 border-b-[3px] border-black pb-3">
               <button
                 type="button"
                 onClick={handleBackToMain}
-                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#F4F1EA] px-3 py-1.5 text-xs font-black"
+                className="brutal-btn flex shrink-0 items-center gap-1 rounded-lg bg-[#F4F1EA] px-3 py-1.5 text-xs font-black"
               >
                 <ArrowLeft className="h-4 w-4 stroke-[3]" />
                 뒤로
               </button>
-              <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 stroke-[3] text-[#FF4D4D]" />
-                <h2 className="font-display text-2xl">한 기기 2인 대전</h2>
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <Users className="h-5 w-5 shrink-0 stroke-[3] text-[#FF4D4D]" />
+                <h2 className="font-display truncate text-lg sm:text-2xl">로컬 2인 대전</h2>
               </div>
-              <div className="w-14" />
+              <div className="hidden sm:block sm:w-14" />
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -636,7 +636,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
             <div className="space-y-3 text-sm font-bold leading-relaxed text-neutral-800">
               <p className="rounded-xl border-2 border-black bg-[#FFD60A] p-3 text-black">
-                매 2라운드마다 랜덤 증강 카드를 장착해 규칙을 뒤집어라! 친구와 WebRTC 실시간 대전 또는 한 기기 2인 대전을 즐겨보세요.
+                매 2라운드마다 랜덤 증강 카드를 장착해 규칙을 뒤집어라! 친구와 WebRTC 실시간 대전 또는 로컬 2인 대전을 즐겨보세요.
               </p>
               <ul className="space-y-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
                 <li>• <strong>기본 체력:</strong> 양쪽 모두 100으로 시작합니다.</li>
