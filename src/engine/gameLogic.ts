@@ -16,6 +16,7 @@ import {
 export const BASE_HP = 100;
 export const BASE_DAMAGE = 20;
 export const ROUND_TIMER_SECONDS = 10;
+export const DRAFT_TIMER_SECONDS = 30;
 
 export function createInitialPlayer(slot: PlayerSlot, name: string): PlayerState {
   return {
@@ -26,6 +27,8 @@ export function createInitialPlayer(slot: PlayerSlot, name: string): PlayerState
     augments: [],
     stolenCounts: {},
     rerollsLeft: 1,
+    draftTimeoutCount: 0,
+    boredDraws: 0,
     winStreak: 0,
     lastHand: null,
     lastWonHand: null,
@@ -207,6 +210,11 @@ export function applyImmediateAugmentEffect(
     next.phoenixUsed = false;
   }
 
+  // 재미없어. 안 할래.: 카드를 고른 시점부터 무승부 카운트 시작
+  if (augmentId === 'bored_quit') {
+    next.boredDraws = 0;
+  }
+
   return next;
 }
 
@@ -244,7 +252,37 @@ function removeAugmentFromPlayer(
     next.mjpReady = false;
     next.mjpCooldown = 0;
   }
+  if (augmentId === 'bored_quit') {
+    next.boredDraws = 0;
+  }
   return next;
+}
+
+export function applyDraftTimeout(
+  state: MatchState,
+  slot: PlayerSlot,
+): MatchState {
+  const target = slot === 'p1' ? state.p1 : state.p2;
+  const nextCount = (target.draftTimeoutCount ?? 0) + 1;
+  const updatedTarget: PlayerState = {
+    ...target,
+    draftTimeoutCount: nextCount,
+  };
+  const updatedState: MatchState =
+    slot === 'p1'
+      ? { ...state, p1: updatedTarget }
+      : { ...state, p2: updatedTarget };
+
+  if (nextCount >= 3) {
+    const winnerSlot: PlayerSlot = slot === 'p1' ? 'p2' : 'p1';
+    return {
+      ...updatedState,
+      phase: 'game_over',
+      matchWinner: winnerSlot,
+      forfeitLoser: slot,
+    };
+  }
+  return updatedState;
 }
 
 export function rerollDraftForPlayer(
@@ -537,6 +575,12 @@ export function resolveRound(
     nextConsecutiveDraws = consecutiveDraws + 1;
     nextP1.lastWonHand = null;
     nextP2.lastWonHand = null;
+    if (nextP1.augments.includes('bored_quit')) {
+      nextP1.boredDraws = (nextP1.boredDraws ?? 0) + 1;
+    }
+    if (nextP2.augments.includes('bored_quit')) {
+      nextP2.boredDraws = (nextP2.boredDraws ?? 0) + 1;
+    }
     headline = `무승부! (연속 ${nextConsecutiveDraws}회)`;
 
     const checkDrawAugments = (
@@ -578,6 +622,8 @@ export function resolveRound(
   } else {
     // ================= CASE D: DECISIVE WIN =================
     nextConsecutiveDraws = 0;
+    nextP1.boredDraws = 0;
+    nextP2.boredDraws = 0;
     const attacker = winner === 'p1' ? nextP1 : nextP2;
     const defender = winner === 'p1' ? nextP2 : nextP1;
     const attackerSlot: PlayerSlot = winner;
@@ -862,11 +908,11 @@ export function resolveRound(
   nextP1.hp = Math.max(0, nextP1.hp);
   nextP2.hp = Math.max(0, nextP2.hp);
 
-  // 16) 재미없어. 안 할래. (3연속 무승부 즉시 매치 승리)
-  if (winner === 'draw' && nextConsecutiveDraws >= 3 && nextP1.hp > 0 && nextP2.hp > 0) {
-    const p1Has = nextP1.augments.includes('bored_quit');
-    const p2Has = nextP2.augments.includes('bored_quit');
-    if (p1Has && p2Has) {
+  // 16) 재미없어. 안 할래. (카드 장착 시점부터 연속 3번 무승부 달성 시 즉시 매치 승리)
+  if (winner === 'draw' && nextP1.hp > 0 && nextP2.hp > 0) {
+    const p1Triggered = nextP1.augments.includes('bored_quit') && nextP1.boredDraws >= 3;
+    const p2Triggered = nextP2.augments.includes('bored_quit') && nextP2.boredDraws >= 3;
+    if (p1Triggered && p2Triggered) {
       markTriggered('p1', 'bored_quit');
       markTriggered('p2', 'bored_quit');
       if (nextP1.hp > nextP2.hp) boredQuitWinner = 'p1';
@@ -886,7 +932,7 @@ export function resolveRound(
         subtitle: `3연속 무승부 양측 발동! 체력 판정 (${nextP1.hp} vs ${nextP2.hp})`,
         theme: 'purple',
       };
-    } else if (p1Has) {
+    } else if (p1Triggered) {
       markTriggered('p1', 'bored_quit');
       boredQuitWinner = 'p1';
       headline = `😑 ${nextP1.name}: 재미없어. 안 할래. (즉시 승리!)`;
@@ -903,7 +949,7 @@ export function resolveRound(
         subtitle: `${nextP1.name} 3연속 무승부 달성으로 즉시 매치 승리!`,
         theme: 'purple',
       };
-    } else if (p2Has) {
+    } else if (p2Triggered) {
       markTriggered('p2', 'bored_quit');
       boredQuitWinner = 'p2';
       headline = `😑 ${nextP2.name}: 재미없어. 안 할래. (즉시 승리!)`;
@@ -1040,11 +1086,11 @@ export function finalizeAugmentDraft(
     thief: PlayerState,
     victim: PlayerState,
   ): { thief: PlayerState; victim: PlayerState } => {
-    // 도둑 카드는 내 증강 목록에 남지 않고 사라지며, 훔친 카드만 장착됨
+    // 카드 도둑 카드는 내 증강 목록에 남지 않고 사라지며, 훔친 카드만 장착됨
     const stealable = getStealableAugments(thief.augments, victim.augments);
 
     if (stealable.length === 0) {
-      notices.push(`🦝 ${thief.name}의 도둑 발동! 하지만 훔칠 수 있는 미보유 증강이 없었습니다.`);
+      notices.push(`🦝 ${thief.name}의 카드 도둑 발동! 하지만 훔칠 수 있는 미보유 증강이 없었습니다.`);
       return { thief, victim };
     }
 
@@ -1065,7 +1111,7 @@ export function finalizeAugmentDraft(
     const stolenDef = AUGMENT_MAP[stolenId];
     const stolenSuffix = '(훔침)'.repeat(newStolenCount);
     notices.push(
-      `🦝 도둑 발동! ${t.name}이(가) ${v.name}의 [${stolenDef?.icon ?? ''} ${stolenDef?.name ?? stolenId}${stolenSuffix}]을(를) 강탈했습니다!`,
+      `🦝 카드 도둑 발동! ${t.name}이(가) ${v.name}의 [${stolenDef?.icon ?? ''} ${stolenDef?.name ?? stolenId}${stolenSuffix}]을(를) 강탈했습니다!`,
     );
     return { thief: t, victim: v };
   };

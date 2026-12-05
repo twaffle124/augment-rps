@@ -1,6 +1,7 @@
-import React from 'react';
-import { Dices } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Dices, Timer } from 'lucide-react';
 import { AUGMENT_MAP, TIER_META } from '../data/augments';
+import { DRAFT_TIMER_SECONDS } from '../engine/gameLogic';
 import { sound } from '../utils/sound';
 
 interface AugmentModalProps {
@@ -10,8 +11,9 @@ interface AugmentModalProps {
   choices: string[];
   pickedId: string | null;
   rerollsLeft: number;
+  draftTimeoutCount: number;
   waitingForOpponent: boolean;
-  onSelect: (augmentId: string) => void;
+  onSelect: (augmentId: string, isTimeout?: boolean) => void;
   onReroll: () => void;
 }
 
@@ -22,11 +24,53 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   choices,
   pickedId,
   rerollsLeft,
+  draftTimeoutCount,
   waitingForOpponent,
   onSelect,
   onReroll,
 }) => {
   const canReroll = rerollsLeft > 0 && pickedId === null;
+  const [timeLeft, setTimeLeft] = useState<number>(DRAFT_TIMER_SECONDS);
+  const autoPickedRef = useRef<boolean>(false);
+
+  // Reset 30s timer whenever a new draft turn opens
+  useEffect(() => {
+    setTimeLeft(DRAFT_TIMER_SECONDS);
+    autoPickedRef.current = false;
+  }, [round, pickerName]);
+
+  // Countdown tick (silent until <= 10s, then audible & visible countdown)
+  useEffect(() => {
+    if (pickedId !== null) return;
+
+    const interval = window.setInterval(() => {
+      setTimeLeft((prev) => {
+        const next = Math.max(0, prev - 1);
+        if (next <= 10 && next > 0 && next < prev) {
+          sound.playTick(next <= 3);
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [pickedId, round, pickerName]);
+
+  // Auto-select a random augment when 30s expires
+  useEffect(() => {
+    if (pickedId !== null || timeLeft > 0 || autoPickedRef.current) return;
+    if (choices.length === 0) return;
+
+    autoPickedRef.current = true;
+    const randomPick = choices[Math.floor(Math.random() * choices.length)];
+    const aug = AUGMENT_MAP[randomPick];
+    if (aug) {
+      sound.playAugmentPick(aug.tier);
+    }
+    onSelect(randomPick, true);
+  }, [timeLeft, pickedId, choices, onSelect]);
+
+  const showUrgentCountdown = pickedId === null && timeLeft <= 10;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6">
@@ -44,13 +88,29 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             >
               {pickerName} 선택 차례
             </span>
+            {draftTimeoutCount > 0 && (
+              <span className="rounded-md border-2 border-black bg-[#FF4D4D] px-2.5 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
+                시간초과 {draftTimeoutCount}/3 (3회 시 이탈 패배)
+              </span>
+            )}
           </div>
+
           <h2 className="font-display text-3xl tracking-tight text-black sm:text-4xl">
             증강 카드를 1장 선택하세요!
           </h2>
           <p className="mt-1 text-sm font-bold text-neutral-700">
             선택한 증강은 이번 매치 동안 계속 유지됩니다. (매 2라운드마다 추가 획득!)
           </p>
+
+          {/* 10-second urgent countdown banner (only visible when <= 10s left) */}
+          {showUrgentCountdown && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl border-[3px] border-black bg-[#FF4D4D] px-4 py-1.5 text-white shadow-[3px_3px_0px_#111] animate-pulse">
+              <Timer className="h-4 w-4 stroke-[3]" />
+              <span className="font-display text-base sm:text-lg">
+                {timeLeft}초 남았습니다! (초과 시 랜덤 선택)
+              </span>
+            </div>
+          )}
 
           {/* Reroll Button (1 per match per player) */}
           <div className="mt-3">
@@ -62,9 +122,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                 onReroll();
               }}
               className={`brutal-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black sm:text-sm ${
-                canReroll
-                  ? 'bg-[#FFD60A] text-black'
-                  : 'bg-[#E5E0D5] text-neutral-600'
+                canReroll ? 'bg-[#FFD60A] text-black' : 'bg-[#E5E0D5] text-neutral-600'
               }`}
             >
               <Dices className="h-4 w-4 stroke-[2.8]" />
@@ -90,16 +148,14 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                 style={{ animationDelay: `${idx * 75}ms` }}
                 onClick={() => {
                   sound.playAugmentPick(aug.tier);
-                  onSelect(augId);
+                  onSelect(augId, false);
                 }}
                 className={`brutal-card-interactive animate-deal-in group relative flex flex-col rounded-2xl p-2 text-left ${tier.cardClass} ${
                   isPicked ? 'ring-4 ring-black scale-[1.02]' : ''
                 } ${isDimmed ? 'opacity-45 grayscale-[30%]' : ''}`}
               >
-                {/* Inner Crisp White Board-Game Card */}
                 <div className="flex h-full flex-col justify-between rounded-xl border-[2.5px] border-black bg-[#FFFDF7] p-4">
                   <div>
-                    {/* Tier Pill + English Code */}
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <span
                         className={`rounded-md border-2 border-black px-2.5 py-0.5 text-xs font-black shadow-[2px_2px_0px_#111] ${tier.badgeBg} ${tier.badgeText}`}
@@ -111,24 +167,20 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                       </span>
                     </div>
 
-                    {/* Icon Medallion */}
                     <div className="mb-3 flex h-16 w-16 items-center justify-center overflow-hidden whitespace-nowrap rounded-xl border-[3px] border-black bg-[#F4F1EA] text-3xl shadow-[3px_3px_0px_#111] transition-transform duration-150 group-hover:rotate-[-6deg] group-hover:scale-105">
                       {aug.icon}
                     </div>
 
-                    {/* Title & Short Tag */}
                     <h3 className="font-display text-2xl leading-tight text-black">{aug.name}</h3>
                     <div className="mt-1.5 inline-block rounded border-2 border-black bg-[#FFD60A] px-2 py-0.5 text-xs font-black text-black">
                       {aug.shortTag}
                     </div>
 
-                    {/* Description */}
                     <p className="mt-3 text-sm font-bold leading-relaxed text-neutral-800">
                       {aug.description}
                     </p>
                   </div>
 
-                  {/* Bottom CTA Strip */}
                   <div className="mt-5">
                     <div
                       className={`w-full rounded-lg border-2 border-black py-2 text-center text-sm font-black shadow-[2px_2px_0px_#111] transition-colors ${

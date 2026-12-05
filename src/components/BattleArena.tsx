@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
 import { ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
-import { FlashEventBanner, GameMode, HandType, MatchState, PlayerSlot } from '../types/game';
+import { FlashEventBanner, GameMode, GameSettings, HandType, MatchState, PlayerSlot } from '../types/game';
 import { sound } from '../utils/sound';
 import { HandIcon } from './HandIcon';
 import { HealthBar } from './HealthBar';
@@ -27,13 +27,14 @@ interface BattleArenaProps {
   mySlot: PlayerSlot;
   roomCode: string | null;
   state: MatchState;
+  settings: GameSettings;
   opponentReadyNotice: boolean;
   disconnectedNotice: boolean;
   muted: boolean;
   onToggleMute: () => void;
   onOpenCodex: () => void;
   onExit: () => void;
-  onPickAugment: (slot: PlayerSlot, augmentId: string) => void;
+  onPickAugment: (slot: PlayerSlot, augmentId: string, isTimeout?: boolean) => void;
   onRerollAugment: (slot: PlayerSlot) => void;
   onSendBluff: (slot: PlayerSlot, hand: HandType) => void;
   onSelectHand: (slot: PlayerSlot, hand: HandType) => void;
@@ -48,6 +49,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   mySlot,
   roomCode,
   state,
+  settings,
   opponentReadyNotice,
   disconnectedNotice,
   muted,
@@ -143,10 +145,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     if (state.phase === 'choosing' && state.draftNotice && state.draftNotice !== lastDraftNoticeRef.current) {
       lastDraftNoticeRef.current = state.draftNotice;
       sound.playDramaticEvent();
-      setShakeClass('animate-shake-heavy');
+      if (settings.shakeEnabled) {
+        setShakeClass('animate-shake-heavy');
+      }
       setActiveFlash({
         icon: '🦝',
-        title: '도둑 강탈 발동!!',
+        title: '카드 도둑 강탈 발동!!',
         subtitle: state.draftNotice.replace(/^🦝\s*/, ''),
         theme: 'rainbow',
       });
@@ -172,10 +176,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     sound.playCardFlip();
 
     const hitTimer = window.setTimeout(() => {
-      if (res.shake === 'heavy') {
-        setShakeClass('animate-shake-heavy');
-      } else if (res.shake === 'light') {
-        setShakeClass('animate-shake-light');
+      if (settings.shakeEnabled) {
+        if (res.shake === 'heavy') {
+          setShakeClass('animate-shake-heavy');
+        } else if (res.shake === 'light') {
+          setShakeClass('animate-shake-light');
+        }
       }
 
       if (res.flashEvent) {
@@ -229,21 +235,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   // 6-second auto-rematch countdown on game_over (shows message from 5s remaining)
   useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice) return;
+    if (state.phase !== 'game_over' || disconnectedNotice || !settings.autoRematchEnabled) return;
 
     const interval = window.setInterval(() => {
       setRematchCountdown((prev) => Math.max(0, prev - 1));
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [state.phase, disconnectedNotice]);
+  }, [state.phase, disconnectedNotice, settings.autoRematchEnabled]);
 
   useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice) return;
+    if (state.phase !== 'game_over' || disconnectedNotice || !settings.autoRematchEnabled) return;
     if (rematchCountdown > 0 || autoRematchTriggeredRef.current) return;
     autoRematchTriggeredRef.current = true;
     onRematch();
-  }, [rematchCountdown, state.phase, disconnectedNotice, onRematch]);
+  }, [rematchCountdown, state.phase, disconnectedNotice, settings.autoRematchEnabled, onRematch]);
 
   useEffect(() => {
     if (state.round === 1 && state.phase === 'augment_draft') {
@@ -316,8 +322,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     oppTotalHands > 0 ? Math.round((count / oppTotalHands) * 100) : 0;
 
   const hasMindGames = activeChooser.augments.includes('mind_games');
-  const anyoneHasBoredQuit =
-    state.p1.augments.includes('bored_quit') || state.p2.augments.includes('bored_quit');
+  const boredDrawsMax = Math.max(
+    state.p1.augments.includes('bored_quit') ? (state.p1.boredDraws ?? 0) : 0,
+    state.p2.augments.includes('bored_quit') ? (state.p2.boredDraws ?? 0) : 0,
+  );
 
   return (
     <div
@@ -353,9 +361,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
           )}
 
-          {anyoneHasBoredQuit && state.consecutiveDraws > 0 && (
+          {boredDrawsMax > 0 && (
             <div className="rounded-lg border-2 border-black bg-[#9333EA] px-2.5 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
-              😑 연속 무승부 {state.consecutiveDraws}/3
+              😑 연속 무승부 {boredDrawsMax}/3
             </div>
           )}
         </div>
@@ -426,6 +434,34 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
         </div>
       )}
+
+      {/* Active Round Shield / MJP Ready Indicator Banner */}
+      {state.phase === 'choosing' &&
+        !isMjpActive &&
+        (leftPlayer.shieldReady || rightPlayer.shieldReady || leftPlayer.mjpReady || rightPlayer.mjpReady) && (
+          <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+            {leftPlayer.shieldReady && (
+              <span className="rounded-lg border-2 border-black bg-[#FFD60A] px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                💎 {leftPlayer.name}: 이번 라운드 [미친 단단한 방패] 적용! (피해량 최대 10)
+              </span>
+            )}
+            {rightPlayer.shieldReady && (
+              <span className="rounded-lg border-2 border-black bg-[#FFD60A] px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                💎 {rightPlayer.name}: 이번 라운드 [미친 단단한 방패] 적용! (피해량 최대 10)
+              </span>
+            )}
+            {leftPlayer.mjpReady && (
+              <span className="rounded-lg border-2 border-black bg-[#C084FC] px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                ⚔️ {leftPlayer.name}: 이번 라운드 [묵찌빠] 활성화! (패배 시 연장전 돌입)
+              </span>
+            )}
+            {rightPlayer.mjpReady && (
+              <span className="rounded-lg border-2 border-black bg-[#C084FC] px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                ⚔️ {rightPlayer.name}: 이번 라운드 [묵찌빠] 활성화! (패배 시 연장전 돌입)
+              </span>
+            )}
+          </div>
+        )}
 
       {/* Dual Player HUDs */}
       <section className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -905,20 +941,27 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </h2>
 
             <p className="mt-2 text-sm font-bold text-neutral-700">
-              {mode === 'online'
-                ? state.matchWinner === mySlot
-                  ? '축하합니다! 완벽한 증강 시너지로 승리했습니다!'
-                  : state.matchWinner === 'draw'
-                    ? '두 사람 모두 동시에 승부를 가리지 못했습니다! 한 판 더?'
-                    : '아쉬운 패배! 다음 판에는 더 강한 증강으로 복수하세요!'
-                : '치열한 명승부였습니다! 바로 리매치에 도전해 보세요!'}
+              {state.forfeitLoser
+                ? `${
+                    state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name
+                  }님이 증강 선택 시간 초과 3회로 이탈 패배 처리되었습니다.`
+                : mode === 'online'
+                  ? state.matchWinner === mySlot
+                    ? '축하합니다! 완벽한 증강 시너지로 승리했습니다!'
+                    : state.matchWinner === 'draw'
+                      ? '두 사람 모두 동시에 승부를 가리지 못했습니다! 한 판 더?'
+                      : '아쉬운 패배! 다음 판에는 더 강한 증강으로 복수하세요!'
+                  : '치열한 명승부였습니다! 바로 리매치에 도전해 보세요!'}
             </p>
 
-            {!disconnectedNotice && rematchCountdown <= 5 && rematchCountdown > 0 && (
-              <div className="mt-4 rounded-xl border-2 border-black bg-[#FFD60A] px-4 py-2 text-sm font-black text-black shadow-[3px_3px_0px_#111]">
-                {rematchCountdown}초 뒤에 다시 시작합니다.
-              </div>
-            )}
+            {!disconnectedNotice &&
+              settings.autoRematchEnabled &&
+              rematchCountdown <= 5 &&
+              rematchCountdown > 0 && (
+                <div className="mt-4 rounded-xl border-2 border-black bg-[#FFD60A] px-4 py-2 text-sm font-black text-black shadow-[3px_3px_0px_#111]">
+                  {rematchCountdown}초 뒤에 다시 시작합니다.
+                </div>
+              )}
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -960,8 +1003,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           choices={draftChoices}
           pickedId={draftPicked}
           rerollsLeft={draftPlayer.rerollsLeft}
+          draftTimeoutCount={draftPlayer.draftTimeoutCount ?? 0}
           waitingForOpponent={mode === 'online' && draftPicked !== null}
-          onSelect={(augId) => onPickAugment(draftSlot, augId)}
+          onSelect={(augId, isTimeout) => onPickAugment(draftSlot, augId, isTimeout)}
           onReroll={() => onRerollAugment(draftSlot)}
         />
       )}

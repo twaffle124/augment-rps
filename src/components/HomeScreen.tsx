@@ -12,14 +12,18 @@ import {
   Swords,
   Share2,
   HelpCircle,
+  Settings,
   X,
 } from 'lucide-react';
+import { GameSettings } from '../types/game';
 import { HandIcon } from './HandIcon';
 import { AUGMENTS } from '../data/augments';
 import { sound } from '../utils/sound';
 
 interface HomeScreenProps {
   muted: boolean;
+  settings: GameSettings;
+  onUpdateSettings: (next: Partial<GameSettings>) => void;
   onToggleMute: () => void;
   onOpenCodex: () => void;
   onStartLocal: (p1Name: string, p2Name: string) => void;
@@ -33,6 +37,8 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   muted,
+  settings,
+  onUpdateSettings,
   onToggleMute,
   onOpenCodex,
   onStartLocal,
@@ -44,12 +50,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onlineError,
 }) => {
   const [subView, setSubView] = useState<'main' | 'online' | 'local'>('main');
-  const [myName, setMyName] = useState('도전자');
+  const [myName, setMyName] = useState(settings.defaultNickname || '도전자');
   const [p1Name, setP1Name] = useState('플레이어 1');
   const [p2Name, setP2Name] = useState('플레이어 2');
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Auto-open online join screen if ?room=XXXX is in the invite URL
   useEffect(() => {
@@ -486,8 +493,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </main>
 
-      {/* Bottom Game Guide Button */}
-      <footer className="mt-4 flex items-center justify-center">
+      {/* Bottom Game Guide & Settings Buttons */}
+      <footer className="mt-4 flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => {
@@ -499,7 +506,131 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <HelpCircle className="h-4 w-4 stroke-[2.8]" />
           <span>게임 설명</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            setSettingsOpen(true);
+          }}
+          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 text-sm font-black text-black"
+        >
+          <Settings className="h-4 w-4 stroke-[2.8]" />
+          <span>설정</span>
+        </button>
       </footer>
+
+      {/* Settings Modal */}
+      {settingsOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => {
+            sound.playClick();
+            setSettingsOpen(false);
+          }}
+        >
+          <div
+            className="brutal-card w-full max-w-md rounded-2xl bg-[#F4F1EA] p-5 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b-[3px] border-black pb-3">
+              <div className="flex items-center gap-2">
+                <Settings className="h-5 w-5 stroke-[2.8]" />
+                <h2 className="font-display text-2xl text-black">게임 설정</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setSettingsOpen(false);
+                }}
+                className="brutal-btn flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFFDF7]"
+                aria-label="닫기"
+              >
+                <X className="h-5 w-5 stroke-[3]" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {/* Sound Toggle */}
+              <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div>
+                  <div className="text-sm font-black text-black">효과음 (SFX)</div>
+                  <div className="text-xs font-bold text-neutral-600">타격음, 카드 뒤집기, 타이머 소리</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
+                    !muted ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
+                  }`}
+                >
+                  {!muted ? '켜짐' : '꺼짐'}
+                </button>
+              </div>
+
+              {/* Screen Shake Toggle */}
+              <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div>
+                  <div className="text-sm font-black text-black">화면 흔들림 연출</div>
+                  <div className="text-xs font-bold text-neutral-600">강타 및 특수 증강 발동 시 타격감</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    onUpdateSettings({ shakeEnabled: !settings.shakeEnabled });
+                  }}
+                  className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
+                    settings.shakeEnabled ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
+                  }`}
+                >
+                  {settings.shakeEnabled ? '켜짐' : '꺼짐'}
+                </button>
+              </div>
+
+              {/* Auto Rematch Toggle */}
+              <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div>
+                  <div className="text-sm font-black text-black">6초 자동 재시작</div>
+                  <div className="text-xs font-bold text-neutral-600">매치 종료 후 6초 뒤 자동 리매치</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    onUpdateSettings({ autoRematchEnabled: !settings.autoRematchEnabled });
+                  }}
+                  className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
+                    settings.autoRematchEnabled ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
+                  }`}
+                >
+                  {settings.autoRematchEnabled ? '켜짐' : '꺼짐'}
+                </button>
+              </div>
+
+              {/* Default Nickname */}
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <label className="mb-1.5 block text-xs font-black text-black">
+                  온라인 대전 기본 닉네임
+                </label>
+                <input
+                  type="text"
+                  maxLength={12}
+                  value={settings.defaultNickname}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onUpdateSettings({ defaultNickname: val });
+                    setMyName(val);
+                  }}
+                  placeholder="도전자"
+                  className="w-full rounded-lg border-2 border-black bg-[#F4F1EA] px-3 py-1.5 text-sm font-black outline-none focus:bg-white"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Game Guide Modal */}
       {guideOpen && (

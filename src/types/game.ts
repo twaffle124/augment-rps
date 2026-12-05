@@ -16,6 +16,12 @@ export interface AugmentDef {
   description: string;
 }
 
+export interface GameSettings {
+  shakeEnabled: boolean;
+  autoRematchEnabled: boolean;
+  defaultNickname: string;
+}
+
 export interface PlayerState {
   slot: PlayerSlot;
   name: string;
@@ -24,6 +30,8 @@ export interface PlayerState {
   augments: string[];
   stolenCounts: Record<string, number>;
   rerollsLeft: number;
+  draftTimeoutCount: number;
+  boredDraws: number;
   winStreak: number;
   lastHand: HandType | null;
   lastWonHand: HandType | null;
@@ -124,6 +132,7 @@ export interface MatchState {
   p2Choice: HandType | null;
   lastResolution: RoundResolution | null;
   matchWinner: PlayerSlot | 'draw' | null;
+  forfeitLoser?: PlayerSlot | null;
   localTurn: PlayerSlot;
 }
 
@@ -132,7 +141,7 @@ export type NetMessage =
   | { type: 'HELLO'; name: string }
   | { type: 'START_MATCH'; state: MatchState }
   | { type: 'SYNC_STATE'; state: MatchState }
-  | { type: 'GUEST_PICK_AUGMENT'; augmentId: string }
+  | { type: 'GUEST_PICK_AUGMENT'; augmentId: string; isTimeout?: boolean }
   | { type: 'GUEST_REROLL_AUGMENT' }
   | { type: 'GUEST_COMMIT_HAND'; hand: HandType }
   | { type: 'SEND_BLUFF'; slot: PlayerSlot; hand: HandType }

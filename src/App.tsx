@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   advanceAfterReveal,
+  applyDraftTimeout,
   createInitialMatchState,
   finalizeAugmentDraft,
   rerollDraftForPlayer,
@@ -9,6 +10,7 @@ import {
 import { PeerSession } from './network/peerService';
 import {
   GameMode,
+  GameSettings,
   HandType,
   MatchState,
   NetMessage,
@@ -35,6 +37,24 @@ function sanitizeStateForGuest(state: MatchState): MatchState {
   return state;
 }
 
+const SETTINGS_STORAGE_KEY = 'aug_rps_settings_v1';
+
+const DEFAULT_SETTINGS: GameSettings = {
+  shakeEnabled: true,
+  autoRematchEnabled: true,
+  defaultNickname: '도전자',
+};
+
+function loadSettings(): GameSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
 export function App() {
   const [screen, setScreen] = useState<'home' | 'battle'>('home');
   const [mode, setMode] = useState<GameMode>('local');
@@ -42,6 +62,19 @@ export function App() {
   const [matchState, setMatchState] = useState<MatchState | null>(null);
   const [muted, setMuted] = useState<boolean>(false);
   const [codexOpen, setCodexOpen] = useState<boolean>(false);
+  const [settings, setSettings] = useState<GameSettings>(loadSettings);
+
+  const handleUpdateSettings = useCallback((partial: Partial<GameSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...partial };
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   // Online P2P state
   const [onlineStatus, setOnlineStatus] = useState<'idle' | 'creating' | 'waiting' | 'joining'>('idle');
@@ -188,7 +221,20 @@ export function App() {
           case 'GUEST_PICK_AUGMENT': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'augment_draft') return;
-            const updated: MatchState = { ...cur, p2DraftPicked: msg.augmentId };
+            let base = cur;
+            if (msg.isTimeout) {
+              base = applyDraftTimeout(base, 'p2');
+              if (base.phase === 'game_over') {
+                setOpponentReadyNotice(false);
+                updateMatchState(base);
+                peerRef.current?.send({
+                  type: 'SYNC_STATE',
+                  state: sanitizeStateForGuest(base),
+                });
+                return;
+              }
+            }
+            const updated: MatchState = { ...base, p2DraftPicked: msg.augmentId };
             updateMatchState(updated);
             if (updated.p1DraftPicked && updated.p2DraftPicked) {
               hostTryFinalizeDraft(updated);
@@ -380,29 +426,50 @@ export function App() {
   );
 
   const handlePickAugment = useCallback(
-    (slot: PlayerSlot, augmentId: string) => {
+    (slot: PlayerSlot, augmentId: string, isTimeout = false) => {
       const cur = stateRef.current;
       if (!cur || cur.phase !== 'augment_draft') return;
 
       if (mode === 'local') {
+        let base = cur;
+        if (isTimeout) {
+          base = applyDraftTimeout(base, slot);
+          if (base.phase === 'game_over') {
+            updateMatchState(base);
+            return;
+          }
+        }
         if (slot === 'p1') {
           updateMatchState({
-            ...cur,
+            ...base,
             p1DraftPicked: augmentId,
             phase: 'local_handoff_draft',
             localTurn: 'p2',
           });
         } else {
-          const p1Pick = cur.p1DraftPicked;
+          const p1Pick = base.p1DraftPicked;
           if (!p1Pick) return;
-          const next = finalizeAugmentDraft(cur, p1Pick, augmentId);
+          const next = finalizeAugmentDraft(base, p1Pick, augmentId);
           updateMatchState(next);
         }
         return;
       }
 
       if (mySlotRef.current === 'p1') {
-        const updated: MatchState = { ...cur, p1DraftPicked: augmentId };
+        let base = cur;
+        if (isTimeout) {
+          base = applyDraftTimeout(base, 'p1');
+          if (base.phase === 'game_over') {
+            setOpponentReadyNotice(false);
+            updateMatchState(base);
+            peerRef.current?.send({
+              type: 'SYNC_STATE',
+              state: sanitizeStateForGuest(base),
+            });
+            return;
+          }
+        }
+        const updated: MatchState = { ...base, p1DraftPicked: augmentId };
         updateMatchState(updated);
         if (updated.p1DraftPicked && updated.p2DraftPicked) {
           hostTryFinalizeDraft(updated);
@@ -410,8 +477,12 @@ export function App() {
           peerRef.current?.send({ type: 'OPPONENT_READY', phase: 'draft' });
         }
       } else {
-        updateMatchState({ ...cur, p2DraftPicked: augmentId });
-        peerRef.current?.send({ type: 'GUEST_PICK_AUGMENT', augmentId });
+        let base = cur;
+        if (isTimeout) {
+          base = applyDraftTimeout(base, 'p2');
+        }
+        updateMatchState({ ...base, p2DraftPicked: augmentId });
+        peerRef.current?.send({ type: 'GUEST_PICK_AUGMENT', augmentId, isTimeout });
       }
     },
     [mode, hostTryFinalizeDraft, updateMatchState],
@@ -543,6 +614,8 @@ export function App() {
       {screen === 'home' || !matchState ? (
         <HomeScreen
           muted={muted}
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
           onToggleMute={handleToggleMute}
           onOpenCodex={() => setCodexOpen(true)}
           onStartLocal={handleStartLocal}
@@ -559,6 +632,7 @@ export function App() {
           mySlot={mySlot}
           roomCode={roomCode}
           state={matchState}
+          settings={settings}
           opponentReadyNotice={opponentReadyNotice}
           disconnectedNotice={disconnectedNotice}
           muted={muted}

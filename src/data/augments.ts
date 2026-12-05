@@ -120,7 +120,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '🛡️',
     shortTag: '피해량 -6',
-    description: '패배 시 받는 피해량을 6 감소시킵니다 (최소 4).',
+    description: '패배 시 받는 피해량을 6 감소시킵니다.',
   },
   {
     id: 'first_aid',
@@ -274,8 +274,8 @@ export const AUGMENTS: AugmentDef[] = [
   },
   {
     id: 'thief',
-    name: '도둑',
-    enName: 'THIEF',
+    name: '카드 도둑',
+    enName: 'CARD THIEF',
     tier: 'legendary',
     icon: '🦝',
     shortTag: '미보유 증강 1개 강탈',
