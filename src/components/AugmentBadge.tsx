@@ -49,13 +49,6 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* Mini Name Tag Popup when triggered during Reveal */}
-      {highlighted && (
-        <div className="animate-mini-tag-pop pointer-events-none absolute -top-7 left-1/2 z-50 whitespace-nowrap rounded-md border-2 border-black bg-[#FFD60A] px-2 py-0.5 text-[10px] font-black text-black shadow-[2px_2px_0px_#111]">
-          ⚡ {displayName} 발동!
-        </div>
-      )}
-
       <button
         type="button"
         onClick={(e) => {

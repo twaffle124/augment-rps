@@ -159,9 +159,6 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           align === 'right' ? 'justify-end' : 'justify-start'
         }`}
       >
-        <span className="text-[10px] font-black uppercase tracking-wide text-neutral-500">
-          {align === 'left' ? '장착 증강' : '상대 증강'}
-        </span>
         {player.augments.length === 0 ? (
           <span className="text-[11px] font-bold text-neutral-400">없음</span>
         ) : (

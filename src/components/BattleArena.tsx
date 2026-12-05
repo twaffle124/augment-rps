@@ -718,7 +718,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </span>
                   )}
                   <div
-                    className={`flex h-12 w-12 -rotate-6 items-center justify-center rounded-full border-[3px] border-black font-display text-xl shadow-[4px_4px_0px_#111] sm:h-16 sm:w-16 sm:text-3xl ${
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border-[3px] border-black font-display text-xl shadow-[4px_4px_0px_#111] sm:h-16 sm:w-16 sm:text-3xl ${
                       isMjpActive ? 'bg-[#9333EA] text-white' : 'bg-[#FFD60A] text-black'
                     }`}
                   >
