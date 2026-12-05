@@ -37,6 +37,25 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   const deadlineRef = useRef<number>(Date.now() + DRAFT_TIMER_SECONDS * 1000);
   const prevWholeRef = useRef<number>(DRAFT_TIMER_SECONDS);
   const autoPickedRef = useRef<boolean>(false);
+  const cardsRowRef = useRef<HTMLDivElement>(null);
+
+  const choicesKey = choices.join(',');
+
+  // Start mobile horizontal scroll centered on the middle card (index 1)
+  useEffect(() => {
+    const container = cardsRowRef.current;
+    if (!container) return;
+    const centerMiddleCard = () => {
+      if (window.innerWidth >= 768) return; // md+ uses 3-col grid
+      const middleCard = container.children[1] as HTMLElement | undefined;
+      if (!middleCard) return;
+      const targetLeft =
+        middleCard.offsetLeft - (container.clientWidth - middleCard.clientWidth) / 2;
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'auto' });
+    };
+    const rafId = window.requestAnimationFrame(centerMiddleCard);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [round, pickerName, choicesKey]);
 
   // Reset Wall-clock 30s deadline whenever a new draft round/turn opens
   useEffect(() => {
@@ -152,8 +171,11 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
           </div>
         </div>
 
-        {/* 3 Augment Cards (Horizontal swipe scroll on mobile, 3-col grid on md+) */}
-        <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:pb-0">
+        {/* 3 Augment Cards (Horizontal swipe scroll on mobile centered on card #2, 3-col grid on md+) */}
+        <div
+          ref={cardsRowRef}
+          className="flex gap-3 overflow-x-auto px-[14vw] pb-2 snap-x snap-mandatory scroll-smooth md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
+        >
           {choices.map((augId, idx) => {
             const aug = AUGMENT_MAP[augId];
             if (!aug) return null;
@@ -171,7 +193,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                   sound.playAugmentPick(aug.tier);
                   onSelect(augId, false);
                 }}
-                className={`brutal-card-interactive animate-deal-in group relative flex w-[74vw] max-w-[265px] shrink-0 snap-center flex-col rounded-2xl p-2 text-left md:w-auto md:max-w-none ${tier.cardClass} ${
+                className={`brutal-card-interactive animate-deal-in group relative flex w-[72vw] max-w-[260px] shrink-0 snap-center snap-always flex-col rounded-2xl p-2 text-left md:w-auto md:max-w-none ${tier.cardClass} ${
                   isPicked ? 'ring-4 ring-black scale-[1.02]' : ''
                 } ${isDimmed ? 'opacity-45 grayscale-[30%]' : ''}`}
               >
