@@ -148,5 +148,5 @@ export type NetMessage =
   | { type: 'SEND_BLUFF'; slot: PlayerSlot; hand: HandType }
   | { type: 'OPPONENT_READY'; phase: 'draft' | 'choose' }
   | { type: 'ROUND_RESOLVED'; resolution: RoundResolution; nextState: MatchState }
-  | { type: 'REMATCH_REQUEST' }
+  | { type: 'REMATCH_READY'; slot: PlayerSlot }
   | { type: 'REMATCH_START'; state: MatchState };

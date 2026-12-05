@@ -41,7 +41,8 @@ interface BattleArenaProps {
   onLocalConfirmHandoff: () => void;
   onNextRound: () => void;
   onRematch: () => void;
-  rematchRequested: boolean;
+  myRematchReady: boolean;
+  opponentRematchReady: boolean;
 }
 
 export const BattleArena: React.FC<BattleArenaProps> = ({
@@ -63,7 +64,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   onLocalConfirmHandoff,
   onNextRound,
   onRematch,
-  rematchRequested,
+  myRematchReady,
+  opponentRematchReady,
 }) => {
   const leftSlot: PlayerSlot = mode === 'online' ? mySlot : 'p1';
   const rightSlot: PlayerSlot = leftSlot === 'p1' ? 'p2' : 'p1';
@@ -86,9 +88,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [activeFlash, setActiveFlash] = useState<FlashEventBanner | null>(null);
   const lastSoundKeyRef = useRef<string>('');
   const lastDraftNoticeRef = useRef<string | null>(null);
-  const [rematchCountdown, setRematchCountdown] = useState<number>(6);
-  const [autoRematchCancelled, setAutoRematchCancelled] = useState<boolean>(false);
-  const autoRematchTriggeredRef = useRef<boolean>(false);
 
   const mjpStep = state.mjpState?.step ?? 0;
   const timerKey = `${state.round}-${mjpStep}-${state.phase}-${state.localTurn}`;
@@ -235,12 +234,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   }, [state.phase, state.lastResolution]);
 
   useEffect(() => {
-    if (state.phase !== 'game_over') {
-      setRematchCountdown(6);
-      setAutoRematchCancelled(false);
-      autoRematchTriggeredRef.current = false;
-      return;
-    }
+    if (state.phase !== 'game_over') return;
     if (state.matchWinner === mySlot || (mode === 'local' && state.matchWinner !== 'draw')) {
       sound.playVictory();
     } else if (state.matchWinner === 'draw') {
@@ -249,24 +243,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       sound.playDefeat();
     }
   }, [state.phase, state.matchWinner, mySlot, mode]);
-
-  // 6-second auto-rematch countdown on game_over (shows message from 5s remaining)
-  useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice || autoRematchCancelled) return;
-
-    const interval = window.setInterval(() => {
-      setRematchCountdown((prev) => Math.max(0, prev - 1));
-    }, 1000);
-
-    return () => window.clearInterval(interval);
-  }, [state.phase, disconnectedNotice, autoRematchCancelled]);
-
-  useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice || autoRematchCancelled) return;
-    if (rematchCountdown > 0 || autoRematchTriggeredRef.current) return;
-    autoRematchTriggeredRef.current = true;
-    onRematch();
-  }, [rematchCountdown, state.phase, disconnectedNotice, autoRematchCancelled, onRematch]);
 
   useEffect(() => {
     if (state.round === 1 && state.phase === 'augment_draft') {
@@ -1004,44 +980,37 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   : '치열한 명승부였습니다! 바로 리매치에 도전해 보세요!'}
             </p>
 
-            {!disconnectedNotice &&
-              !autoRematchCancelled &&
-              rematchCountdown <= 5 &&
-              rematchCountdown > 0 && (
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#FFD60A] px-4 py-2 text-sm font-black text-black shadow-[3px_3px_0px_#111]">
-                  <span>{rematchCountdown}초 뒤에 다시 시작합니다.</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.playClick();
-                      setAutoRematchCancelled(true);
-                    }}
-                    className="brutal-btn rounded-lg bg-[#FFFDF7] px-2.5 py-1 text-xs font-black text-black"
-                  >
-                    자동 재시작 취소
-                  </button>
-                </div>
-              )}
-
-            {!disconnectedNotice && autoRematchCancelled && (
-              <div className="mt-4 rounded-xl border-2 border-black bg-[#E5E0D5] px-4 py-2 text-xs font-black text-neutral-700">
-                자동 재시작이 취소되었습니다.
+            {mode === 'online' && !disconnectedNotice && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                {opponentRematchReady ? (
+                  <span className="rounded-xl border-2 border-black bg-[#22C55E] px-4 py-2 text-xs font-black text-white shadow-[3px_3px_0px_#111] sm:text-sm">
+                    ✓ 상대방 준비 완료! (다시 대결하기를 누르면 시작됩니다)
+                  </span>
+                ) : (
+                  <span className="rounded-xl border-2 border-black bg-[#F4F1EA] px-4 py-2 text-xs font-black text-neutral-700">
+                    양쪽 모두 [다시 대결하기!]를 누르면 새 게임이 시작됩니다.
+                  </span>
+                )}
               </div>
             )}
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                disabled={mode === 'online' && rematchRequested && mySlot === 'p2'}
+                disabled={mode === 'online' && (myRematchReady || disconnectedNotice)}
                 onClick={() => {
                   sound.playAugmentPick('epic');
                   onRematch();
                 }}
-                className="brutal-btn flex items-center gap-2 rounded-xl bg-[#FFD60A] px-7 py-3.5 font-display text-2xl text-black"
+                className={`brutal-btn flex items-center gap-2 rounded-xl px-7 py-3.5 font-display text-2xl ${
+                  mode === 'online' && myRematchReady
+                    ? 'bg-[#22C55E] text-white'
+                    : 'bg-[#FFD60A] text-black'
+                }`}
               >
                 <RotateCcw className="h-5 w-5 stroke-[3]" />
-                {mode === 'online' && rematchRequested
-                  ? '리매치 요청 전송됨...'
+                {mode === 'online' && myRematchReady
+                  ? 'Ready! 상대방 대기 중...'
                   : '다시 대결하기!'}
               </button>
 

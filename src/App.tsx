@@ -101,7 +101,10 @@ export function App() {
   const [onlineError, setOnlineError] = useState<string | null>(null);
   const [opponentReadyNotice, setOpponentReadyNotice] = useState<boolean>(false);
   const [disconnectedNotice, setDisconnectedNotice] = useState<boolean>(false);
-  const [rematchRequested, setRematchRequested] = useState<boolean>(false);
+  const [rematchReady, setRematchReady] = useState<{ p1: boolean; p2: boolean }>({
+    p1: false,
+    p2: false,
+  });
 
   const peerRef = useRef<PeerSession | null>(null);
   const stateRef = useRef<MatchState | null>(null);
@@ -109,6 +112,12 @@ export function App() {
   const mySlotRef = useRef<PlayerSlot>('p1');
   const autoAdvanceTimerRef = useRef<number | null>(null);
   const hostWatchdogRef = useRef<number | null>(null);
+  const rematchReadyRef = useRef<{ p1: boolean; p2: boolean }>({ p1: false, p2: false });
+
+  const updateRematchReady = useCallback((next: { p1: boolean; p2: boolean }) => {
+    rematchReadyRef.current = next;
+    setRematchReady(next);
+  }, []);
 
   const updateMatchState = useCallback((next: MatchState | null) => {
     stateRef.current = next;
@@ -140,8 +149,8 @@ export function App() {
     setRoomCode(null);
     setOpponentReadyNotice(false);
     setDisconnectedNotice(false);
-    setRematchRequested(false);
-  }, [clearAutoAdvance, clearWatchdog]);
+    updateRematchReady({ p1: false, p2: false });
+  }, [clearAutoAdvance, clearWatchdog, updateRematchReady]);
 
   useEffect(() => {
     return () => {
@@ -363,7 +372,7 @@ export function App() {
             };
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
-            setRematchRequested(false);
+            updateRematchReady({ p1: false, p2: false });
             updateMatchState(initial);
             setScreen('battle');
             peerRef.current?.send({
@@ -446,20 +455,27 @@ export function App() {
             }
             break;
           }
-          case 'REMATCH_REQUEST': {
+          case 'REMATCH_READY': {
             const cur = stateRef.current;
             if (!cur) return;
-            const fresh: MatchState = {
-              ...createInitialMatchState(cur.p1.name, cur.p2.name, 'online'),
-              sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
+            const nextReady = {
+              ...rematchReadyRef.current,
+              [msg.slot]: true,
             };
-            setOpponentReadyNotice(false);
-            setRematchRequested(false);
-            updateMatchState(fresh);
-            peerRef.current?.send({
-              type: 'REMATCH_START',
-              state: sanitizeStateForGuest(fresh),
-            });
+            updateRematchReady(nextReady);
+            if (nextReady.p1 && nextReady.p2) {
+              const fresh: MatchState = {
+                ...createInitialMatchState(cur.p1.name, cur.p2.name, 'online'),
+                sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
+              };
+              setOpponentReadyNotice(false);
+              updateRematchReady({ p1: false, p2: false });
+              updateMatchState(fresh);
+              peerRef.current?.send({
+                type: 'REMATCH_START',
+                state: sanitizeStateForGuest(fresh),
+              });
+            }
             break;
           }
           default:
@@ -472,9 +488,16 @@ export function App() {
           case 'REMATCH_START': {
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
-            setRematchRequested(false);
+            updateRematchReady({ p1: false, p2: false });
             updateMatchState(msg.state);
             setScreen('battle');
+            break;
+          }
+          case 'REMATCH_READY': {
+            updateRematchReady({
+              ...rematchReadyRef.current,
+              [msg.slot]: true,
+            });
             break;
           }
           case 'SYNC_STATE': {
@@ -785,23 +808,28 @@ export function App() {
       return;
     }
 
-    if (mySlotRef.current === 'p1') {
+    const slot = mySlotRef.current;
+    const nextReady = {
+      ...rematchReadyRef.current,
+      [slot]: true,
+    };
+    updateRematchReady(nextReady);
+    peerRef.current?.send({ type: 'REMATCH_READY', slot });
+
+    if (slot === 'p1' && nextReady.p1 && nextReady.p2) {
       const fresh: MatchState = {
         ...createInitialMatchState(cur.p1.name, cur.p2.name, 'online'),
         sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
       };
       setOpponentReadyNotice(false);
-      setRematchRequested(false);
+      updateRematchReady({ p1: false, p2: false });
       updateMatchState(fresh);
       peerRef.current?.send({
         type: 'REMATCH_START',
         state: sanitizeStateForGuest(fresh),
       });
-    } else {
-      setRematchRequested(true);
-      peerRef.current?.send({ type: 'REMATCH_REQUEST' });
     }
-  }, [mode, updateMatchState]);
+  }, [mode, updateMatchState, updateRematchReady]);
 
   const handleToggleMute = () => {
     const nextMuted = sound.toggleMute();
@@ -845,7 +873,8 @@ export function App() {
           onLocalConfirmHandoff={handleLocalConfirmHandoff}
           onNextRound={handleNextRound}
           onRematch={handleRematch}
-          rematchRequested={rematchRequested}
+          myRematchReady={rematchReady[mySlot]}
+          opponentRematchReady={rematchReady[mySlot === 'p1' ? 'p2' : 'p1']}
         />
       )}
 
