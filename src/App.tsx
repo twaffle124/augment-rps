@@ -41,7 +41,6 @@ const SETTINGS_STORAGE_KEY = 'aug_rps_settings_v1';
 
 const DEFAULT_SETTINGS: GameSettings = {
   shakeEnabled: true,
-  autoRematchEnabled: true,
   defaultNickname: '도전자',
 };
 

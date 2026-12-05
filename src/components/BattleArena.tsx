@@ -235,21 +235,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   // 6-second auto-rematch countdown on game_over (shows message from 5s remaining)
   useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice || !settings.autoRematchEnabled) return;
+    if (state.phase !== 'game_over' || disconnectedNotice) return;
 
     const interval = window.setInterval(() => {
       setRematchCountdown((prev) => Math.max(0, prev - 1));
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [state.phase, disconnectedNotice, settings.autoRematchEnabled]);
+  }, [state.phase, disconnectedNotice]);
 
   useEffect(() => {
-    if (state.phase !== 'game_over' || disconnectedNotice || !settings.autoRematchEnabled) return;
+    if (state.phase !== 'game_over' || disconnectedNotice) return;
     if (rematchCountdown > 0 || autoRematchTriggeredRef.current) return;
     autoRematchTriggeredRef.current = true;
     onRematch();
-  }, [rematchCountdown, state.phase, disconnectedNotice, settings.autoRematchEnabled, onRematch]);
+  }, [rematchCountdown, state.phase, disconnectedNotice, onRematch]);
 
   useEffect(() => {
     if (state.round === 1 && state.phase === 'augment_draft') {
@@ -334,17 +334,19 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       {/* Top Bar */}
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              sound.playClick();
-              onExit();
-            }}
-            className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-3 py-1.5 text-xs font-black"
-          >
-            <ArrowLeft className="h-4 w-4 stroke-[3]" />
-            나가기
-          </button>
+          {mode !== 'online' && (
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onExit();
+              }}
+              className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-3 py-1.5 text-xs font-black"
+            >
+              <ArrowLeft className="h-4 w-4 stroke-[3]" />
+              나가기
+            </button>
+          )}
 
           <div className="rounded-lg border-[3px] border-black bg-[#FFD60A] px-3 py-1 font-num text-sm font-black shadow-[3px_3px_0px_#111]">
             ROUND {state.round}
@@ -893,7 +895,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     })}
                   </div>
 
-                  {mode === 'local' || mySlot === 'p1' ? (
+                  {mode === 'local' ? (
                     <button
                       type="button"
                       onClick={() => {
@@ -910,9 +912,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </button>
                   ) : (
                     <div className="rounded-xl border-2 border-black bg-[#F4F1EA] px-5 py-2 text-xs font-black text-neutral-700">
-                      {res.nextMjpState?.active
-                        ? '잠시 후 묵찌빠 연장전이 이어집니다...'
-                        : '잠시 후 다음 라운드로 넘어갑니다...'}
+                      {res.matchWinner
+                        ? '잠시 후 최종 결과 화면으로 이동합니다...'
+                        : res.nextMjpState?.active
+                          ? '잠시 후 묵찌빠 연장전이 이어집니다...'
+                          : '잠시 후 다음 라운드로 넘어갑니다...'}
                     </div>
                   )}
                 </div>
@@ -955,7 +959,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </p>
 
             {!disconnectedNotice &&
-              settings.autoRematchEnabled &&
               rematchCountdown <= 5 &&
               rematchCountdown > 0 && (
                 <div className="mt-4 rounded-xl border-2 border-black bg-[#FFD60A] px-4 py-2 text-sm font-black text-black shadow-[3px_3px_0px_#111]">

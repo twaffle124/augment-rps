@@ -505,8 +505,16 @@ export function resolveRound(
     if (defender.mjpReady) {
       defender.mjpReady = false;
       defender.mjpCooldown = 3; // 이후 3라운드마다 1회 활성화
-      if (defenderSlot === 'p1') p1JustTriggeredMjp = true;
-      else p2JustTriggeredMjp = true;
+      // 만약 양쪽 모두 묵찌빠가 활성화된 턴이었다면 1회만 실행되도록 공격자 측도 함께 소비
+      if (attacker.mjpReady) {
+        attacker.mjpReady = false;
+        attacker.mjpCooldown = 3;
+        p1JustTriggeredMjp = true;
+        p2JustTriggeredMjp = true;
+      } else {
+        if (defenderSlot === 'p1') p1JustTriggeredMjp = true;
+        else p2JustTriggeredMjp = true;
+      }
       mjpTriggered = true;
       markTriggered(defenderSlot, 'muk_jji_ppa');
 

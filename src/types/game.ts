@@ -18,7 +18,6 @@ export interface AugmentDef {
 
 export interface GameSettings {
   shakeEnabled: boolean;
-  autoRematchEnabled: boolean;
   defaultNickname: string;
 }
 

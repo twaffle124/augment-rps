@@ -589,26 +589,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </button>
               </div>
 
-              {/* Auto Rematch Toggle */}
-              <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
-                <div>
-                  <div className="text-sm font-black text-black">6초 자동 재시작</div>
-                  <div className="text-xs font-bold text-neutral-600">매치 종료 후 6초 뒤 자동 리매치</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playClick();
-                    onUpdateSettings({ autoRematchEnabled: !settings.autoRematchEnabled });
-                  }}
-                  className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
-                    settings.autoRematchEnabled ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
-                  }`}
-                >
-                  {settings.autoRematchEnabled ? '켜짐' : '꺼짐'}
-                </button>
-              </div>
-
               {/* Default Nickname */}
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
                 <label className="mb-1.5 block text-xs font-black text-black">

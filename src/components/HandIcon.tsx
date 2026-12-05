@@ -8,9 +8,9 @@ interface HandIconProps {
 }
 
 const HAND_VISUAL: Record<HandType, { emoji: string; bg: string; label: string }> = {
-  rock: { emoji: '✊🏻', bg: '#FF4D4D', label: '바위' },
-  scissors: { emoji: '✌🏻', bg: '#FFD60A', label: '가위' },
-  paper: { emoji: '✋🏻', bg: '#2563EB', label: '보' },
+  rock: { emoji: '✊', bg: '#FF4D4D', label: '바위' },
+  scissors: { emoji: '✌️', bg: '#FFD60A', label: '가위' },
+  paper: { emoji: '✋', bg: '#2563EB', label: '보' },
 };
 
 export const HandIcon: React.FC<HandIconProps> = ({ hand, size = 64, className = '' }) => {
