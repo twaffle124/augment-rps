@@ -10,6 +10,7 @@ export function generateRoomCode(): string {
 export interface PeerCallbacks {
   onRoomCreated?: (roomCode: string) => void;
   onConnected: () => void;
+  onReconnected?: () => void;
   onMessage: (msg: NetMessage) => void;
   onDisconnected: () => void;
   onError: (message: string) => void;
@@ -21,6 +22,10 @@ export class PeerSession {
   private callbacks: PeerCallbacks;
   private destroyed = false;
   private pendingOutbox: NetMessage[] = [];
+  private role: 'host' | 'guest' = 'host';
+  private roomCode: string | null = null;
+  private hasEverConnected = false;
+  private reconnecting = false;
 
   constructor(callbacks: PeerCallbacks) {
     this.callbacks = callbacks;
@@ -28,7 +33,9 @@ export class PeerSession {
 
   public createRoom(attempt = 0): void {
     if (this.destroyed) return;
+    this.role = 'host';
     const code = generateRoomCode();
+    this.roomCode = code;
     const peerId = `${ROOM_PREFIX}${code}`;
 
     const peer = new Peer(peerId, {
@@ -43,12 +50,9 @@ export class PeerSession {
 
     peer.on('connection', (connection) => {
       if (this.destroyed) return;
-      // Accept only first guest
-      if (this.conn && this.conn.open) {
-        connection.close();
-        return;
-      }
-      this.setupConnection(connection);
+      // Allow guest to replace an old/half-open connection after mobile background sleep
+      const isReconnect = this.hasEverConnected;
+      this.setupConnection(connection, undefined, isReconnect);
     });
 
     peer.on('error', (err) => {
@@ -64,11 +68,13 @@ export class PeerSession {
 
   public joinRoom(roomCode: string): void {
     if (this.destroyed) return;
+    this.role = 'guest';
     const sanitized = roomCode.replace(/\D/g, '').slice(0, 4);
     if (sanitized.length !== 4) {
       this.callbacks.onError('4자리 숫자 방 코드를 입력해 주세요.');
       return;
     }
+    this.roomCode = sanitized;
 
     const peer = new Peer({
       debug: 0,
@@ -90,10 +96,14 @@ export class PeerSession {
     peer.on('open', () => {
       if (this.destroyed) return;
       const conn = peer.connect(targetId, { reliable: true });
-      this.setupConnection(conn, () => {
-        connected = true;
-        window.clearTimeout(timeout);
-      });
+      this.setupConnection(
+        conn,
+        () => {
+          connected = true;
+          window.clearTimeout(timeout);
+        },
+        false,
+      );
     });
 
     peer.on('error', (err) => {
@@ -103,30 +113,96 @@ export class PeerSession {
     });
   }
 
-  private setupConnection(conn: DataConnection, onOpenHook?: () => void): void {
+  /**
+   * Guest-side seamless DataConnection recovery after mobile app switching / screen lock
+   */
+  public reconnectGuest(): void {
+    if (this.destroyed || this.role !== 'guest' || !this.roomCode || this.reconnecting) return;
+    if (!this.peer || this.peer.destroyed) return;
+
+    this.reconnecting = true;
+    this.ensureAlive();
+
+    const attemptConnect = () => {
+      if (this.destroyed || !this.peer || this.peer.destroyed) {
+        this.reconnecting = false;
+        return;
+      }
+      const targetId = `${ROOM_PREFIX}${this.roomCode}`;
+      const newConn = this.peer.connect(targetId, { reliable: true });
+      this.setupConnection(
+        newConn,
+        () => {
+          this.reconnecting = false;
+        },
+        true,
+      );
+      window.setTimeout(() => {
+        this.reconnecting = false;
+      }, 4000);
+    };
+
+    if (this.peer.disconnected) {
+      this.peer.once('open', attemptConnect);
+      window.setTimeout(() => {
+        if (this.reconnecting && this.peer && !this.peer.disconnected) {
+          attemptConnect();
+        }
+      }, 1200);
+    } else {
+      attemptConnect();
+    }
+  }
+
+  private setupConnection(
+    conn: DataConnection,
+    onOpenHook?: () => void,
+    isReconnect = false,
+  ): void {
+    const prevConn = this.conn;
     this.conn = conn;
 
+    // Close stale previous connection silently without firing onDisconnected
+    if (prevConn && prevConn !== conn) {
+      try {
+        prevConn.removeAllListeners?.();
+        prevConn.close();
+      } catch {
+        // ignore
+      }
+    }
+
     conn.on('open', () => {
-      if (this.destroyed) return;
+      if (this.destroyed || this.conn !== conn) return;
+      this.hasEverConnected = true;
       onOpenHook?.();
       this.flushOutbox();
-      this.callbacks.onConnected();
+      if (isReconnect) {
+        this.callbacks.onReconnected?.();
+      } else {
+        this.callbacks.onConnected();
+      }
     });
 
     conn.on('data', (data) => {
-      if (this.destroyed) return;
+      if (this.destroyed || this.conn !== conn) return;
       if (data && typeof data === 'object' && 'type' in data) {
-        this.callbacks.onMessage(data as NetMessage);
+        const msg = data as NetMessage;
+        if (msg.type === 'PING') {
+          this.send({ type: 'PONG' });
+          return;
+        }
+        this.callbacks.onMessage(msg);
       }
     });
 
     conn.on('close', () => {
-      if (this.destroyed) return;
+      if (this.destroyed || this.conn !== conn) return;
       this.callbacks.onDisconnected();
     });
 
     conn.on('error', () => {
-      if (this.destroyed) return;
+      if (this.destroyed || this.conn !== conn) return;
       this.callbacks.onError('P2P 연결 중 오류가 발생했습니다.');
     });
   }
@@ -159,8 +235,7 @@ export class PeerSession {
     if (this.destroyed) return;
     if (this.conn && this.conn.open) {
       this.conn.send(msg);
-    } else {
-      // Queue critical messages briefly until DataConnection opens or resumes
+    } else if (msg.type !== 'PING' && msg.type !== 'PONG') {
       this.pendingOutbox.push(msg);
     }
   }

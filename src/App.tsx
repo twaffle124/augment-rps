@@ -109,9 +109,11 @@ export function App() {
   const peerRef = useRef<PeerSession | null>(null);
   const stateRef = useRef<MatchState | null>(null);
   const hostNameRef = useRef<string>('호스트');
+  const guestNameRef = useRef<string>('게스트');
   const mySlotRef = useRef<PlayerSlot>('p1');
   const autoAdvanceTimerRef = useRef<number | null>(null);
   const hostWatchdogRef = useRef<number | null>(null);
+  const lastPongRef = useRef<number>(Date.now());
   const rematchReadyRef = useRef<{ p1: boolean; p2: boolean }>({ p1: false, p2: false });
 
   const updateRematchReady = useCallback((next: { p1: boolean; p2: boolean }) => {
@@ -225,26 +227,43 @@ export function App() {
     [updateMatchState],
   );
 
-  // Online Guest sync recovery on tab visibility/focus resume & waiting heartbeat
+  // Online Guest sync recovery + PING/PONG health check & auto-rejoin on app resume
   useEffect(() => {
     if (mode !== 'online' || screen !== 'battle' || !matchState) return;
 
-    const requestSyncIfGuest = () => {
-      peerRef.current?.ensureAlive();
-      if (mySlotRef.current === 'p2') {
-        peerRef.current?.send({ type: 'REQUEST_SYNC' });
+    const verifyAndRecoverGuest = () => {
+      const peer = peerRef.current;
+      if (!peer) return;
+      peer.ensureAlive();
+      if (mySlotRef.current !== 'p2') return;
+
+      if (!peer.isConnected()) {
+        peer.reconnectGuest();
+        return;
       }
+
+      const pingSentAt = Date.now();
+      peer.send({ type: 'PING' });
+      peer.send({ type: 'REQUEST_SYNC' });
+
+      // If no PONG arrives within 1.5s, DataConnection is half-open -> force reconnect!
+      window.setTimeout(() => {
+        if (lastPongRef.current < pingSentAt && peerRef.current === peer) {
+          peer.reconnectGuest();
+        }
+      }, 1500);
     };
 
     const handleResume = () => {
       if (document.visibilityState === 'visible' || document.hasFocus()) {
-        requestSyncIfGuest();
+        verifyAndRecoverGuest();
       }
     };
 
     document.addEventListener('visibilitychange', handleResume);
     window.addEventListener('focus', handleResume);
 
+    // Heartbeat sync while waiting or revealing
     let pollTimer: number | null = null;
     if (
       mySlot === 'p2' &&
@@ -252,7 +271,13 @@ export function App() {
         (matchState.phase === 'choosing' && matchState.p2Choice !== null) ||
         matchState.phase === 'revealing')
     ) {
-      pollTimer = window.setInterval(requestSyncIfGuest, 2500);
+      pollTimer = window.setInterval(() => {
+        if (!peerRef.current?.isConnected()) {
+          peerRef.current?.reconnectGuest();
+        } else {
+          peerRef.current?.send({ type: 'REQUEST_SYNC' });
+        }
+      }, 2500);
     }
 
     return () => {
@@ -270,15 +295,20 @@ export function App() {
     matchState?.p2Choice,
   ]);
 
-  // Online Host master watchdog (Wall-clock based, immune to Host or Guest background sleep)
+  // Online Host master watchdog (Wall-clock based for draft, choosing, AND revealing!)
   useEffect(() => {
     clearWatchdog();
     if (mode !== 'online' || mySlot !== 'p1' || screen !== 'battle' || !matchState) return;
 
     const phase = matchState.phase;
-    if (phase !== 'augment_draft' && phase !== 'choosing') return;
+    if (phase !== 'augment_draft' && phase !== 'choosing' && phase !== 'revealing') return;
 
-    const graceSec = phase === 'augment_draft' ? DRAFT_TIMER_SECONDS + 3 : ROUND_TIMER_SECONDS + 3;
+    const graceSec =
+      phase === 'augment_draft'
+        ? DRAFT_TIMER_SECONDS + 3
+        : phase === 'choosing'
+          ? ROUND_TIMER_SECONDS + 3
+          : 4;
     const deadline = Date.now() + graceSec * 1000;
 
     const checkWatchdog = () => {
@@ -287,7 +317,9 @@ export function App() {
       const cur = stateRef.current;
       if (!cur || cur.phase !== phase) return;
 
-      if (phase === 'augment_draft') {
+      if (phase === 'revealing') {
+        hostAdvanceAfterReveal();
+      } else if (phase === 'augment_draft') {
         let base = cur;
         let p1Pick = base.p1DraftPicked;
         let p2Pick = base.p2DraftPicked;
@@ -365,6 +397,39 @@ export function App() {
       if (slot === 'p1') {
         // HOST handles Guest messages
         switch (msg.type) {
+          case 'REJOIN': {
+            setDisconnectedNotice(false);
+            const cur = stateRef.current;
+            if (cur) {
+              if (cur.phase === 'revealing' && cur.lastResolution) {
+                peerRef.current?.send({
+                  type: 'ROUND_RESOLVED',
+                  resolution: cur.lastResolution,
+                  nextState: cur,
+                });
+              } else {
+                peerRef.current?.send({
+                  type: 'SYNC_STATE',
+                  state: sanitizeStateForGuest(cur),
+                });
+              }
+              return;
+            }
+            // Fall through if no active match yet
+            const initial: MatchState = {
+              ...createInitialMatchState(hostNameRef.current, msg.name || '게스트', 'online'),
+              sessionScore: { p1: 0, p2: 0 },
+            };
+            setOpponentReadyNotice(false);
+            updateRematchReady({ p1: false, p2: false });
+            updateMatchState(initial);
+            setScreen('battle');
+            peerRef.current?.send({
+              type: 'START_MATCH',
+              state: sanitizeStateForGuest(initial),
+            });
+            break;
+          }
           case 'HELLO': {
             const initial: MatchState = {
               ...createInitialMatchState(hostNameRef.current, msg.name || '게스트', 'online'),
@@ -484,6 +549,10 @@ export function App() {
         }
       } else {
         // GUEST handles Host messages
+        if (msg.type === 'PONG') {
+          lastPongRef.current = Date.now();
+          return;
+        }
         switch (msg.type) {
           case 'START_MATCH':
           case 'REMATCH_START': {
@@ -562,6 +631,24 @@ export function App() {
         setOnlineStatus('waiting');
       },
       onConnected: () => {},
+      onReconnected: () => {
+        setDisconnectedNotice(false);
+        const cur = stateRef.current;
+        if (cur) {
+          if (cur.phase === 'revealing' && cur.lastResolution) {
+            session.send({
+              type: 'ROUND_RESOLVED',
+              resolution: cur.lastResolution,
+              nextState: cur,
+            });
+          } else {
+            session.send({
+              type: 'SYNC_STATE',
+              state: sanitizeStateForGuest(cur),
+            });
+          }
+        }
+      },
       onMessage: handleNetMessage,
       onDisconnected: () => {
         setDisconnectedNotice(true);
@@ -583,10 +670,17 @@ export function App() {
     setMode('online');
     setMySlot('p2');
     mySlotRef.current = 'p2';
+    guestNameRef.current = myName;
 
     const session = new PeerSession({
       onConnected: () => {
+        lastPongRef.current = Date.now();
         session.send({ type: 'HELLO', name: myName });
+      },
+      onReconnected: () => {
+        lastPongRef.current = Date.now();
+        setDisconnectedNotice(false);
+        session.send({ type: 'REJOIN', name: guestNameRef.current });
       },
       onMessage: handleNetMessage,
       onDisconnected: () => {

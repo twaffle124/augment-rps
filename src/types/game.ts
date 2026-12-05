@@ -139,6 +139,9 @@ export interface MatchState {
 // PeerJS wire protocol messages (Host = p1, Guest = p2)
 export type NetMessage =
   | { type: 'HELLO'; name: string }
+  | { type: 'REJOIN'; name: string }
+  | { type: 'PING' }
+  | { type: 'PONG' }
   | { type: 'START_MATCH'; state: MatchState }
   | { type: 'SYNC_STATE'; state: MatchState }
   | { type: 'REQUEST_SYNC' }
