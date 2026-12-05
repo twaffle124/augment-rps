@@ -370,3 +370,12 @@
 .animate-flash-banner {
   animation: flash-banner-in 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

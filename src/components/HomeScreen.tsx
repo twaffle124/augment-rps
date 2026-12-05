@@ -5,8 +5,6 @@ import {
   Check,
   Wifi,
   Users,
-  Volume2,
-  VolumeX,
   ArrowLeft,
   Sparkles,
   Swords,
@@ -125,20 +123,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           >
             <BookOpen className="h-4 w-4 stroke-[2.5]" />
             <span>증강 도감 ({AUGMENTS.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleMute}
-            className="brutal-btn flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFFDF7]"
-            title={muted ? '효과음 켜기' : '효과음 끄기'}
-            aria-label={muted ? '효과음 켜기' : '효과음 끄기'}
-          >
-            {muted ? (
-              <VolumeX className="h-4 w-4 stroke-[2.5] text-[#FF4D4D]" />
-            ) : (
-              <Volume2 className="h-4 w-4 stroke-[2.5]" />
-            )}
           </button>
         </div>
       </header>

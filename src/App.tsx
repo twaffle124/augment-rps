@@ -438,6 +438,7 @@ export function App() {
           case 'SEND_BLUFF': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'choosing') return;
+            sound.playTick(true);
             const updated: MatchState =
               msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
             updateMatchState(updated);
@@ -508,6 +509,7 @@ export function App() {
           case 'SEND_BLUFF': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'choosing') return;
+            sound.playTick(true);
             const updated: MatchState =
               msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
             updateMatchState(updated);

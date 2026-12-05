@@ -10,8 +10,6 @@ import {
   Swords,
   Timer,
   Trophy,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
 import { ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
@@ -181,6 +179,30 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       lastDraftNoticeRef.current = null;
     }
   }, [state.phase, state.draftNotice]);
+
+  // PC keyboard shortcuts: 1 (바위), 2 (가위), 3 (보) during choosing phase
+  useEffect(() => {
+    if (state.phase !== 'choosing' || activeChooserChoice !== null || disconnectedNotice) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      let hand: HandType | null = null;
+      if (e.key === '1') hand = 'rock';
+      else if (e.key === '2') hand = 'scissors';
+      else if (e.key === '3') hand = 'paper';
+
+      if (hand) {
+        e.preventDefault();
+        sound.playTokenPlace();
+        onSelectHand(activeChooserSlot, hand);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [state.phase, activeChooserChoice, activeChooserSlot, disconnectedNotice, onSelectHand]);
 
   useEffect(() => {
     if (state.phase !== 'revealing' || !state.lastResolution) return;
@@ -375,19 +397,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           >
             <BookOpen className="h-4 w-4 stroke-[2.5]" />
             <span className="hidden sm:inline">증강 도감</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleMute}
-            className="brutal-btn flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFFDF7]"
-            title={muted ? '효과음 켜기' : '효과음 끄기'}
-          >
-            {muted ? (
-              <VolumeX className="h-4 w-4 stroke-[2.5] text-[#FF4D4D]" />
-            ) : (
-              <Volume2 className="h-4 w-4 stroke-[2.5]" />
-            )}
           </button>
         </div>
       </header>
