@@ -132,6 +132,7 @@ export interface MatchState {
   lastResolution: RoundResolution | null;
   matchWinner: PlayerSlot | 'draw' | null;
   forfeitLoser?: PlayerSlot | null;
+  sessionScore?: { p1: number; p2: number };
   localTurn: PlayerSlot;
 }
 

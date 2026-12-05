@@ -57,6 +57,23 @@ function loadSettings(): GameSettings {
   }
 }
 
+function withMatchWinScore(
+  state: MatchState,
+  prevScore: { p1: number; p2: number } = { p1: 0, p2: 0 },
+): MatchState {
+  if (state.phase !== 'game_over' || !state.matchWinner || state.matchWinner === 'draw') {
+    return { ...state, sessionScore: state.sessionScore ?? prevScore };
+  }
+  const base = state.sessionScore ?? prevScore;
+  return {
+    ...state,
+    sessionScore: {
+      p1: base.p1 + (state.matchWinner === 'p1' ? 1 : 0),
+      p2: base.p2 + (state.matchWinner === 'p2' ? 1 : 0),
+    },
+  };
+}
+
 export function App() {
   const [screen, setScreen] = useState<'home' | 'battle'>('home');
   const [mode, setMode] = useState<GameMode>('local');
@@ -136,7 +153,8 @@ export function App() {
     clearAutoAdvance();
     const cur = stateRef.current;
     if (!cur || cur.phase !== 'revealing') return;
-    const next = advanceAfterReveal(cur, 'online');
+    const rawNext = advanceAfterReveal(cur, 'online');
+    const next = withMatchWinScore(rawNext, cur.sessionScore);
     setOpponentReadyNotice(false);
     updateMatchState(next);
     peerRef.current?.send({
@@ -179,7 +197,7 @@ export function App() {
       clearAutoAdvance();
       autoAdvanceTimerRef.current = window.setTimeout(() => {
         hostAdvanceAfterReveal();
-      }, 3600);
+      }, 4000);
     },
     [clearAutoAdvance, hostAdvanceAfterReveal, updateMatchState],
   );
@@ -268,6 +286,7 @@ export function App() {
         if (!p1Pick) {
           base = applyDraftTimeout(base, 'p1');
           if (base.phase === 'game_over') {
+            base = withMatchWinScore(base, cur.sessionScore);
             setOpponentReadyNotice(false);
             updateMatchState(base);
             peerRef.current?.send({ type: 'SYNC_STATE', state: sanitizeStateForGuest(base) });
@@ -278,6 +297,7 @@ export function App() {
         if (!p2Pick) {
           base = applyDraftTimeout(base, 'p2');
           if (base.phase === 'game_over') {
+            base = withMatchWinScore(base, cur.sessionScore);
             setOpponentReadyNotice(false);
             updateMatchState(base);
             peerRef.current?.send({ type: 'SYNC_STATE', state: sanitizeStateForGuest(base) });
@@ -337,7 +357,10 @@ export function App() {
         // HOST handles Guest messages
         switch (msg.type) {
           case 'HELLO': {
-            const initial = createInitialMatchState(hostNameRef.current, msg.name || '게스트', 'online');
+            const initial: MatchState = {
+              ...createInitialMatchState(hostNameRef.current, msg.name || '게스트', 'online'),
+              sessionScore: { p1: 0, p2: 0 },
+            };
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
             setRematchRequested(false);
@@ -384,6 +407,7 @@ export function App() {
             if (msg.isTimeout) {
               base = applyDraftTimeout(base, 'p2');
               if (base.phase === 'game_over') {
+                base = withMatchWinScore(base, cur.sessionScore);
                 setOpponentReadyNotice(false);
                 updateMatchState(base);
                 peerRef.current?.send({
@@ -425,7 +449,10 @@ export function App() {
           case 'REMATCH_REQUEST': {
             const cur = stateRef.current;
             if (!cur) return;
-            const fresh = createInitialMatchState(cur.p1.name, cur.p2.name, 'online');
+            const fresh: MatchState = {
+              ...createInitialMatchState(cur.p1.name, cur.p2.name, 'online'),
+              sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
+            };
             setOpponentReadyNotice(false);
             setRematchRequested(false);
             updateMatchState(fresh);
@@ -487,7 +514,10 @@ export function App() {
     setMode('local');
     setMySlot('p1');
     mySlotRef.current = 'p1';
-    const initial = createInitialMatchState(p1Name, p2Name, 'local');
+    const initial: MatchState = {
+      ...createInitialMatchState(p1Name, p2Name, 'local'),
+      sessionScore: { p1: 0, p2: 0 },
+    };
     updateMatchState(initial);
     setScreen('battle');
   };
@@ -594,7 +624,7 @@ export function App() {
         if (isTimeout) {
           base = applyDraftTimeout(base, slot);
           if (base.phase === 'game_over') {
-            updateMatchState(base);
+            updateMatchState(withMatchWinScore(base, cur.sessionScore));
             return;
           }
         }
@@ -620,6 +650,7 @@ export function App() {
         if (isTimeout) {
           base = applyDraftTimeout(base, 'p1');
           if (base.phase === 'game_over') {
+            base = withMatchWinScore(base, cur.sessionScore);
             setOpponentReadyNotice(false);
             updateMatchState(base);
             peerRef.current?.send({
@@ -736,7 +767,8 @@ export function App() {
     const cur = stateRef.current;
     if (!cur || cur.phase !== 'revealing') return;
     if (mode === 'local') {
-      updateMatchState(advanceAfterReveal(cur, 'local'));
+      const next = withMatchWinScore(advanceAfterReveal(cur, 'local'), cur.sessionScore);
+      updateMatchState(next);
     } else if (mySlotRef.current === 'p1') {
       hostAdvanceAfterReveal();
     }
@@ -746,12 +778,18 @@ export function App() {
     const cur = stateRef.current;
     if (!cur) return;
     if (mode === 'local') {
-      updateMatchState(createInitialMatchState(cur.p1.name, cur.p2.name, 'local'));
+      updateMatchState({
+        ...createInitialMatchState(cur.p1.name, cur.p2.name, 'local'),
+        sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
+      });
       return;
     }
 
     if (mySlotRef.current === 'p1') {
-      const fresh = createInitialMatchState(cur.p1.name, cur.p2.name, 'online');
+      const fresh: MatchState = {
+        ...createInitialMatchState(cur.p1.name, cur.p2.name, 'online'),
+        sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
+      };
       setOpponentReadyNotice(false);
       setRematchRequested(false);
       updateMatchState(fresh);

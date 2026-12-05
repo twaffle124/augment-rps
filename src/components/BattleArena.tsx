@@ -380,6 +380,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
           )}
 
+          {state.sessionScore && (
+            <div className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-1 font-num text-xs font-black shadow-[2px_2px_0px_#111]">
+              <span className="text-[#2563EB]">{state.sessionScore[leftSlot]}</span>
+              <span className="text-neutral-500">:</span>
+              <span className="text-[#FF4D4D]">{state.sessionScore[rightSlot]}</span>
+              <span className="text-[10px] font-bold text-neutral-600">승수</span>
+            </div>
+          )}
+
           {boredDrawsMax > 0 && (
             <div className="rounded-lg border-2 border-black bg-[#9333EA] px-2.5 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
               😑 연속 무승부 {boredDrawsMax}/3
