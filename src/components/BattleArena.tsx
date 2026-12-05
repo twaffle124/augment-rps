@@ -420,9 +420,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     <div
       className={`mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col px-3 py-3 sm:px-6 sm:py-5 ${shakeClass}`}
     >
-      {/* Top Bar */}
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Top Bar (keep Augment Codex pinned top-right on mobile even when badges wrap) */}
+      <header className="mb-3 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
           {mode !== 'online' && (
             <button
               type="button"
@@ -459,14 +459,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => {
               sound.playClick();
               onOpenCodex();
             }}
-            className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-black"
+            className="brutal-btn flex shrink-0 items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-black whitespace-nowrap"
           >
             <BookOpen className="h-4 w-4 stroke-[2.5]" />
             <span className="hidden sm:inline">증강 도감</span>
