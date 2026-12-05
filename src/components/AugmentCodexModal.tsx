@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { AUGMENTS, TIER_META } from '../data/augments';
 import { AugmentTier } from '../types/game';
@@ -15,6 +15,17 @@ export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({ onClose })
     filter === 'all' ? AUGMENTS : AUGMENTS.filter((a) => a.tier === filter);
 
   const countByTier = (t: AugmentTier) => AUGMENTS.filter((a) => a.tier === t).length;
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sound.playClick();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   return (
     <div

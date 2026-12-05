@@ -261,7 +261,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'legendary',
     icon: '💎',
     shortTag: '3R마다 피해 상한 10',
-    description: '장착 후 3라운드마다 1회 충전되며, 다음 패배 시 받는 피해량의 상한을 최대 10으로 제한합니다.',
+    description: '장착 후 3라운드마다 1회 충전되며, 충전된 라운드에 패배 시 받는 피해량의 상한을 최대 10으로 제한합니다. (미발동 시 소모)',
   },
   {
     id: 'muk_jji_ppa',
@@ -270,7 +270,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'legendary',
     icon: '⚔️',
     shortTag: '3R마다 연장전 돌입',
-    description: '장착 즉시 & 이후 3라운드마다 1회 활성화. 패배 시 즉시 피해를 입지 않고 묵찌빠 연장전에 돌입해 승패가 날 때까지 반복합니다.',
+    description: '장착 즉시 & 이후 3라운드마다 1회 활성화. 활성화된 라운드에 패배 시 즉시 피해를 입지 않고 묵찌빠 연장전에 돌입합니다. (미발동 시 소모)',
   },
   {
     id: 'thief',

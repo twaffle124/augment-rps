@@ -66,6 +66,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   }, []);
 
+  useEffect(() => {
+    if (!guideOpen && !settingsOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sound.playClick();
+        setGuideOpen(false);
+        setSettingsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [guideOpen, settingsOpen]);
+
   const handleCopyCode = () => {
     if (!roomCode) return;
     navigator.clipboard?.writeText(roomCode).catch(() => {});

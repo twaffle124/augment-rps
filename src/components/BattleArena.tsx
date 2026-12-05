@@ -204,6 +204,31 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [state.phase, activeChooserChoice, activeChooserSlot, disconnectedNotice, onSelectHand]);
 
+  // PC keyboard shortcuts: Enter / Space to advance local handoff or local round reveal
+  useEffect(() => {
+    const isLocalHandoff =
+      state.phase === 'local_handoff_draft' || state.phase === 'local_handoff_choose';
+    const isLocalReveal = mode === 'local' && state.phase === 'revealing';
+    if (!isLocalHandoff && !isLocalReveal) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      e.preventDefault();
+      if (isLocalHandoff) {
+        sound.playCardFlip();
+        onLocalConfirmHandoff();
+      } else if (isLocalReveal) {
+        sound.playClick();
+        onNextRound();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mode, state.phase, onLocalConfirmHandoff, onNextRound]);
+
   useEffect(() => {
     if (state.phase !== 'revealing' || !state.lastResolution) return;
     const res = state.lastResolution;
@@ -692,7 +717,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     {leftLocked ? (
                       <>
                         <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FFD60A] text-xl text-black shadow-[2px_2px_0px_#111] sm:mb-2 sm:h-12 sm:w-12 sm:text-2xl">
-                          ✓
+                          ✅
                         </div>
                         <span className="font-display text-base sm:text-lg">선택 완료!</span>
                       </>
