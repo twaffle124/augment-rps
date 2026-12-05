@@ -38,11 +38,13 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   const prevWholeRef = useRef<number>(DRAFT_TIMER_SECONDS);
   const autoPickedRef = useRef<boolean>(false);
   const cardsRowRef = useRef<HTMLDivElement>(null);
+  const [activeCardIndex, setActiveCardIndex] = useState<number>(1);
 
   const choicesKey = choices.join(',');
 
   // Start mobile horizontal scroll centered on the middle card (index 1)
   useEffect(() => {
+    setActiveCardIndex(1);
     const container = cardsRowRef.current;
     if (!container) return;
     const centerMiddleCard = () => {
@@ -56,6 +58,34 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
     const rafId = window.requestAnimationFrame(centerMiddleCard);
     return () => window.cancelAnimationFrame(rafId);
   }, [round, pickerName, choicesKey]);
+
+  const handleCardsScroll = () => {
+    const container = cardsRowRef.current;
+    if (!container || window.innerWidth >= 768) return;
+    const centerX = container.scrollLeft + container.clientWidth / 2;
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    Array.from(container.children).forEach((child, idx) => {
+      const el = child as HTMLElement;
+      const elCenter = el.offsetLeft + el.clientWidth / 2;
+      const dist = Math.abs(elCenter - centerX);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = idx;
+      }
+    });
+    setActiveCardIndex(closestIdx);
+  };
+
+  const scrollToCard = (idx: number) => {
+    const container = cardsRowRef.current;
+    if (!container) return;
+    const target = container.children[idx] as HTMLElement | undefined;
+    if (!target) return;
+    const targetLeft = target.offsetLeft - (container.clientWidth - target.clientWidth) / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    setActiveCardIndex(idx);
+  };
 
   // Reset Wall-clock 30s deadline whenever a new draft round/turn opens
   useEffect(() => {
@@ -174,6 +204,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
         {/* 3 Augment Cards (Horizontal swipe scroll on mobile centered on card #2, 3-col grid on md+) */}
         <div
           ref={cardsRowRef}
+          onScroll={handleCardsScroll}
           className="flex gap-3 overflow-x-auto px-[14vw] pb-2 snap-x snap-mandatory scroll-smooth md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
         >
           {choices.map((augId, idx) => {
@@ -240,6 +271,29 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             );
           })}
         </div>
+
+        {/* Mobile Page Indicator Dots */}
+        {choices.length > 1 && (
+          <div className="mt-2.5 flex items-center justify-center gap-2 md:hidden">
+            {choices.map((augId, idx) => {
+              const isActive = activeCardIndex === idx;
+              return (
+                <button
+                  key={augId}
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    scrollToCard(idx);
+                  }}
+                  aria-label={`${idx + 1}번 증강 카드로 이동`}
+                  className={`h-2.5 rounded-full border-2 border-black transition-all duration-150 ${
+                    isActive ? 'w-6 bg-[#FFD60A]' : 'w-2.5 bg-[#FFFDF7]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        )}
 
         {/* Waiting Banner for Online Mode */}
         {waitingForOpponent && (

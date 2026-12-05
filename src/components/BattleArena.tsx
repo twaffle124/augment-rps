@@ -935,16 +935,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
         {/* GAME OVER STAGE */}
         {state.phase === 'game_over' && (
-          <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-            <div className="animate-deal-in mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border-[4px] border-black bg-[#FFD60A] shadow-[6px_6px_0px_#111]">
-              <Trophy className="h-12 w-12 stroke-[2.8] text-black" />
+          <div className="flex flex-1 flex-col items-center justify-center py-2 text-center sm:py-6">
+            <div className="animate-deal-in mb-2.5 flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD60A] shadow-[4px_4px_0px_#111] sm:mb-4 sm:h-24 sm:w-24 sm:border-[4px] sm:shadow-[6px_6px_0px_#111]">
+              <Trophy className="h-8 w-8 stroke-[2.8] text-black sm:h-12 sm:w-12" />
             </div>
 
-            <span className="rounded-lg border-2 border-black bg-black px-3 py-1 font-num text-xs font-black tracking-widest text-[#FFD60A]">
+            <span className="rounded-lg border-2 border-black bg-black px-3 py-0.5 font-num text-[11px] font-black tracking-widest text-[#FFD60A] sm:py-1 sm:text-xs">
               MATCH FINISHED · {state.round} ROUNDS
             </span>
 
-            <h2 className="font-display mt-3 text-4xl sm:text-6xl">
+            <h2 className="font-display mt-2 text-3xl sm:mt-3 sm:text-6xl">
               {state.matchWinner === 'draw'
                 ? '무승부! 동귀어진!'
                 : state.matchWinner === 'p1'
@@ -953,34 +953,34 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </h2>
 
             {state.forfeitLoser && (
-              <p className="mt-2 text-sm font-bold text-neutral-700">
+              <p className="mt-1.5 text-xs font-bold text-neutral-700 sm:mt-2 sm:text-sm">
                 {state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name}님이 증강 선택 시간 초과 2회 누적으로 이탈 패배 처리되었습니다.
               </p>
             )}
 
             {state.sessionScore && (
-              <div className="mt-5 inline-flex items-center gap-3 rounded-2xl border-[3px] border-black bg-[#F4F1EA] px-5 py-2.5 shadow-[4px_4px_0px_#111]">
-                <span className="text-sm font-black text-[#2563EB]">{leftPlayer.name}</span>
-                <span className="font-num rounded-lg border-2 border-black bg-[#FFFDF7] px-3 py-0.5 text-xl font-black">
+              <div className="mt-3 inline-flex items-center gap-2.5 rounded-2xl border-[3px] border-black bg-[#F4F1EA] px-4 py-1.5 shadow-[3px_3px_0px_#111] sm:mt-5 sm:gap-3 sm:px-5 sm:py-2.5 sm:shadow-[4px_4px_0px_#111]">
+                <span className="text-xs font-black text-[#2563EB] sm:text-sm">{leftPlayer.name}</span>
+                <span className="font-num rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-0.5 text-base font-black sm:px-3 sm:text-xl">
                   <span className="text-[#2563EB]">{state.sessionScore[leftSlot]}</span>
                   <span className="mx-1.5 text-neutral-400">:</span>
                   <span className="text-[#FF4D4D]">{state.sessionScore[rightSlot]}</span>
                 </span>
-                <span className="text-sm font-black text-[#FF4D4D]">{rightPlayer.name}</span>
+                <span className="text-xs font-black text-[#FF4D4D] sm:text-sm">{rightPlayer.name}</span>
               </div>
             )}
 
             {/* Final Equipped Augments Summary */}
-            <div className="mt-4 grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="mt-3 grid w-full max-w-2xl grid-cols-1 gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-2.5">
               {[
                 { player: leftPlayer, color: 'text-[#2563EB]', align: 'left' as const },
                 { player: rightPlayer, color: 'text-[#FF4D4D]', align: 'right' as const },
               ].map(({ player, color, align }) => (
                 <div
                   key={player.slot}
-                  className="rounded-xl border-2 border-black bg-[#F4F1EA] p-3 text-left shadow-[3px_3px_0px_#111]"
+                  className="rounded-xl border-2 border-black bg-[#F4F1EA] p-2.5 text-left shadow-[3px_3px_0px_#111] sm:p-3"
                 >
-                  <div className={`mb-2 text-xs font-black ${color}`}>
+                  <div className={`mb-1.5 text-[11px] font-black sm:mb-2 sm:text-xs ${color}`}>
                     {player.name} 최종 증강 ({player.augments.length}개)
                   </div>
                   {player.augments.length === 0 ? (
@@ -1002,20 +1002,20 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
 
             {mode === 'online' && !disconnectedNotice && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:mt-4">
                 {opponentRematchReady ? (
-                  <span className="rounded-xl border-2 border-black bg-[#22C55E] px-4 py-2 text-xs font-black text-white shadow-[3px_3px_0px_#111] sm:text-sm">
+                  <span className="rounded-xl border-2 border-black bg-[#22C55E] px-3 py-1.5 text-xs font-black text-white shadow-[3px_3px_0px_#111] sm:px-4 sm:py-2 sm:text-sm">
                     ✓ 상대방 준비 완료! (다시 대결하기를 누르면 시작됩니다)
                   </span>
                 ) : (
-                  <span className="rounded-xl border-2 border-black bg-[#F4F1EA] px-4 py-2 text-xs font-black text-neutral-700">
+                  <span className="rounded-xl border-2 border-black bg-[#F4F1EA] px-3 py-1.5 text-xs font-black text-neutral-700 sm:px-4 sm:py-2">
                     양쪽 모두 [다시 대결하기!]를 누르면 새 게임이 시작됩니다.
                   </span>
                 )}
               </div>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:mt-6 sm:gap-3">
               <button
                 type="button"
                 disabled={mode === 'online' && (myRematchReady || disconnectedNotice)}
@@ -1023,13 +1023,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   sound.playAugmentPick('epic');
                   onRematch();
                 }}
-                className={`brutal-btn flex items-center gap-2 rounded-xl px-7 py-3.5 font-display text-2xl ${
+                className={`brutal-btn flex items-center gap-2 rounded-xl px-5 py-2.5 font-display text-lg sm:px-7 sm:py-3.5 sm:text-2xl ${
                   mode === 'online' && myRematchReady
                     ? 'bg-[#22C55E] text-white'
                     : 'bg-[#FFD60A] text-black'
                 }`}
               >
-                <RotateCcw className="h-5 w-5 stroke-[3]" />
+                <RotateCcw className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
                 {mode === 'online' && myRematchReady
                   ? 'Ready! 상대방 대기 중...'
                   : '다시 대결하기!'}
@@ -1041,7 +1041,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   sound.playClick();
                   onExit();
                 }}
-                className="brutal-btn rounded-xl bg-[#FFFDF7] px-6 py-3.5 font-display text-xl text-black"
+                className="brutal-btn rounded-xl bg-[#FFFDF7] px-5 py-2.5 font-display text-base text-black sm:px-6 sm:py-3.5 sm:text-xl"
               >
                 메인 화면으로
               </button>
