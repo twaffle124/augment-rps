@@ -79,6 +79,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const incomingBluff = activeChooserSlot === 'p1' ? state.p2Bluff : state.p1Bluff;
 
   const [timeLeft, setTimeLeft] = useState<number>(ROUND_TIMER_SECONDS);
+  const chooseDeadlineRef = useRef<number>(Date.now() + ROUND_TIMER_SECONDS * 1000);
+  const prevChooseWholeRef = useRef<number>(ROUND_TIMER_SECONDS);
   const autoPickedRef = useRef<string>('');
   const [shakeClass, setShakeClass] = useState<string>('');
   const [activeFlash, setActiveFlash] = useState<FlashEventBanner | null>(null);
@@ -95,6 +97,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       setTimeLeft(ROUND_TIMER_SECONDS);
       return;
     }
+    chooseDeadlineRef.current = Date.now() + ROUND_TIMER_SECONDS * 1000;
+    prevChooseWholeRef.current = ROUND_TIMER_SECONDS;
     setTimeLeft(ROUND_TIMER_SECONDS);
     autoPickedRef.current = '';
   }, [timerKey, state.phase]);
@@ -103,19 +107,30 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     if (state.phase !== 'choosing') return;
     if (activeChooserChoice !== null) return;
 
-    const interval = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        const next = Math.max(0, +(prev - 0.1).toFixed(1));
-        const prevWhole = Math.ceil(prev);
-        const nextWhole = Math.ceil(next);
-        if (nextWhole < prevWhole && nextWhole > 0 && nextWhole <= 5) {
-          sound.playTick(nextWhole <= 3);
-        }
-        return next;
-      });
-    }, 100);
+    const syncChooseTimer = () => {
+      const next = Math.max(0, +((chooseDeadlineRef.current - Date.now()) / 1000).toFixed(1));
+      const nextWhole = Math.ceil(next);
+      if (nextWhole < prevChooseWholeRef.current && nextWhole > 0 && nextWhole <= 5) {
+        sound.playTick(nextWhole <= 3);
+      }
+      prevChooseWholeRef.current = nextWhole;
+      setTimeLeft(next);
+    };
 
-    return () => window.clearInterval(interval);
+    const interval = window.setInterval(syncChooseTimer, 100);
+    const handleResume = () => {
+      if (document.visibilityState === 'visible' || document.hasFocus()) {
+        syncChooseTimer();
+      }
+    };
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
   }, [state.phase, activeChooserChoice, timerKey]);
 
   useEffect(() => {
@@ -827,7 +842,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                         activeChooserSlot === 'p1' ? 'bg-[#2563EB]' : 'bg-[#FF4D4D]'
                       }`}
                     >
-                      {activeChooser.name}의 패 선택
+                      {mode === 'local' ? `${activeChooser.name}의 패 선택` : '내 패 선택'}
                     </span>
                     <span className="text-xs font-bold text-neutral-600">
                       기본 승리 피해량 20 · 무승부 0
@@ -966,7 +981,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               {state.forfeitLoser
                 ? `${
                     state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name
-                  }님이 증강 선택 시간 초과 3회로 이탈 패배 처리되었습니다.`
+                  }님이 증강 선택 시간 초과 2회 누적으로 이탈 패배 처리되었습니다.`
                 : mode === 'online'
                   ? state.matchWinner === mySlot
                     ? '축하합니다! 완벽한 증강 시너지로 승리했습니다!'
@@ -1018,6 +1033,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       {/* Augment Draft Modal Overlay */}
       {showDraftModal && (
         <AugmentModal
+          mode={mode}
           round={state.round}
           pickerName={draftPlayer.name}
           pickerAccent={draftSlot === 'p1' ? 'blue' : 'red'}

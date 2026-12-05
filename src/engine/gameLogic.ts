@@ -273,7 +273,7 @@ export function applyDraftTimeout(
       ? { ...state, p1: updatedTarget }
       : { ...state, p2: updatedTarget };
 
-  if (nextCount >= 3) {
+  if (nextCount >= 2) {
     const winnerSlot: PlayerSlot = slot === 'p1' ? 'p2' : 'p1';
     return {
       ...updatedState,
@@ -589,7 +589,7 @@ export function resolveRound(
     if (nextP2.augments.includes('bored_quit')) {
       nextP2.boredDraws = (nextP2.boredDraws ?? 0) + 1;
     }
-    headline = `무승부! (연속 ${nextConsecutiveDraws}회)`;
+    headline = nextConsecutiveDraws >= 2 ? `${nextConsecutiveDraws}연속 무승부!` : '무승부!';
 
     const checkDrawAugments = (
       owner: PlayerState,
@@ -646,9 +646,11 @@ export function resolveRound(
     defender.winStreak = 0;
     defender.lastWonHand = null;
 
+    const winLabel =
+      attacker.winStreak >= 2 ? `${attacker.winStreak}연승!` : '승리!';
     headline = mjpFinished
-      ? `묵찌빠 결판! ${attacker.name} 승리!`
-      : `${attacker.name} 승리! (${HAND_META[winningHand].label} WIN)`;
+      ? `묵찌빠 결판! ${attacker.name} ${winLabel}`
+      : `${attacker.name} ${winLabel} (${HAND_META[winningHand].label} WIN)`;
 
     // 1) Base Damage
     let dmg = BASE_DAMAGE;

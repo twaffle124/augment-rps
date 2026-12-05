@@ -20,6 +20,7 @@ export class PeerSession {
   private conn: DataConnection | null = null;
   private callbacks: PeerCallbacks;
   private destroyed = false;
+  private pendingOutbox: NetMessage[] = [];
 
   constructor(callbacks: PeerCallbacks) {
     this.callbacks = callbacks;
@@ -108,6 +109,7 @@ export class PeerSession {
     conn.on('open', () => {
       if (this.destroyed) return;
       onOpenHook?.();
+      this.flushOutbox();
       this.callbacks.onConnected();
     });
 
@@ -129,14 +131,43 @@ export class PeerSession {
     });
   }
 
+  private flushOutbox(): void {
+    if (!this.conn || !this.conn.open || this.pendingOutbox.length === 0) return;
+    const queued = [...this.pendingOutbox];
+    this.pendingOutbox = [];
+    for (const msg of queued) {
+      this.conn.send(msg);
+    }
+  }
+
+  public ensureAlive(): void {
+    if (this.destroyed) return;
+    if (this.peer && this.peer.disconnected && !this.peer.destroyed) {
+      try {
+        this.peer.reconnect();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  public isConnected(): boolean {
+    return Boolean(this.conn && this.conn.open);
+  }
+
   public send(msg: NetMessage): void {
+    if (this.destroyed) return;
     if (this.conn && this.conn.open) {
       this.conn.send(msg);
+    } else {
+      // Queue critical messages briefly until DataConnection opens or resumes
+      this.pendingOutbox.push(msg);
     }
   }
 
   public destroy(): void {
     this.destroyed = true;
+    this.pendingOutbox = [];
     try {
       this.conn?.close();
     } catch {

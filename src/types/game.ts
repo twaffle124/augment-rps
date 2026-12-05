@@ -140,6 +140,7 @@ export type NetMessage =
   | { type: 'HELLO'; name: string }
   | { type: 'START_MATCH'; state: MatchState }
   | { type: 'SYNC_STATE'; state: MatchState }
+  | { type: 'REQUEST_SYNC' }
   | { type: 'GUEST_PICK_AUGMENT'; augmentId: string; isTimeout?: boolean }
   | { type: 'GUEST_REROLL_AUGMENT' }
   | { type: 'GUEST_COMMIT_HAND'; hand: HandType }

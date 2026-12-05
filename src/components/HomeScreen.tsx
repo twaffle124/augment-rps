@@ -149,15 +149,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="mb-6 flex flex-col items-center text-center">
           {/* Decorative RPS Tokens */}
           <div className="mb-4 flex items-center justify-center gap-3">
-            <div className="-rotate-6 rounded-2xl border-[3px] border-black bg-[#FF4D4D] p-2 shadow-[4px_4px_0px_#111]">
-              <HandIcon hand="rock" size={44} />
-            </div>
-            <div className="rotate-3 -translate-y-2 rounded-2xl border-[3px] border-black bg-[#FFD60A] p-2 shadow-[4px_4px_0px_#111]">
-              <HandIcon hand="scissors" size={48} />
-            </div>
-            <div className="rotate-6 rounded-2xl border-[3px] border-black bg-[#2563EB] p-2 shadow-[4px_4px_0px_#111]">
-              <HandIcon hand="paper" size={44} />
-            </div>
+            <HandIcon hand="rock" size={60} className="-rotate-6" />
+            <HandIcon hand="scissors" size={64} className="rotate-3 -translate-y-2" />
+            <HandIcon hand="paper" size={60} className="rotate-6" />
           </div>
 
           <div className="inline-block -rotate-1 rounded-xl border-[3px] border-black bg-[#FFD60A] px-3 py-0.5 shadow-[3px_3px_0px_#111]">

@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Dices, Timer } from 'lucide-react';
 import { AUGMENT_MAP, TIER_META } from '../data/augments';
 import { DRAFT_TIMER_SECONDS } from '../engine/gameLogic';
+import { GameMode } from '../types/game';
 import { sound } from '../utils/sound';
 
 interface AugmentModalProps {
+  mode: GameMode;
   round: number;
   pickerName: string;
   pickerAccent: 'blue' | 'red';
@@ -18,6 +20,7 @@ interface AugmentModalProps {
 }
 
 export const AugmentModal: React.FC<AugmentModalProps> = ({
+  mode,
   round,
   pickerName,
   pickerAccent,
@@ -31,29 +34,45 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
 }) => {
   const canReroll = rerollsLeft > 0 && pickedId === null;
   const [timeLeft, setTimeLeft] = useState<number>(DRAFT_TIMER_SECONDS);
+  const deadlineRef = useRef<number>(Date.now() + DRAFT_TIMER_SECONDS * 1000);
+  const prevWholeRef = useRef<number>(DRAFT_TIMER_SECONDS);
   const autoPickedRef = useRef<boolean>(false);
 
-  // Reset 30s timer whenever a new draft turn opens
+  // Reset Wall-clock 30s deadline whenever a new draft round/turn opens
   useEffect(() => {
+    deadlineRef.current = Date.now() + DRAFT_TIMER_SECONDS * 1000;
+    prevWholeRef.current = DRAFT_TIMER_SECONDS;
     setTimeLeft(DRAFT_TIMER_SECONDS);
     autoPickedRef.current = false;
   }, [round, pickerName]);
 
-  // Countdown tick (silent until <= 10s, then audible & visible countdown)
+  // Wall-clock tick + visibility/focus recovery (immune to mobile background sleep!)
   useEffect(() => {
     if (pickedId !== null) return;
 
-    const interval = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        const next = Math.max(0, prev - 1);
-        if (next <= 10 && next > 0 && next < prev) {
-          sound.playTick(next <= 3);
-        }
-        return next;
-      });
-    }, 1000);
+    const syncRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      if (remaining < prevWholeRef.current && remaining <= 10 && remaining > 0) {
+        sound.playTick(remaining <= 3);
+      }
+      prevWholeRef.current = remaining;
+      setTimeLeft(remaining);
+    };
 
-    return () => window.clearInterval(interval);
+    const interval = window.setInterval(syncRemaining, 250);
+    const handleResume = () => {
+      if (document.visibilityState === 'visible' || document.hasFocus()) {
+        syncRemaining();
+      }
+    };
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
   }, [pickedId, round, pickerName]);
 
   // Auto-select a random augment when 30s expires
@@ -81,16 +100,18 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             <span className="rounded-md border-2 border-black bg-[#FFD60A] px-3 py-0.5 font-num text-xs font-black uppercase shadow-[2px_2px_0px_#111]">
               ROUND {round} AUGMENT DRAFT
             </span>
-            <span
-              className={`rounded-md border-2 border-black px-3 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111] ${
-                pickerAccent === 'blue' ? 'bg-[#2563EB]' : 'bg-[#FF4D4D]'
-              }`}
-            >
-              {pickerName} 선택 차례
-            </span>
+            {mode === 'local' && (
+              <span
+                className={`rounded-md border-2 border-black px-3 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111] ${
+                  pickerAccent === 'blue' ? 'bg-[#2563EB]' : 'bg-[#FF4D4D]'
+                }`}
+              >
+                {pickerName} 선택 차례
+              </span>
+            )}
             {draftTimeoutCount > 0 && (
               <span className="rounded-md border-2 border-black bg-[#FF4D4D] px-2.5 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
-                시간초과 {draftTimeoutCount}/3 (3회 시 이탈 패배)
+                시간초과 {draftTimeoutCount}/2 (2회 시 이탈 패배)
               </span>
             )}
           </div>

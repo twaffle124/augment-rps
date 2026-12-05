@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  DRAFT_TIMER_SECONDS,
+  ROUND_TIMER_SECONDS,
   advanceAfterReveal,
   applyDraftTimeout,
   createInitialMatchState,
   finalizeAugmentDraft,
+  getRandomPlayableHand,
   rerollDraftForPlayer,
   resolveRound,
 } from './engine/gameLogic';
@@ -88,6 +91,7 @@ export function App() {
   const hostNameRef = useRef<string>('호스트');
   const mySlotRef = useRef<PlayerSlot>('p1');
   const autoAdvanceTimerRef = useRef<number | null>(null);
+  const hostWatchdogRef = useRef<number | null>(null);
 
   const updateMatchState = useCallback((next: MatchState | null) => {
     stateRef.current = next;
@@ -101,8 +105,16 @@ export function App() {
     }
   }, []);
 
+  const clearWatchdog = useCallback(() => {
+    if (hostWatchdogRef.current !== null) {
+      window.clearTimeout(hostWatchdogRef.current);
+      hostWatchdogRef.current = null;
+    }
+  }, []);
+
   const cleanupPeer = useCallback(() => {
     clearAutoAdvance();
+    clearWatchdog();
     if (peerRef.current) {
       peerRef.current.destroy();
       peerRef.current = null;
@@ -112,7 +124,7 @@ export function App() {
     setOpponentReadyNotice(false);
     setDisconnectedNotice(false);
     setRematchRequested(false);
-  }, [clearAutoAdvance]);
+  }, [clearAutoAdvance, clearWatchdog]);
 
   useEffect(() => {
     return () => {
@@ -186,6 +198,137 @@ export function App() {
     [updateMatchState],
   );
 
+  // Online Guest sync recovery on tab visibility/focus resume & waiting heartbeat
+  useEffect(() => {
+    if (mode !== 'online' || screen !== 'battle' || !matchState) return;
+
+    const requestSyncIfGuest = () => {
+      peerRef.current?.ensureAlive();
+      if (mySlotRef.current === 'p2') {
+        peerRef.current?.send({ type: 'REQUEST_SYNC' });
+      }
+    };
+
+    const handleResume = () => {
+      if (document.visibilityState === 'visible' || document.hasFocus()) {
+        requestSyncIfGuest();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    let pollTimer: number | null = null;
+    if (
+      mySlot === 'p2' &&
+      ((matchState.phase === 'augment_draft' && matchState.p2DraftPicked !== null) ||
+        (matchState.phase === 'choosing' && matchState.p2Choice !== null) ||
+        matchState.phase === 'revealing')
+    ) {
+      pollTimer = window.setInterval(requestSyncIfGuest, 2500);
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+      if (pollTimer !== null) window.clearInterval(pollTimer);
+    };
+  }, [
+    mode,
+    screen,
+    mySlot,
+    matchState?.phase,
+    matchState?.round,
+    matchState?.p2DraftPicked,
+    matchState?.p2Choice,
+  ]);
+
+  // Online Host master watchdog (Wall-clock based, immune to Host or Guest background sleep)
+  useEffect(() => {
+    clearWatchdog();
+    if (mode !== 'online' || mySlot !== 'p1' || screen !== 'battle' || !matchState) return;
+
+    const phase = matchState.phase;
+    if (phase !== 'augment_draft' && phase !== 'choosing') return;
+
+    const graceSec = phase === 'augment_draft' ? DRAFT_TIMER_SECONDS + 3 : ROUND_TIMER_SECONDS + 3;
+    const deadline = Date.now() + graceSec * 1000;
+
+    const checkWatchdog = () => {
+      if (Date.now() < deadline) return;
+      clearWatchdog();
+      const cur = stateRef.current;
+      if (!cur || cur.phase !== phase) return;
+
+      if (phase === 'augment_draft') {
+        let base = cur;
+        let p1Pick = base.p1DraftPicked;
+        let p2Pick = base.p2DraftPicked;
+
+        if (!p1Pick) {
+          base = applyDraftTimeout(base, 'p1');
+          if (base.phase === 'game_over') {
+            setOpponentReadyNotice(false);
+            updateMatchState(base);
+            peerRef.current?.send({ type: 'SYNC_STATE', state: sanitizeStateForGuest(base) });
+            return;
+          }
+          p1Pick = base.p1DraftChoices[Math.floor(Math.random() * base.p1DraftChoices.length)];
+        }
+        if (!p2Pick) {
+          base = applyDraftTimeout(base, 'p2');
+          if (base.phase === 'game_over') {
+            setOpponentReadyNotice(false);
+            updateMatchState(base);
+            peerRef.current?.send({ type: 'SYNC_STATE', state: sanitizeStateForGuest(base) });
+            return;
+          }
+          p2Pick = base.p2DraftChoices[Math.floor(Math.random() * base.p2DraftChoices.length)];
+        }
+
+        if (p1Pick && p2Pick) {
+          const next = finalizeAugmentDraft(base, p1Pick, p2Pick);
+          setOpponentReadyNotice(false);
+          updateMatchState(next);
+          peerRef.current?.send({ type: 'SYNC_STATE', state: sanitizeStateForGuest(next) });
+        }
+      } else if (phase === 'choosing') {
+        const p1Choice = cur.p1Choice ?? getRandomPlayableHand();
+        const p2Choice = cur.p2Choice ?? getRandomPlayableHand();
+        const updated: MatchState = { ...cur, p1Choice, p2Choice };
+        hostTryResolveRound(updated);
+      }
+    };
+
+    const intervalId = window.setInterval(checkWatchdog, 1000);
+    hostWatchdogRef.current = intervalId;
+
+    const handleResume = () => {
+      if (document.visibilityState === 'visible' || document.hasFocus()) {
+        checkWatchdog();
+      }
+    };
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+      clearWatchdog();
+    };
+  }, [
+    mode,
+    mySlot,
+    screen,
+    matchState?.phase,
+    matchState?.round,
+    matchState?.mjpState?.step,
+    clearWatchdog,
+    updateMatchState,
+    hostTryResolveRound,
+  ]);
+
   const handleNetMessage = useCallback(
     (msg: NetMessage) => {
       const slot = mySlotRef.current;
@@ -206,6 +349,23 @@ export function App() {
             });
             break;
           }
+          case 'REQUEST_SYNC': {
+            const cur = stateRef.current;
+            if (!cur) return;
+            if (cur.phase === 'revealing' && cur.lastResolution) {
+              peerRef.current?.send({
+                type: 'ROUND_RESOLVED',
+                resolution: cur.lastResolution,
+                nextState: cur,
+              });
+            } else {
+              peerRef.current?.send({
+                type: 'SYNC_STATE',
+                state: sanitizeStateForGuest(cur),
+              });
+            }
+            break;
+          }
           case 'GUEST_REROLL_AUGMENT': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'augment_draft') return;
@@ -219,7 +379,7 @@ export function App() {
           }
           case 'GUEST_PICK_AUGMENT': {
             const cur = stateRef.current;
-            if (!cur || cur.phase !== 'augment_draft') return;
+            if (!cur || cur.phase !== 'augment_draft' || cur.p2DraftPicked !== null) return;
             let base = cur;
             if (msg.isTimeout) {
               base = applyDraftTimeout(base, 'p2');
@@ -455,6 +615,7 @@ export function App() {
       }
 
       if (mySlotRef.current === 'p1') {
+        if (cur.p1DraftPicked !== null) return;
         let base = cur;
         if (isTimeout) {
           base = applyDraftTimeout(base, 'p1');
@@ -476,6 +637,7 @@ export function App() {
           peerRef.current?.send({ type: 'OPPONENT_READY', phase: 'draft' });
         }
       } else {
+        if (cur.p2DraftPicked !== null) return;
         let base = cur;
         if (isTimeout) {
           base = applyDraftTimeout(base, 'p2');
