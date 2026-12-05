@@ -56,7 +56,7 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
       >
         <span className="text-sm leading-none">{aug.icon}</span>
         {!compact && (
-          <span className="max-w-[78px] truncate rounded bg-white/90 px-1 py-0.5 text-[11px] leading-none text-black border border-black/80">
+          <span className="max-w-[82px] truncate rounded bg-white/95 px-1 py-0.5 text-[11px] leading-none text-black border border-black/80">
             {aug.name}
           </span>
         )}
@@ -64,7 +64,7 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
 
       {open && (
         <div
-          className={`absolute top-full z-50 mt-2 w-60 rounded-lg border-[3px] border-black bg-[#FFFDF7] p-3 text-left shadow-[5px_5px_0px_#111] ${
+          className={`absolute top-full z-50 mt-2 w-64 rounded-lg border-[3px] border-black bg-[#FFFDF7] p-3 text-left shadow-[5px_5px_0px_#111] ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -74,7 +74,7 @@ export const AugmentBadge: React.FC<AugmentBadgeProps> = ({
               <span className="font-display text-base leading-tight text-black">{aug.name}</span>
             </div>
             <span
-              className={`rounded border-2 border-black px-1.5 py-0.5 text-[10px] font-black uppercase ${tier.cardClass}`}
+              className={`shrink-0 rounded border-2 border-black px-1.5 py-0.5 text-[10px] font-black uppercase ${tier.badgeBg} ${tier.badgeText}`}
             >
               {tier.label}
             </span>

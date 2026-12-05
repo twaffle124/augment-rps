@@ -1,4 +1,5 @@
 import React from 'react';
+import { Dices } from 'lucide-react';
 import { AUGMENT_MAP, TIER_META } from '../data/augments';
 import { sound } from '../utils/sound';
 
@@ -8,8 +9,10 @@ interface AugmentModalProps {
   pickerAccent: 'blue' | 'red';
   choices: string[];
   pickedId: string | null;
+  rerollsLeft: number;
   waitingForOpponent: boolean;
   onSelect: (augmentId: string) => void;
+  onReroll: () => void;
 }
 
 export const AugmentModal: React.FC<AugmentModalProps> = ({
@@ -18,9 +21,13 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   pickerAccent,
   choices,
   pickedId,
+  rerollsLeft,
   waitingForOpponent,
   onSelect,
+  onReroll,
 }) => {
+  const canReroll = rerollsLeft > 0 && pickedId === null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6">
       <div className="brutal-card relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-[#F4F1EA] p-5 sm:p-7">
@@ -44,6 +51,26 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
           <p className="mt-1 text-sm font-bold text-neutral-700">
             선택한 증강은 이번 매치 동안 계속 유지됩니다. (매 2라운드마다 추가 획득!)
           </p>
+
+          {/* Reroll Button (1 per match per player) */}
+          <div className="mt-3">
+            <button
+              type="button"
+              disabled={!canReroll}
+              onClick={() => {
+                sound.playCardFlip();
+                onReroll();
+              }}
+              className={`brutal-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black sm:text-sm ${
+                canReroll
+                  ? 'bg-[#FFD60A] text-black'
+                  : 'bg-[#E5E0D5] text-neutral-600'
+              }`}
+            >
+              <Dices className="h-4 w-4 stroke-[2.8]" />
+              {rerollsLeft > 0 ? `리롤 (${rerollsLeft}회 남음)` : '리롤 (소진됨)'}
+            </button>
+          </div>
         </div>
 
         {/* 3 Augment Cards */}
@@ -65,7 +92,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                   sound.playAugmentPick(aug.tier);
                   onSelect(augId);
                 }}
-                className={`brutal-card-interactive animate-deal-in group relative flex flex-col rounded-2xl p-2.5 text-left ${tier.cardClass} ${
+                className={`brutal-card-interactive animate-deal-in group relative flex flex-col rounded-2xl p-2 text-left ${tier.cardClass} ${
                   isPicked ? 'ring-4 ring-black scale-[1.02]' : ''
                 } ${isDimmed ? 'opacity-45 grayscale-[30%]' : ''}`}
               >
@@ -75,7 +102,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                     {/* Tier Pill + English Code */}
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <span
-                        className={`rounded-md border-2 border-black px-2.5 py-0.5 text-xs font-black shadow-[2px_2px_0px_#111] ${tier.cardClass}`}
+                        className={`rounded-md border-2 border-black px-2.5 py-0.5 text-xs font-black shadow-[2px_2px_0px_#111] ${tier.badgeBg} ${tier.badgeText}`}
                       >
                         ★ {tier.label}
                       </span>
@@ -85,7 +112,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                     </div>
 
                     {/* Icon Medallion */}
-                    <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-xl border-[3px] border-black bg-[#F4F1EA] text-4xl shadow-[3px_3px_0px_#111] transition-transform duration-150 group-hover:rotate-[-6deg] group-hover:scale-105">
+                    <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-xl border-[3px] border-black bg-[#F4F1EA] text-3xl shadow-[3px_3px_0px_#111] transition-transform duration-150 group-hover:rotate-[-6deg] group-hover:scale-105">
                       {aug.icon}
                     </div>
 

@@ -1,6 +1,6 @@
 export type HandType = 'rock' | 'paper' | 'scissors';
 
-export type AugmentTier = 'silver' | 'gold' | 'prism';
+export type AugmentTier = 'common' | 'rare' | 'epic' | 'legendary';
 
 export type GameMode = 'online' | 'local';
 
@@ -22,14 +22,23 @@ export interface PlayerState {
   hp: number;
   maxHp: number;
   augments: string[];
+  rerollsLeft: number;
   winStreak: number;
   lastHand: HandType | null;
-  sealedHands: HandType[];
-  pendingNextAttackBonus: number;
+  lastWonHand: HandType | null;
+  handHistory: Record<HandType, number>;
   shieldReady: boolean;
-  shieldCooldown: number; // rounds remaining until shield refreshes
+  shieldCooldown: number; // rounds remaining until insane_shield recharges (every 3 rounds)
+  mjpReady: boolean;
+  mjpCooldown: number; // rounds remaining until muk_jji_ppa recharges (every 2 rounds)
   phoenixUsed: boolean;
-  reversalRoundsOwned: number; // how many rounds of reversal this player triggered
+}
+
+export interface MjpState {
+  active: boolean;
+  attacker: PlayerSlot;
+  step: number;
+  triggerSlot: PlayerSlot;
 }
 
 export interface CombatPopup {
@@ -51,24 +60,27 @@ export interface RoundResolution {
   p1Hand: HandType;
   p2Hand: HandType;
   winner: PlayerSlot | 'draw';
-  wasReversed: boolean;
   p1DamageTaken: number;
   p2DamageTaken: number;
   p1Heal: number;
   p2Heal: number;
-  p1Crit: boolean;
-  p2Crit: boolean;
-  p1Blocked: boolean;
-  p2Blocked: boolean;
+  p1Lucky: boolean;
+  p2Lucky: boolean;
+  p1ShieldCapped: boolean;
+  p2ShieldCapped: boolean;
   p1Phoenix: boolean;
   p2Phoenix: boolean;
+  mjpTriggered: boolean;
+  mjpContinued: boolean;
+  mjpFinished: boolean;
   shake: 'none' | 'light' | 'heavy';
   headline: string;
   breakdown: DamageBreakdownItem[];
   popups: CombatPopup[];
   nextP1: PlayerState;
   nextP2: PlayerState;
-  nextReversalRounds: number;
+  nextConsecutiveDraws: number;
+  nextMjpState: MjpState | null;
   matchWinner: PlayerSlot | 'draw' | null;
 }
 
@@ -85,7 +97,11 @@ export interface MatchState {
   phase: BattlePhase;
   p1: PlayerState;
   p2: PlayerState;
-  reversalRounds: number; // > 0 means RPS triangle is reversed!
+  consecutiveDraws: number;
+  mjpState: MjpState | null;
+  p1Bluff: HandType | null;
+  p2Bluff: HandType | null;
+  draftNotice: string | null;
   p1DraftChoices: string[];
   p2DraftChoices: string[];
   p1DraftPicked: string | null;
@@ -94,7 +110,6 @@ export interface MatchState {
   p2Choice: HandType | null;
   lastResolution: RoundResolution | null;
   matchWinner: PlayerSlot | 'draw' | null;
-  // Local mode turn tracker ('p1' chooses first, then 'p2')
   localTurn: PlayerSlot;
 }
 
@@ -104,7 +119,9 @@ export type NetMessage =
   | { type: 'START_MATCH'; state: MatchState }
   | { type: 'SYNC_STATE'; state: MatchState }
   | { type: 'GUEST_PICK_AUGMENT'; augmentId: string }
+  | { type: 'GUEST_REROLL_AUGMENT' }
   | { type: 'GUEST_COMMIT_HAND'; hand: HandType }
+  | { type: 'SEND_BLUFF'; slot: PlayerSlot; hand: HandType }
   | { type: 'OPPONENT_READY'; phase: 'draft' | 'choose' }
   | { type: 'ROUND_RESOLVED'; resolution: RoundResolution; nextState: MatchState }
   | { type: 'REMATCH_REQUEST' }

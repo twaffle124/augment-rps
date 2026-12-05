@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { HAND_META } from '../data/augments';
 import { PlayerState } from '../types/game';
 import { AugmentBadge } from './AugmentBadge';
 
@@ -28,7 +29,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   }, [hpPct]);
 
   const isLowHp = player.hp <= 30 && player.hp > 0;
-  const hasLastStand = player.augments.includes('last_stand') && isLowHp;
+  const hasNowForReal = player.augments.includes('now_for_real') && isLowHp;
 
   const badgeColor =
     accentColor === 'blue' ? 'bg-[#2563EB] text-white' : 'bg-[#FF4D4D] text-white';
@@ -79,21 +80,18 @@ export const HealthBar: React.FC<HealthBarProps> = ({
 
       {/* Chunky Neo-Brutalist HP Bar */}
       <div className="relative h-6 w-full overflow-hidden rounded-lg border-[3px] border-black bg-[#E5E0D5]">
-        {/* Trailing damage yellow bar */}
         <div
           className={`absolute top-0 bottom-0 bg-[#FFD60A] transition-all duration-500 ease-out ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
           style={{ width: `${trailPct}%` }}
         />
-        {/* Current HP fill */}
         <div
           className={`absolute top-0 bottom-0 transition-all duration-200 ease-out ${hpFillColor} ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
           style={{ width: `${hpPct}%` }}
         />
-        {/* Subtle tick marks every 20 HP */}
         <div className="pointer-events-none absolute inset-0 flex justify-between px-[20%]">
           <div className="h-full w-[2px] bg-black/25" />
           <div className="h-full w-[2px] bg-black/25" />
@@ -109,19 +107,31 @@ export const HealthBar: React.FC<HealthBarProps> = ({
       >
         {player.shieldReady && (
           <span className="rounded border-2 border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] font-black">
-            ✨ 황금 방어막 ON
+            💎 방패 충전됨 (상한 10)
           </span>
         )}
         {!player.shieldReady &&
-          player.augments.includes('aegis_barrier') &&
+          player.augments.includes('insane_shield') &&
           player.shieldCooldown > 0 && (
             <span className="rounded border border-black bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
-              🛡️ 방어막 {player.shieldCooldown}R 후
+              💎 방패 {player.shieldCooldown}R 후
             </span>
           )}
-        {hasLastStand && (
+        {player.mjpReady && (
+          <span className="rounded border-2 border-black bg-[#C084FC] px-1.5 py-0.5 text-[10px] font-black text-black">
+            ✊✌️🖐️ 묵찌빠 ON
+          </span>
+        )}
+        {!player.mjpReady &&
+          player.augments.includes('muk_jji_ppa') &&
+          player.mjpCooldown > 0 && (
+            <span className="rounded border border-black bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
+              묵찌빠 {player.mjpCooldown}R 후
+            </span>
+          )}
+        {hasNowForReal && (
           <span className="animate-pulse rounded border-2 border-black bg-[#FF4D4D] px-1.5 py-0.5 text-[10px] font-black text-white">
-            🔥 배수의 진 2x!
+            🔥 지금부터가 진짜 1.75x!
           </span>
         )}
         {player.winStreak >= 2 && (
@@ -129,14 +139,14 @@ export const HealthBar: React.FC<HealthBarProps> = ({
             🚀 {player.winStreak}연승
           </span>
         )}
-        {player.pendingNextAttackBonus > 0 && (
-          <span className="rounded border-2 border-black bg-[#C4B5FD] px-1.5 py-0.5 text-[10px] font-black">
-            🪞 다음공격 +{player.pendingNextAttackBonus}
+        {player.augments.includes('play_it_again') && player.lastWonHand && (
+          <span className="rounded border-2 border-black bg-[#E9D5FF] px-1.5 py-0.5 text-[10px] font-black text-black">
+            🔁 직전승: {HAND_META[player.lastWonHand].label}
           </span>
         )}
-        {player.augments.includes('phoenix_ember') && !player.phoenixUsed && (
+        {player.augments.includes('last_spark') && !player.phoenixUsed && (
           <span className="rounded border-2 border-black bg-[#FED7AA] px-1.5 py-0.5 text-[10px] font-black">
-            🦅 부활 대기
+            🦅 마지막 불꽃 대기
           </span>
         )}
       </div>

@@ -110,29 +110,44 @@
   box-shadow: 3px 3px 0px #111111;
 }
 
-/* Cardstock Tier Styles (Zero dark neon — crisp printed indie board-game foil) */
-.tier-silver-bg {
-  background: linear-gradient(135deg, #F1F5F9 0%, #CBD5E1 50%, #E2E8F0 100%);
+/* 4-Tier Cardstock Styles: Common / Rare / Epic / Legendary */
+.tier-common-bg {
+  background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 55%, #CBD5E1 100%);
 }
 
-.tier-gold-bg {
-  background: linear-gradient(135deg, #FFF3B0 0%, #FFD60A 55%, #FFB703 100%);
+.tier-rare-bg {
+  background: linear-gradient(135deg, #FF9E44 0%, #FF6B00 55%, #EA580C 100%);
 }
 
-.tier-prism-bg {
-  background: repeating-linear-gradient(
-    -45deg,
-    #FF7AA2 0px,
-    #FF7AA2 16px,
-    #FFD60A 16px,
-    #FFD60A 32px,
-    #60EFFF 32px,
-    #60EFFF 48px,
-    #A7F3D0 48px,
-    #A7F3D0 64px,
-    #C4B5FD 64px,
-    #C4B5FD 80px
+.tier-epic-bg {
+  background: linear-gradient(135deg, #C084FC 0%, #9333EA 55%, #7E22CE 100%);
+}
+
+@keyframes legendary-rainbow-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.tier-legendary-bg {
+  background: linear-gradient(
+    125deg,
+    #FF4D4D 0%,
+    #FF9F1C 18%,
+    #FFD60A 36%,
+    #22C55E 54%,
+    #38BDF8 72%,
+    #9333EA 88%,
+    #FF4D94 100%
   );
+  background-size: 260% 260%;
+  animation: legendary-rainbow-shift 3.2s ease infinite;
 }
 
 .stripe-danger {

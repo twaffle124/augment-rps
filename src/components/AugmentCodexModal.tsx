@@ -14,6 +14,8 @@ export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({ onClose })
   const filtered =
     filter === 'all' ? AUGMENTS : AUGMENTS.filter((a) => a.tier === filter);
 
+  const countByTier = (t: AugmentTier) => AUGMENTS.filter((a) => a.tier === t).length;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6"
@@ -47,14 +49,15 @@ export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({ onClose })
           </button>
         </div>
 
-        {/* Tier Filter Tabs */}
+        {/* 4-Tier Filter Tabs */}
         <div className="flex flex-wrap gap-2 border-b-2 border-black bg-[#FFFDF7] px-5 py-3">
           {(
             [
               { id: 'all', label: `전체 (${AUGMENTS.length})` },
-              { id: 'silver', label: '실버 (6)' },
-              { id: 'gold', label: '골드 (6)' },
-              { id: 'prism', label: '프리즘 (6)' },
+              { id: 'common', label: `일반 (${countByTier('common')})` },
+              { id: 'rare', label: `희귀 (${countByTier('rare')})` },
+              { id: 'epic', label: `영웅 (${countByTier('epic')})` },
+              { id: 'legendary', label: `전설 (${countByTier('legendary')})` },
             ] as const
           ).map((tab) => (
             <button
@@ -86,7 +89,7 @@ export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({ onClose })
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-2xl">{aug.icon}</span>
                     <span
-                      className={`rounded border-2 border-black px-2 py-0.5 text-[10px] font-black ${tier.cardClass}`}
+                      className={`rounded border-2 border-black px-2 py-0.5 text-[10px] font-black ${tier.badgeBg} ${tier.badgeText}`}
                     >
                       {tier.label}
                     </span>

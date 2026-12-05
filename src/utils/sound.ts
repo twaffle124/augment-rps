@@ -299,7 +299,7 @@ class SoundEngine {
     });
   }
 
-  /** Augment equip fanfare scaled by tier */
+  /** Augment equip fanfare scaled by 4 tiers */
   public playAugmentPick(tier: AugmentTier): void {
     this.playCardFlip();
     const ctx = this.getContext();
@@ -307,16 +307,18 @@ class SoundEngine {
     const now = ctx.currentTime;
 
     const notes =
-      tier === 'prism'
+      tier === 'legendary'
         ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
-        : tier === 'gold'
+        : tier === 'epic'
           ? [440, 554.37, 659.25, 880]
-          : [392, 523.25, 659.25];
+          : tier === 'rare'
+            ? [392, 493.88, 659.25]
+            : [392, 523.25];
 
     notes.forEach((f, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = tier === 'prism' ? 'triangle' : 'sine';
+      osc.type = tier === 'legendary' || tier === 'epic' ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(f, now + i * 0.055);
       gain.gain.setValueAtTime(0.15, now + i * 0.055);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.28);

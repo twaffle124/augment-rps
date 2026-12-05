@@ -3,6 +3,7 @@ import {
   advanceAfterReveal,
   createInitialMatchState,
   finalizeAugmentDraft,
+  rerollDraftForPlayer,
   resolveRound,
 } from './engine/gameLogic';
 import { PeerSession } from './network/peerService';
@@ -22,7 +23,7 @@ function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'choosing') {
     return {
       ...state,
-      p1Choice: null, // Never leak Host's secret hand before simultaneous reveal!
+      p1Choice: null,
     };
   }
   if (state.phase === 'augment_draft') {
@@ -87,7 +88,6 @@ export function App() {
     };
   }, [cleanupPeer]);
 
-  // Host helper: advance from revealing to next phase & broadcast
   const hostAdvanceAfterReveal = useCallback(() => {
     clearAutoAdvance();
     const cur = stateRef.current;
@@ -101,7 +101,6 @@ export function App() {
     });
   }, [clearAutoAdvance, updateMatchState]);
 
-  // Host helper: resolve round once both choices exist
   const hostTryResolveRound = useCallback(
     (cur: MatchState) => {
       if (!cur.p1Choice || !cur.p2Choice) return;
@@ -111,13 +110,15 @@ export function App() {
         cur.p1Choice,
         cur.p2Choice,
         cur.round,
-        cur.reversalRounds,
+        cur.consecutiveDraws,
+        cur.mjpState,
       );
       const revealedState: MatchState = {
         ...cur,
         p1: resolution.nextP1,
         p2: resolution.nextP2,
-        reversalRounds: resolution.nextReversalRounds,
+        consecutiveDraws: resolution.nextConsecutiveDraws,
+        mjpState: resolution.nextMjpState,
         lastResolution: resolution,
         phase: 'revealing',
       };
@@ -129,16 +130,14 @@ export function App() {
         nextState: revealedState,
       });
 
-      // Auto-advance smoothly in online mode after 3.8s so guests never get stuck waiting
       clearAutoAdvance();
       autoAdvanceTimerRef.current = window.setTimeout(() => {
         hostAdvanceAfterReveal();
-      }, 3800);
+      }, 3600);
     },
     [clearAutoAdvance, hostAdvanceAfterReveal, updateMatchState],
   );
 
-  // Host helper: finalize draft once both picked
   const hostTryFinalizeDraft = useCallback(
     (cur: MatchState) => {
       if (!cur.p1DraftPicked || !cur.p2DraftPicked) return;
@@ -173,6 +172,17 @@ export function App() {
             });
             break;
           }
+          case 'GUEST_REROLL_AUGMENT': {
+            const cur = stateRef.current;
+            if (!cur || cur.phase !== 'augment_draft') return;
+            const rerolled = rerollDraftForPlayer(cur, 'p2');
+            updateMatchState(rerolled);
+            peerRef.current?.send({
+              type: 'SYNC_STATE',
+              state: sanitizeStateForGuest(rerolled),
+            });
+            break;
+          }
           case 'GUEST_PICK_AUGMENT': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'augment_draft') return;
@@ -183,6 +193,14 @@ export function App() {
             } else {
               setOpponentReadyNotice(true);
             }
+            break;
+          }
+          case 'SEND_BLUFF': {
+            const cur = stateRef.current;
+            if (!cur || cur.phase !== 'choosing') return;
+            const updated: MatchState =
+              msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
+            updateMatchState(updated);
             break;
           }
           case 'GUEST_COMMIT_HAND': {
@@ -230,6 +248,14 @@ export function App() {
             updateMatchState(msg.state);
             break;
           }
+          case 'SEND_BLUFF': {
+            const cur = stateRef.current;
+            if (!cur || cur.phase !== 'choosing') return;
+            const updated: MatchState =
+              msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
+            updateMatchState(updated);
+            break;
+          }
           case 'OPPONENT_READY': {
             setOpponentReadyNotice(true);
             break;
@@ -273,9 +299,7 @@ export function App() {
         setRoomCode(code);
         setOnlineStatus('waiting');
       },
-      onConnected: () => {
-        // Wait for Guest HELLO to start match with Guest's nickname
-      },
+      onConnected: () => {},
       onMessage: handleNetMessage,
       onDisconnected: () => {
         setDisconnectedNotice(true);
@@ -328,6 +352,31 @@ export function App() {
 
   // ================= IN-BATTLE ACTIONS =================
 
+  const handleRerollAugment = useCallback(
+    (slot: PlayerSlot) => {
+      const cur = stateRef.current;
+      if (!cur || cur.phase !== 'augment_draft') return;
+
+      if (mode === 'local') {
+        updateMatchState(rerollDraftForPlayer(cur, slot));
+        return;
+      }
+
+      // Online Mode
+      if (mySlotRef.current === 'p1') {
+        const rerolled = rerollDraftForPlayer(cur, 'p1');
+        updateMatchState(rerolled);
+        peerRef.current?.send({
+          type: 'SYNC_STATE',
+          state: sanitizeStateForGuest(rerolled),
+        });
+      } else {
+        peerRef.current?.send({ type: 'GUEST_REROLL_AUGMENT' });
+      }
+    },
+    [mode, updateMatchState],
+  );
+
   const handlePickAugment = useCallback(
     (slot: PlayerSlot, augmentId: string) => {
       const cur = stateRef.current;
@@ -350,7 +399,6 @@ export function App() {
         return;
       }
 
-      // Online Mode
       if (mySlotRef.current === 'p1') {
         const updated: MatchState = { ...cur, p1DraftPicked: augmentId };
         updateMatchState(updated);
@@ -365,6 +413,22 @@ export function App() {
       }
     },
     [mode, hostTryFinalizeDraft, updateMatchState],
+  );
+
+  const handleSendBluff = useCallback(
+    (slot: PlayerSlot, hand: HandType) => {
+      const cur = stateRef.current;
+      if (!cur || cur.phase !== 'choosing') return;
+
+      const updated: MatchState =
+        slot === 'p1' ? { ...cur, p1Bluff: hand } : { ...cur, p2Bluff: hand };
+      updateMatchState(updated);
+
+      if (mode === 'online') {
+        peerRef.current?.send({ type: 'SEND_BLUFF', slot, hand });
+      }
+    },
+    [mode, updateMatchState],
   );
 
   const handleSelectHand = useCallback(
@@ -389,14 +453,16 @@ export function App() {
             p1Hand,
             hand,
             cur.round,
-            cur.reversalRounds,
+            cur.consecutiveDraws,
+            cur.mjpState,
           );
           updateMatchState({
             ...cur,
             p2Choice: hand,
             p1: resolution.nextP1,
             p2: resolution.nextP2,
-            reversalRounds: resolution.nextReversalRounds,
+            consecutiveDraws: resolution.nextConsecutiveDraws,
+            mjpState: resolution.nextMjpState,
             lastResolution: resolution,
             phase: 'revealing',
           });
@@ -404,7 +470,6 @@ export function App() {
         return;
       }
 
-      // Online Mode
       if (mySlotRef.current === 'p1') {
         const updated: MatchState = { ...cur, p1Choice: hand };
         updateMatchState(updated);
@@ -497,6 +562,8 @@ export function App() {
           onOpenCodex={() => setCodexOpen(true)}
           onExit={handleExitBattle}
           onPickAugment={handlePickAugment}
+          onRerollAugment={handleRerollAugment}
+          onSendBluff={handleSendBluff}
           onSelectHand={handleSelectHand}
           onLocalConfirmHandoff={handleLocalConfirmHandoff}
           onNextRound={handleNextRound}

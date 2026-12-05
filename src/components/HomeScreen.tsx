@@ -476,7 +476,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               onClick={() => {
-                sound.playAugmentPick('gold');
+                sound.playAugmentPick('epic');
                 onStartLocal(p1Name.trim() || '플레이어 1', p2Name.trim() || '플레이어 2');
               }}
               className="brutal-btn mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD60A] py-3.5 font-display text-2xl text-black"
@@ -491,10 +491,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Bottom Rule Strip */}
       <footer className="mt-4 flex flex-wrap items-center justify-center gap-2 text-center">
         {[
-          '❤️ 기본 HP 100',
-          '💥 승리 피해 20',
+          '❤️ 기본 체력 100',
+          '💥 승리 피해량 20',
           '⏱️ 라운드당 10초',
-          '🃏 시작 & 매 2R 증강 3택1',
+          '🃏 시작 & 매 2R 증강 3택1 (+1회 리롤)',
           '🔊 Web Audio 아날로그 효과음',
         ].map((chip) => (
           <span
