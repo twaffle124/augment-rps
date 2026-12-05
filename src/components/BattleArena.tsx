@@ -936,7 +936,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         {/* GAME OVER STAGE */}
         {state.phase === 'game_over' && (
           <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-            <div className="animate-stamp mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border-[4px] border-black bg-[#FFD60A] shadow-[6px_6px_0px_#111]">
+            <div className="animate-deal-in mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border-[4px] border-black bg-[#FFD60A] shadow-[6px_6px_0px_#111]">
               <Trophy className="h-12 w-12 stroke-[2.8] text-black" />
             </div>
 
@@ -952,19 +952,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   : `${state.p2.name} 승리!!`}
             </h2>
 
-            <p className="mt-2 text-sm font-bold text-neutral-700">
-              {state.forfeitLoser
-                ? `${
-                    state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name
-                  }님이 증강 선택 시간 초과 2회 누적으로 이탈 패배 처리되었습니다.`
-                : mode === 'online'
-                  ? state.matchWinner === mySlot
-                    ? '축하합니다! 완벽한 증강 시너지로 승리했습니다!'
-                    : state.matchWinner === 'draw'
-                      ? '두 사람 모두 동시에 승부를 가리지 못했습니다! 한 판 더?'
-                      : '아쉬운 패배! 다음 판에는 더 강한 증강으로 복수하세요!'
-                  : '치열한 명승부였습니다! 바로 리매치에 도전해 보세요!'}
-            </p>
+            {state.forfeitLoser && (
+              <p className="mt-2 text-sm font-bold text-neutral-700">
+                {state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name}님이 증강 선택 시간 초과 2회 누적으로 이탈 패배 처리되었습니다.
+              </p>
+            )}
 
             {state.sessionScore && (
               <div className="mt-5 inline-flex items-center gap-3 rounded-2xl border-[3px] border-black bg-[#F4F1EA] px-5 py-2.5 shadow-[4px_4px_0px_#111]">
