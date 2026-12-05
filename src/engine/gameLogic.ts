@@ -609,14 +609,14 @@ export function resolveRound(
       }
       if (owner.augments.includes('catch_breath')) {
         markTriggered(ownerSlot, 'catch_breath');
-        healPlayer(ownerSlot, 10);
+        healPlayer(ownerSlot, 15);
         breakdown.push({
           icon: '💨',
           label: `${owner.name} 숨 고르기`,
-          value: '체력 +10',
+          value: '체력 +15',
           accent: 'green',
         });
-        pushPopup(ownerSlot, '+10', 'heal', '숨 고르기!');
+        pushPopup(ownerSlot, '+15', 'heal', '숨 고르기!');
       }
     };
 

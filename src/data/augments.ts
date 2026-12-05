@@ -231,8 +231,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'CATCH BREATH',
     tier: 'epic',
     icon: '💨',
-    shortTag: '무승부 체력 +10',
-    description: '무승부 시 내 체력을 +10 회복합니다.',
+    shortTag: '무승부 체력 +15',
+    description: '무승부 시 내 체력을 +15 회복합니다.',
   },
   {
     id: 'angry_berserker',
