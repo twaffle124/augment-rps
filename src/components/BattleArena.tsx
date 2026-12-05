@@ -1091,7 +1091,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   </span>
                 ) : opponentRematchReady ? (
                   <span className="rounded-xl border-2 border-black bg-[#22C55E] px-3 py-1.5 text-xs font-black text-white shadow-[3px_3px_0px_#111] sm:px-4 sm:py-2 sm:text-sm">
-                    ✓ 상대방 준비 완료! (다시 대결하기를 누르면 시작됩니다)
+                    ✅ 상대방 준비 완료! (다시 대결하기를 누르면 시작됩니다)
                   </span>
                 ) : (
                   <span className="rounded-xl border-2 border-black bg-[#F4F1EA] px-3 py-1.5 text-xs font-black text-neutral-700 sm:px-4 sm:py-2">

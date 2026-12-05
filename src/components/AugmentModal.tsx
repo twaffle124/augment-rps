@@ -263,7 +263,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                           : 'bg-black text-white group-hover:bg-[#2563EB]'
                       }`}
                     >
-                      {isPicked ? '✓ 선택 완료!' : '선택하기'}
+                      {isPicked ? '✅ 선택 완료!' : '선택하기'}
                     </div>
                   </div>
                 </div>
