@@ -2,10 +2,12 @@ import { AugmentTier } from '../types/game';
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   private muted = false;
+  private volume = 0.8;
 
   private getContext(): AudioContext | null {
-    if (this.muted) return null;
+    if (this.muted || this.volume <= 0) return null;
     if (typeof window === 'undefined') return null;
 
     if (!this.ctx) {
@@ -14,6 +16,9 @@ class SoundEngine {
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.volume;
+      this.masterGain.connect(this.ctx.destination);
     }
 
     if (this.ctx.state === 'suspended') {
@@ -22,12 +27,29 @@ class SoundEngine {
     return this.ctx;
   }
 
+  private getOut(ctx: AudioContext): AudioNode {
+    if (!this.masterGain) {
+      this.masterGain = ctx.createGain();
+      this.masterGain.gain.value = this.volume;
+      this.masterGain.connect(ctx.destination);
+    }
+    return this.masterGain;
+  }
+
   public isMuted(): boolean {
     return this.muted;
   }
 
   public setMuted(val: boolean): void {
     this.muted = val;
+  }
+
+  public setVolume(percent: number): void {
+    const clamped = Math.max(0, Math.min(100, percent));
+    this.volume = clamped / 100;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+    }
   }
 
   public toggleMute(): boolean {
@@ -62,6 +84,7 @@ class SoundEngine {
   public playClick(): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -74,7 +97,7 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     osc.start(now);
     osc.stop(now + 0.05);
   }
@@ -84,6 +107,7 @@ class SoundEngine {
     this.vibrate(15);
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -96,11 +120,10 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     osc.start(now);
     osc.stop(now + 0.1);
 
-    // Crisp wood tap transient
     const noise = ctx.createBufferSource();
     noise.buffer = this.createNoiseBuffer(ctx, 0.03);
     const filter = ctx.createBiquadFilter();
@@ -114,7 +137,7 @@ class SoundEngine {
 
     noise.connect(filter);
     filter.connect(nGain);
-    nGain.connect(ctx.destination);
+    nGain.connect(out);
     noise.start(now);
   }
 
@@ -122,6 +145,7 @@ class SoundEngine {
   public playCardFlip(): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const noise = ctx.createBufferSource();
@@ -140,10 +164,9 @@ class SoundEngine {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     noise.start(now);
 
-    // Crisp cardstock snap
     const snap = ctx.createOscillator();
     const sGain = ctx.createGain();
     snap.type = 'triangle';
@@ -152,7 +175,7 @@ class SoundEngine {
     sGain.gain.setValueAtTime(0.12, now + 0.055);
     sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     snap.connect(sGain);
-    sGain.connect(ctx.destination);
+    sGain.connect(out);
     snap.start(now + 0.055);
     snap.stop(now + 0.105);
   }
@@ -161,6 +184,7 @@ class SoundEngine {
   public playTick(urgent = false): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -173,7 +197,7 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     osc.start(now);
     osc.stop(now + 0.055);
   }
@@ -183,9 +207,9 @@ class SoundEngine {
     this.vibrate(heavy ? [45, 25, 65] : 28);
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
-    // Low analog punch body
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
@@ -196,11 +220,10 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.26 : 0.17));
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     osc.start(now);
     osc.stop(now + (heavy ? 0.28 : 0.18));
 
-    // Comic crunch smack noise
     const noise = ctx.createBufferSource();
     noise.buffer = this.createNoiseBuffer(ctx, heavy ? 0.18 : 0.11);
     const filter = ctx.createBiquadFilter();
@@ -214,7 +237,7 @@ class SoundEngine {
 
     noise.connect(filter);
     filter.connect(nGain);
-    nGain.connect(ctx.destination);
+    nGain.connect(out);
     noise.start(now);
   }
 
@@ -223,6 +246,7 @@ class SoundEngine {
     this.playHit(true);
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const freqs = [330, 440, 659.25];
@@ -240,18 +264,19 @@ class SoundEngine {
 
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + idx * 0.03);
       osc.stop(now + 0.34);
     });
   }
 
-  /** Dramatic event sting (Muk-Jji-Ppa, Thief, Last Spark, 1.75x burst, Bored Quit) */
+  /** Dramatic event sting */
   public playDramaticEvent(): void {
     this.playHit(true);
     this.vibrate([55, 30, 85]);
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const chord = [261.63, 329.63, 392.0, 523.25, 659.25];
@@ -270,7 +295,7 @@ class SoundEngine {
 
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.035);
       osc.stop(now + i * 0.035 + 0.4);
     });
@@ -280,6 +305,7 @@ class SoundEngine {
   public playDraw(): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     [420, 560].forEach((freq, i) => {
@@ -293,7 +319,7 @@ class SoundEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.13);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.045);
       osc.stop(now + i * 0.045 + 0.14);
     });
@@ -303,6 +329,7 @@ class SoundEngine {
   public playShield(): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     [880, 1318.5].forEach((freq, idx) => {
@@ -313,7 +340,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.18, now + idx * 0.03);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + idx * 0.03);
       osc.stop(now + 0.34);
     });
@@ -323,6 +350,7 @@ class SoundEngine {
   public playHeal(): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const notes = [523.25, 659.25, 783.99];
@@ -334,7 +362,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.14, now + i * 0.06);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.22);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.06);
       osc.stop(now + i * 0.06 + 0.24);
     });
@@ -345,6 +373,7 @@ class SoundEngine {
     this.playCardFlip();
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const notes =
@@ -364,7 +393,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.15, now + i * 0.055);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.28);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.055);
       osc.stop(now + i * 0.055 + 0.3);
     });
@@ -374,6 +403,7 @@ class SoundEngine {
   public playVictory(): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const seq = [
@@ -390,7 +420,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.2, now + t);
       gain.gain.exponentialRampToValueAtTime(0.001, now + t + d);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + t);
       osc.stop(now + t + d + 0.02);
     });
@@ -400,6 +430,7 @@ class SoundEngine {
   public playDefeat(): void {
     const ctx = this.getContext();
     if (!ctx) return;
+    const out = this.getOut(ctx);
     const now = ctx.currentTime;
 
     const seq = [
@@ -421,7 +452,7 @@ class SoundEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + t + d);
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + t);
       osc.stop(now + t + d + 0.02);
     });

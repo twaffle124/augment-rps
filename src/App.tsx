@@ -44,6 +44,7 @@ const SETTINGS_STORAGE_KEY = 'aug_rps_settings_v1';
 
 const DEFAULT_SETTINGS: GameSettings = {
   shakeEnabled: true,
+  volume: 80,
   defaultNickname: '도전자',
 };
 
@@ -82,6 +83,10 @@ export function App() {
   const [muted, setMuted] = useState<boolean>(false);
   const [codexOpen, setCodexOpen] = useState<boolean>(false);
   const [settings, setSettings] = useState<GameSettings>(loadSettings);
+
+  useEffect(() => {
+    sound.setVolume(settings.volume);
+  }, [settings.volume]);
 
   const handleUpdateSettings = useCallback((partial: Partial<GameSettings>) => {
     setSettings((prev) => {

@@ -543,21 +543,46 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             <div className="space-y-3">
-              {/* Sound Toggle */}
-              <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
-                <div>
-                  <div className="text-sm font-black text-black">효과음 (SFX)</div>
-                  <div className="text-xs font-bold text-neutral-600">타격음, 카드 뒤집기, 타이머 소리</div>
+              {/* Sound Toggle & Volume Slider */}
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-sm font-black text-black">효과음 (SFX)</div>
+                    <div className="text-xs font-bold text-neutral-600">타격음, 카드 뒤집기, 타이머 소리</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleMute}
+                    className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
+                      !muted ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
+                    }`}
+                  >
+                    {!muted ? '켜짐' : '꺼짐'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={onToggleMute}
-                  className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
-                    !muted ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
-                  }`}
-                >
-                  {!muted ? '켜짐' : '꺼짐'}
-                </button>
+
+                <div className="mt-3 flex items-center gap-3 border-t border-dashed border-black/20 pt-2.5">
+                  <span className="text-xs font-black text-neutral-700">볼륨</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    disabled={muted}
+                    value={settings.volume}
+                    onChange={(e) => {
+                      const nextVol = Number(e.target.value);
+                      onUpdateSettings({ volume: nextVol });
+                    }}
+                    onPointerUp={() => sound.playClick()}
+                    onKeyUp={() => sound.playClick()}
+                    aria-label="효과음 볼륨"
+                    className="h-2.5 flex-1 cursor-pointer appearance-none rounded-full border-2 border-black bg-[#E5E0D5] accent-[#FFD60A] disabled:opacity-45"
+                  />
+                  <span className="font-num w-10 text-right text-xs font-black text-black">
+                    {muted ? '0%' : `${settings.volume}%`}
+                  </span>
+                </div>
               </div>
 
               {/* Screen Shake Toggle */}

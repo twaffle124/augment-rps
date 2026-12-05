@@ -18,6 +18,7 @@ export interface AugmentDef {
 
 export interface GameSettings {
   shakeEnabled: boolean;
+  volume: number; // 0 ~ 100
   defaultNickname: string;
 }
 
