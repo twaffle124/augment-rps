@@ -20,6 +20,7 @@ import { sound } from '../utils/sound';
 import { HandIcon } from './HandIcon';
 import { HealthBar } from './HealthBar';
 import { AugmentModal } from './AugmentModal';
+import { AugmentBadge } from './AugmentBadge';
 import { ComicPopupLayer } from './ComicPopupLayer';
 
 interface BattleArenaProps {
@@ -976,6 +977,37 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 <span className="text-sm font-black text-[#FF4D4D]">{rightPlayer.name}</span>
               </div>
             )}
+
+            {/* Final Equipped Augments Summary */}
+            <div className="mt-4 grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {[
+                { player: leftPlayer, color: 'text-[#2563EB]', align: 'left' as const },
+                { player: rightPlayer, color: 'text-[#FF4D4D]', align: 'right' as const },
+              ].map(({ player, color, align }) => (
+                <div
+                  key={player.slot}
+                  className="rounded-xl border-2 border-black bg-[#F4F1EA] p-3 text-left shadow-[3px_3px_0px_#111]"
+                >
+                  <div className={`mb-2 text-xs font-black ${color}`}>
+                    {player.name} 최종 증강 ({player.augments.length}개)
+                  </div>
+                  {player.augments.length === 0 ? (
+                    <span className="text-xs font-bold text-neutral-400">없음</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {player.augments.map((augId) => (
+                        <AugmentBadge
+                          key={augId}
+                          augmentId={augId}
+                          align={align}
+                          stolenCount={player.stolenCounts?.[augId] ?? 0}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
 
             {mode === 'online' && !disconnectedNotice && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

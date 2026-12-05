@@ -152,8 +152,8 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
           </div>
         </div>
 
-        {/* 3 Augment Cards */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {/* 3 Augment Cards (Horizontal swipe scroll on mobile, 3-col grid on md+) */}
+        <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:pb-0">
           {choices.map((augId, idx) => {
             const aug = AUGMENT_MAP[augId];
             if (!aug) return null;
@@ -171,7 +171,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
                   sound.playAugmentPick(aug.tier);
                   onSelect(augId, false);
                 }}
-                className={`brutal-card-interactive animate-deal-in group relative flex flex-col rounded-2xl p-2 text-left ${tier.cardClass} ${
+                className={`brutal-card-interactive animate-deal-in group relative flex w-[74vw] max-w-[265px] shrink-0 snap-center flex-col rounded-2xl p-2 text-left md:w-auto md:max-w-none ${tier.cardClass} ${
                   isPicked ? 'ring-4 ring-black scale-[1.02]' : ''
                 } ${isDimmed ? 'opacity-45 grayscale-[30%]' : ''}`}
               >
