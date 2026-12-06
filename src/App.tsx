@@ -22,6 +22,7 @@ import {
   findOpponentInQueue,
   generateMatchmakingPeerId,
   leaveMatchmakingQueue,
+  leaveMatchmakingQueueKeepalive,
   upsertMatchmakingQueue,
 } from './network/matchmakingService';
 import {
@@ -247,12 +248,13 @@ export function App() {
     };
   }, [cleanupPeer]);
 
-  // Remove from matchmaking queue immediately if tab/window closes while searching
+  // Remove from matchmaking queue immediately if tab/window closes while searching (using keepalive fetch)
   useEffect(() => {
     if (!randomSearching || !auth.user?.id) return;
     const uid = auth.user.id;
+    const token = auth.accessToken ?? undefined;
     const handleUnload = () => {
-      void leaveMatchmakingQueue(uid);
+      leaveMatchmakingQueueKeepalive(uid, token);
     };
     window.addEventListener('beforeunload', handleUnload);
     window.addEventListener('pagehide', handleUnload);
@@ -260,7 +262,23 @@ export function App() {
       window.removeEventListener('beforeunload', handleUnload);
       window.removeEventListener('pagehide', handleUnload);
     };
-  }, [randomSearching, auth.user?.id]);
+  }, [randomSearching, auth.user?.id, auth.accessToken]);
+
+  // Open AuthModal automatically if OAuth redirect returned an error; close AuthModal once signed in
+  useEffect(() => {
+    if (auth.oauthError && !auth.user) {
+      setAuthModalOpen(true);
+    }
+  }, [auth.oauthError, auth.user]);
+
+  useEffect(() => {
+    if (auth.user && authModalOpen) {
+      setAuthModalOpen(false);
+      setAuthReason(null);
+    }
+  }, [auth.user, authModalOpen]);
+
+  const { claimMatchReward } = auth;
 
   // Automatic reward settlement RPC when a match enters game_over
   useEffect(() => {
@@ -278,19 +296,22 @@ export function App() {
     const rpcMode: 'random' | 'friend' =
       mode === 'random' || mode === 'ai_random' ? 'random' : 'friend';
 
-    // On draw in friend match no coins; on random draw treat as non-win non-afk participation
+    // On draw in friend match no coins; on random draw grant participation coins with 0 rating delta
     if (isDraw && rpcMode === 'friend') return;
 
     setRewardLoading(true);
-    auth
-      .claimMatchReward(token, isWin, isAfkLoss, rpcMode)
+    claimMatchReward(token, isWin, isAfkLoss, rpcMode, isDraw)
       .then((res) => {
-        if (res) setMatchReward(res);
+        if (res) {
+          setMatchReward(res);
+        } else {
+          claimedTokensRef.current.delete(token);
+        }
       })
       .finally(() => {
         setRewardLoading(false);
       });
-  }, [matchState, mode, mySlot, auth]);
+  }, [matchState, mode, mySlot, auth.user, auth.profile, claimMatchReward]);
 
   const isP2PMode = mode === 'online' || mode === 'random';
 
@@ -947,9 +968,28 @@ export function App() {
 
     const startTime = Date.now();
     let connectInitiated = false;
+    let currentTargetPeerId: string | null = null;
+    let pendingConnectTimer: number | null = null;
+    const failedPeerIds = new Set<string>();
+
+    const clearPendingAttempt = (markFailed: boolean) => {
+      if (pendingConnectTimer !== null) {
+        window.clearTimeout(pendingConnectTimer);
+        pendingConnectTimer = null;
+      }
+      if (markFailed && currentTargetPeerId) {
+        failedPeerIds.add(currentTargetPeerId);
+      }
+      currentTargetPeerId = null;
+      connectInitiated = false;
+    };
 
     const session = new PeerSession({
       onConnected: () => {
+        if (pendingConnectTimer !== null) {
+          window.clearTimeout(pendingConnectTimer);
+          pendingConnectTimer = null;
+        }
         if (!mmActiveRef.current && stateRef.current) return;
         if (mySlotRef.current === 'p2') {
           lastPongRef.current = Date.now();
@@ -983,7 +1023,13 @@ export function App() {
         if (stateRef.current) setDisconnectedNotice(true);
       },
       onError: () => {
-        // Ignore transient peer errors during random search; 10s AI fallback handles seamlessly
+        // If outgoing connection to a stale ghost peer failed, mark it failed and resume searching
+        if (mmActiveRef.current && connectInitiated && !stateRef.current) {
+          clearPendingAttempt(true);
+          session.cancelPendingConnect();
+          setMySlot('p1');
+          mySlotRef.current = 'p1';
+        }
       },
     });
     peerRef.current = session;
@@ -997,16 +1043,27 @@ export function App() {
 
         const tryFindMatch = async () => {
           if (!mmActiveRef.current || connectInitiated) return;
-          const opponent = await findOpponentInQueue(myUserId, myProfile.rating);
+          const opponent = await findOpponentInQueue(myUserId, myProfile.rating, failedPeerIds);
           if (!opponent || !mmActiveRef.current || connectInitiated) return;
 
           // Deterministic tie-breaker prevents simultaneous dual connect race:
           // Higher user_id initiates connect as Guest; lower user_id waits as Host.
           if (myUserId > opponent.user_id) {
             connectInitiated = true;
+            currentTargetPeerId = opponent.peer_id;
             setMySlot('p2');
             mySlotRef.current = 'p2';
             session.connectToPeerId(opponent.peer_id);
+
+            // If ghost peer doesn't open within 2.5s, abort and try next live candidate
+            pendingConnectTimer = window.setTimeout(() => {
+              if (!mmActiveRef.current || stateRef.current || peerRef.current !== session) return;
+              clearPendingAttempt(true);
+              session.cancelPendingConnect();
+              setMySlot('p1');
+              mySlotRef.current = 'p1';
+              void tryFindMatch();
+            }, 2500);
           } else {
             // Host waits for guest's incoming connection (still refreshes queue timestamp)
             await upsertMatchmakingQueue(myUserId, openedId, myProfile.rating);
@@ -1020,6 +1077,7 @@ export function App() {
       },
       () => {
         // Incoming peer connection arrived -> we are Host!
+        clearPendingAttempt(false);
         setMySlot('p1');
         mySlotRef.current = 'p1';
       },
@@ -1423,6 +1481,18 @@ export function App() {
     }
   }, [updateMatchState, updateRematchReady]);
 
+  const handleSignOut = useCallback(async () => {
+    setShopOpen(false);
+    cleanupPeer();
+    await auth.signOut();
+  }, [auth, cleanupPeer]);
+
+  const handleDeleteAccount = useCallback(async () => {
+    setShopOpen(false);
+    cleanupPeer();
+    return auth.deleteAccount();
+  }, [auth, cleanupPeer]);
+
   const handleToggleMute = () => {
     const nextMuted = sound.toggleMute();
     setMuted(nextMuted);
@@ -1439,6 +1509,7 @@ export function App() {
           isLoggedIn={Boolean(auth.user)}
           profileError={auth.profileError}
           onOpenNickname={auth.openNicknameSetup}
+          onRetryProfile={() => void auth.refreshProfile()}
           equippedSkin={auth.profile?.equipped_skin ?? 'default'}
           randomMatchSearching={randomSearching}
           randomMatchElapsed={randomElapsed}
@@ -1446,8 +1517,8 @@ export function App() {
           onToggleMute={handleToggleMute}
           onOpenCodex={() => setCodexOpen(true)}
           onOpenAuth={handleOpenAuth}
-          onSignOut={auth.signOut}
-          onDeleteAccount={auth.deleteAccount}
+          onSignOut={() => void handleSignOut()}
+          onDeleteAccount={handleDeleteAccount}
           onOpenShop={handleOpenShop}
           onStartRandomMatch={handleStartRandomMatch}
           onCancelRandomMatch={handleCancelRandomMatch}
@@ -1492,10 +1563,12 @@ export function App() {
       {authModalOpen && (
         <AuthModal
           reasonMessage={authReason}
+          initialError={auth.oauthError}
           isSupabaseConfigured={auth.isSupabaseConfigured}
           onClose={() => {
             setAuthModalOpen(false);
             setAuthReason(null);
+            auth.clearOAuthError();
           }}
           onGoogleLogin={auth.signInWithGoogle}
           onEmailLogin={auth.signInWithEmail}
@@ -1504,7 +1577,7 @@ export function App() {
       )}
 
       {auth.user && auth.needsNickname && (
-        <NicknameModal onSubmit={auth.createProfile} onSignOut={auth.signOut} />
+        <NicknameModal onSubmit={auth.createProfile} onSignOut={() => void handleSignOut()} />
       )}
 
       {shopOpen && auth.profile && (

@@ -32,6 +32,7 @@ interface HomeScreenProps {
   isLoggedIn: boolean;
   profileError?: string | null;
   onOpenNickname?: () => void;
+  onRetryProfile?: () => void;
   equippedSkin: SkinId;
   randomMatchSearching: boolean;
   randomMatchElapsed: number;
@@ -61,6 +62,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   isLoggedIn,
   profileError,
   onOpenNickname,
+  onRetryProfile,
   equippedSkin,
   randomMatchSearching,
   randomMatchElapsed,
@@ -218,12 +220,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 onClick={() => {
                   sound.playClick();
-                  onOpenNickname?.();
+                  if (profileError) {
+                    onRetryProfile?.();
+                  } else {
+                    onOpenNickname?.();
+                  }
                 }}
                 title={profileError ?? '닉네임을 설정하고 프로필을 생성하세요.'}
-                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFD60A] px-2.5 py-1.5 text-xs font-black text-black"
+                className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-black ${
+                  profileError ? 'bg-[#FF4D4D] text-white' : 'bg-[#FFD60A] text-black'
+                }`}
               >
-                <span>{profileError ? '프로필 오류 (재시도)' : '닉네임 설정'}</span>
+                <span>{profileError ? '프로필 재시도' : '닉네임 설정'}</span>
               </button>
               <button
                 type="button"

@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase';
 
 export interface QueueEntry {
   user_id: string;
@@ -45,12 +45,36 @@ export async function leaveMatchmakingQueue(userId: string): Promise<void> {
 }
 
 /**
+ * Best-effort keepalive DELETE for tab close / mobile pagehide so browser does not abort cleanup.
+ */
+export function leaveMatchmakingQueueKeepalive(userId: string, accessToken?: string): void {
+  if (!supabaseUrl || !supabaseAnonKey || !accessToken) {
+    void leaveMatchmakingQueue(userId);
+    return;
+  }
+  try {
+    const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/matchmaking_queue?user_id=eq.${encodeURIComponent(userId)}`;
+    void fetch(endpoint, {
+      method: 'DELETE',
+      keepalive: true,
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }).catch(() => {});
+  } catch {
+    void leaveMatchmakingQueue(userId);
+  }
+}
+
+/**
  * Finds another active player in matchmaking_queue registered within the last 20 seconds,
- * preferring the closest rating to `myRating`.
+ * skipping any peers that already failed to connect, and preferring the closest rating.
  */
 export async function findOpponentInQueue(
   myUserId: string,
   myRating: number,
+  excludePeerIds?: Set<string>,
 ): Promise<QueueEntry | null> {
   if (!supabase) return null;
   const cutoffIso = new Date(Date.now() - 20_000).toISOString();
@@ -61,11 +85,15 @@ export async function findOpponentInQueue(
     .neq('user_id', myUserId)
     .gte('created_at', cutoffIso)
     .order('created_at', { ascending: false })
-    .limit(10);
+    .limit(15);
 
   if (error || !data || data.length === 0) return null;
 
-  const entries = data as QueueEntry[];
+  const entries = (data as QueueEntry[]).filter(
+    (entry) => !excludePeerIds || !excludePeerIds.has(entry.peer_id),
+  );
+  if (entries.length === 0) return null;
+
   entries.sort((a, b) => Math.abs(a.rating - myRating) - Math.abs(b.rating - myRating));
   return entries[0];
 }

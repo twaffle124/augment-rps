@@ -38,6 +38,12 @@ CREATE TABLE IF NOT EXISTS public.match_history (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS idx_match_history_winner_created
+  ON public.match_history (winner_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_match_history_loser_created
+  ON public.match_history (loser_id, created_at DESC);
+
 -- ============================================================
 -- ROW LEVEL SECURITY (RLS)
 -- ============================================================
@@ -53,18 +59,33 @@ CREATE POLICY "profiles_select_all"
   TO authenticated
   USING (true);
 
+-- Enforce safe initial values on profile creation (prevent client-forged starting coins/skins/rating)
 DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
 CREATE POLICY "profiles_insert_own"
   ON public.profiles FOR INSERT
   TO authenticated
-  WITH CHECK (auth.uid() = id);
+  WITH CHECK (
+    auth.uid() = id
+    AND coins = 100
+    AND rating = 1000
+    AND wins = 0
+    AND losses = 0
+    AND equipped_skin = 'default'
+    AND owned_skins = ARRAY['default']::text[]
+    AND last_daily_bonus_at IS NULL
+  );
 
+-- Allow authenticated users to update ONLY equipped_skin (enforced by column-level GRANT below)
+-- and only to a skin they already own.
 DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own"
   ON public.profiles FOR UPDATE
   TO authenticated
   USING (auth.uid() = id)
-  WITH CHECK (auth.uid() = id);
+  WITH CHECK (
+    auth.uid() = id
+    AND equipped_skin = ANY(owned_skins)
+  );
 
 -- Matchmaking queue policies
 DROP POLICY IF EXISTS "queue_select_auth" ON public.matchmaking_queue;
@@ -102,11 +123,15 @@ CREATE POLICY "history_select_own"
 -- ============================================================
 -- SECURITY RPC 1: claim_match_reward
 -- ============================================================
+-- Drop legacy 4-arg signature so 5-arg signature with DEFAULT false has no overload ambiguity
+DROP FUNCTION IF EXISTS public.claim_match_reward(text, boolean, boolean, text);
+
 CREATE OR REPLACE FUNCTION public.claim_match_reward(
   p_room_token text,
   p_is_win boolean,
   p_is_afk_loss boolean,
-  p_mode text
+  p_mode text,
+  p_is_draw boolean DEFAULT false
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -118,6 +143,7 @@ DECLARE
   v_profile public.profiles%ROWTYPE;
   v_claim_token text;
   v_today date := (now() AT TIME ZONE 'Asia/Seoul')::date;
+  v_last_claim timestamptz;
   v_coins_reward int4 := 0;
   v_daily_bonus boolean := false;
   v_rating_delta int4 := 0;
@@ -131,7 +157,7 @@ BEGIN
     RAISE EXCEPTION 'Unauthorized: login required';
   END IF;
 
-  IF p_room_token IS NULL OR length(trim(p_room_token)) < 4 THEN
+  IF p_room_token IS NULL OR length(trim(p_room_token)) < 8 THEN
     RAISE EXCEPTION 'Invalid room token';
   END IF;
 
@@ -159,12 +185,31 @@ BEGIN
     RAISE EXCEPTION 'Profile not found';
   END IF;
 
+  -- Server-side anti-farming cooldown (20s minimum interval between match reward claims)
+  SELECT max(created_at) INTO v_last_claim
+  FROM public.match_history
+  WHERE winner_id = v_uid OR loser_id = v_uid;
+
+  IF v_last_claim IS NOT NULL AND v_last_claim > now() - interval '20 seconds' THEN
+    RETURN jsonb_build_object(
+      'already_claimed', true,
+      'granted_coins', 0,
+      'daily_bonus_applied', false,
+      'rating_delta', 0,
+      'new_coins', v_profile.coins,
+      'new_rating', v_profile.rating
+    );
+  END IF;
+
   v_next_daily_date := v_profile.last_daily_bonus_at;
   v_new_wins := v_profile.wins;
   v_new_losses := v_profile.losses;
 
   IF p_mode = 'random' THEN
-    IF p_is_win THEN
+    IF p_is_draw THEN
+      v_coins_reward := 10;
+      v_rating_delta := 0;
+    ELSIF p_is_win THEN
       v_coins_reward := 30;
       v_rating_delta := 20;
       v_new_wins := v_profile.wins + 1;
@@ -183,7 +228,7 @@ BEGIN
       v_new_losses := v_profile.losses + 1;
     END IF;
   ELSIF p_mode = 'friend' THEN
-    IF p_is_win THEN
+    IF p_is_win AND NOT p_is_draw THEN
       v_coins_reward := 10;
     ELSE
       v_coins_reward := 0;
@@ -199,8 +244,8 @@ BEGIN
   INSERT INTO public.match_history (room_token, winner_id, loser_id, reward_coins)
   VALUES (
     v_claim_token,
-    CASE WHEN p_is_win THEN v_uid ELSE NULL END,
-    CASE WHEN p_is_win THEN NULL ELSE v_uid END,
+    CASE WHEN p_is_win AND NOT p_is_draw THEN v_uid ELSE NULL END,
+    CASE WHEN p_is_win AND NOT p_is_draw THEN NULL ELSE v_uid END,
     v_coins_reward
   );
 
@@ -226,7 +271,7 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.claim_match_reward(text, boolean, boolean, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_match_reward(text, boolean, boolean, text, boolean) TO authenticated;
 
 -- ============================================================
 -- SECURITY RPC 2: buy_skin
@@ -329,10 +374,21 @@ $$;
 GRANT EXECUTE ON FUNCTION public.delete_my_account() TO authenticated;
 
 -- ============================================================
--- TABLE GRANTS (Explicit API role permissions)
+-- TABLE GRANTS (Least-privilege API role permissions)
 -- ============================================================
-GRANT USAGE ON SCHEMA public TO anon, authenticated;
-GRANT SELECT ON TABLE public.profiles TO anon, authenticated;
-GRANT INSERT, UPDATE ON TABLE public.profiles TO authenticated;
+GRANT USAGE ON SCHEMA public TO authenticated;
+
+-- Revoke broad permissions first so re-running this script tightens existing grants
+REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
+REVOKE ALL ON TABLE public.matchmaking_queue FROM anon, authenticated;
+REVOKE ALL ON TABLE public.match_history FROM anon, authenticated;
+
+-- Profiles: authenticated can read profiles, insert initial profile, and update ONLY equipped_skin
+GRANT SELECT, INSERT ON TABLE public.profiles TO authenticated;
+GRANT UPDATE (equipped_skin) ON TABLE public.profiles TO authenticated;
+
+-- Matchmaking queue: authenticated manages own row (protected by RLS)
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.matchmaking_queue TO authenticated;
+
+-- Match history: read-only for authenticated (writes happen strictly inside SECURITY DEFINER RPC)
 GRANT SELECT ON TABLE public.match_history TO authenticated;

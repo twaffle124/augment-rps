@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { X, Mail, Lock, LogIn, UserPlus, AlertCircle } from 'lucide-react';
 import { sound } from '../utils/sound';
+import { TERMS_CONSENT_STORAGE_KEY } from '../hooks/useAuth';
 import { LegalModal } from './LegalModal';
 
 interface AuthModalProps {
   reasonMessage?: string | null;
+  initialError?: string | null;
   isSupabaseConfigured: boolean;
   onClose: () => void;
   onGoogleLogin: () => Promise<{ error?: string }>;
@@ -17,6 +19,7 @@ interface AuthModalProps {
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   reasonMessage,
+  initialError,
   isSupabaseConfigured,
   onClose,
   onGoogleLogin,
@@ -29,8 +32,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [legalDoc, setLegalDoc] = useState<'terms' | 'privacy' | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(initialError ?? null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialError) setErrorMsg(initialError);
+  }, [initialError]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -49,6 +56,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (tab === 'signup' && !agreedTerms) {
       setErrorMsg('회원가입을 위해 [필수] 서비스 이용약관 및 개인정보처리방침에 동의해 주세요.');
       return;
+    }
+    if (tab === 'signup' && agreedTerms) {
+      try {
+        sessionStorage.setItem(TERMS_CONSENT_STORAGE_KEY, '1');
+      } catch {
+        // ignore storage errors
+      }
     }
     sound.playClick();
     setSubmitting(true);
@@ -84,6 +98,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onClose();
       }
     } else {
+      if (tab === 'signup') {
+        try {
+          sessionStorage.setItem(TERMS_CONSENT_STORAGE_KEY, '1');
+        } catch {
+          // ignore storage errors
+        }
+      }
       const res = await onEmailSignUp(email.trim(), password);
       setSubmitting(false);
       if (res.error) {

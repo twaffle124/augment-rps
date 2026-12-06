@@ -25,6 +25,7 @@ export class PeerSession {
   private role: 'host' | 'guest' = 'host';
   private roomCode: string | null = null;
   private targetPeerId: string | null = null;
+  private matchedPeerId: string | null = null;
   private hasEverConnected = false;
   private reconnecting = false;
 
@@ -137,8 +138,18 @@ export class PeerSession {
 
     peer.on('connection', (connection) => {
       if (this.destroyed) return;
-      const isReconnect = this.hasEverConnected;
+      // Prevent a 3rd player from hijacking an already-matched Host during matchmaking races
+      if (this.matchedPeerId && connection.peer !== this.matchedPeerId) {
+        try {
+          connection.close();
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      const isReconnect = this.hasEverConnected && this.matchedPeerId === connection.peer;
       if (!isReconnect) {
+        this.matchedPeerId = connection.peer;
         this.role = 'host';
         onIncomingAsHost();
       }
@@ -160,6 +171,26 @@ export class PeerSession {
     this.targetPeerId = targetId;
     const conn = this.peer.connect(targetId, { reliable: true });
     this.setupConnection(conn, undefined, false);
+  }
+
+  /**
+   * Cancels an un-opened outgoing matchmaking attempt (e.g. stale ghost peer timeout)
+   * while keeping the local Peer open so we can match another player or receive incoming connections.
+   */
+  public cancelPendingConnect(): void {
+    if (this.destroyed || this.hasEverConnected) return;
+    const stale = this.conn;
+    this.conn = null;
+    this.targetPeerId = null;
+    this.role = 'host';
+    if (stale) {
+      try {
+        stale.removeAllListeners?.();
+        stale.close();
+      } catch {
+        // ignore
+      }
+    }
   }
 
   /**

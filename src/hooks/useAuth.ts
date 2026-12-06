@@ -4,6 +4,8 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { normalizeSkinId } from '../data/skins';
 import { MatchRewardResult, SkinId, UserProfile } from '../types/game';
 
+export const TERMS_CONSENT_STORAGE_KEY = 'augrps_terms_consented_v1';
+
 function translateAuthError(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes('email rate limit exceeded') || lower.includes('over_email_send_rate_limit')) {
@@ -30,6 +32,9 @@ function translateAuthError(message: string): string {
   if (lower.includes('unsupported provider') || lower.includes('provider is not enabled')) {
     return '해당 소셜 로그인이 아직 서버에서 활성화되지 않았습니다.';
   }
+  if (lower.includes('access_denied')) {
+    return '소셜 로그인이 취소되었습니다.';
+  }
   return message;
 }
 
@@ -51,12 +56,39 @@ function parseProfile(row: Record<string, unknown>): UserProfile {
   };
 }
 
+function consumeOAuthUrlError(): string | null {
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const rawError =
+      searchParams.get('error_description') ||
+      hashParams.get('error_description') ||
+      searchParams.get('error') ||
+      hashParams.get('error');
+
+    if (!rawError) return null;
+
+    // Clean OAuth error params from URL while preserving ?room= if present
+    searchParams.delete('error');
+    searchParams.delete('error_code');
+    searchParams.delete('error_description');
+    const nextSearch = searchParams.toString();
+    const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+    window.history.replaceState({}, '', cleanUrl);
+    return translateAuthError(decodeURIComponent(rawError.replace(/\+/g, ' ')));
+  } catch {
+    return null;
+  }
+}
+
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [needsNickname, setNeedsNickname] = useState<boolean>(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [oauthError, setOauthError] = useState<string | null>(() => consumeOAuthUrlError());
 
   const fetchProfile = useCallback(async (uid: string) => {
     if (!supabase) return null;
@@ -96,12 +128,14 @@ export function useAuth() {
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       setUser(data.session?.user ?? null);
+      setAccessToken(data.session?.access_token ?? null);
       setLoading(false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       setUser(session?.user ?? null);
+      setAccessToken(session?.access_token ?? null);
       setLoading(false);
     });
 
@@ -161,6 +195,11 @@ export function useAuth() {
       if (error) {
         return { error: translateAuthError(error.message) };
       }
+      // Supabase returns an empty identities array instead of an error when email is already registered
+      // while email confirmation is enabled.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return { error: '이미 가입된 이메일입니다. 로그인해 주세요.' };
+      }
       if (!data.session) {
         return { needsEmailConfirm: true };
       }
@@ -171,10 +210,17 @@ export function useAuth() {
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
+    try {
+      sessionStorage.removeItem(TERMS_CONSENT_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
     await supabase.auth.signOut();
     setUser(null);
+    setAccessToken(null);
     setProfile(null);
     setNeedsNickname(false);
+    setProfileError(null);
   }, []);
 
   const createProfile = useCallback(
@@ -202,16 +248,21 @@ export function useAuth() {
 
       if (error) {
         if (error.code === '23505') {
+          if (error.message.includes('profiles_pkey')) {
+            await fetchProfile(user.id);
+            return {};
+          }
           return { error: '이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.' };
         }
-        return { error: error.message };
+        return { error: translateAuthError(error.message) };
       }
 
       setProfile(parseProfile(data as Record<string, unknown>));
       setNeedsNickname(false);
+      setProfileError(null);
       return {};
     },
-    [user],
+    [user, fetchProfile],
   );
 
   const buySkin = useCallback(
@@ -273,6 +324,7 @@ export function useAuth() {
       isWin: boolean,
       isAfkLoss: boolean,
       mode: 'random' | 'friend',
+      isDraw = false,
     ): Promise<MatchRewardResult | null> => {
       if (!supabase || !user || !profile) return null;
 
@@ -281,6 +333,7 @@ export function useAuth() {
         p_is_win: isWin,
         p_is_afk_loss: isAfkLoss,
         p_mode: mode,
+        p_is_draw: isDraw,
       });
 
       if (error) {
@@ -316,30 +369,44 @@ export function useAuth() {
     }
 
     try {
-      await supabase.auth.signOut();
+      sessionStorage.removeItem(TERMS_CONSENT_STORAGE_KEY);
+      await supabase.auth.signOut({ scope: 'local' });
     } catch {
       // ignore if session already invalidated after user deletion
     }
     setUser(null);
+    setAccessToken(null);
     setProfile(null);
     setNeedsNickname(false);
+    setProfileError(null);
     return {};
   }, [user]);
 
+  const refreshProfile = useCallback(
+    () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
+    [user, fetchProfile],
+  );
+
+  const openNicknameSetup = useCallback(() => setNeedsNickname(true), []);
+  const clearOAuthError = useCallback(() => setOauthError(null), []);
+
   return {
     user,
+    accessToken,
     profile,
     loading,
     needsNickname,
     profileError,
+    oauthError,
     isSupabaseConfigured,
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
     signOut,
     createProfile,
-    refreshProfile: () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
-    openNicknameSetup: () => setNeedsNickname(true),
+    refreshProfile,
+    openNicknameSetup,
+    clearOAuthError,
     buySkin,
     equipSkin,
     claimMatchReward,
