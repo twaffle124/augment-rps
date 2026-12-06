@@ -305,7 +305,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <HandIcon hand="paper" skinId={equippedSkin} size={60} className="rotate-6" />
           </div>
 
-          <div className="inline-block -rotate-1 rounded-xl border-[3px] border-black bg-[#FFD60A] px-3 py-0.5 shadow-[3px_3px_0px_#111]">
+          <div className="inline-block rounded-xl border-[3px] border-black bg-[#FFD60A] px-3 py-0.5 shadow-[3px_3px_0px_#111]">
             <span className="font-num text-xs font-black tracking-widest uppercase">
               AUGMENTED ROCK · PAPER · SCISSORS
             </span>
