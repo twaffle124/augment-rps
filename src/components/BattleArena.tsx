@@ -1075,7 +1075,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </p>
             )}
 
-            {state.sessionScore && (
+            {state.sessionScore && mode !== 'random' && mode !== 'ai_random' && (
               <div className="mt-3 inline-flex items-center gap-2.5 rounded-2xl border-[3px] border-black bg-[#F4F1EA] px-4 py-1.5 shadow-[3px_3px_0px_#111] sm:mt-5 sm:gap-3 sm:px-5 sm:py-2.5 sm:shadow-[4px_4px_0px_#111]">
                 <span className="text-xs font-black text-[#2563EB] sm:text-sm">{leftPlayer.name}</span>
                 <span className="font-num rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-0.5 text-base font-black sm:px-3 sm:text-xl">
