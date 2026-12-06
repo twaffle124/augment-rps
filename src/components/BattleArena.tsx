@@ -936,14 +936,20 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </div>
                   )}
 
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`rounded-md border-2 border-black px-2.5 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111] ${
-                        activeChooserSlot === 'p1' ? 'bg-[#2563EB]' : 'bg-[#FF4D4D]'
-                      }`}
-                    >
-                      {mode === 'local' ? `${activeChooser.name}의 패 선택` : '내 패 선택'}
-                    </span>
+                  <div
+                    className={`mb-2.5 flex flex-wrap items-center gap-2 ${
+                      mode === 'local' ? 'justify-between' : 'justify-end'
+                    }`}
+                  >
+                    {mode === 'local' && (
+                      <span
+                        className={`rounded-md border-2 border-black px-2.5 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111] ${
+                          activeChooserSlot === 'p1' ? 'bg-[#2563EB]' : 'bg-[#FF4D4D]'
+                        }`}
+                      >
+                        {`${activeChooser.name}의 패 선택`}
+                      </span>
+                    )}
                     <span className="text-xs font-bold text-neutral-600">
                       기본 승리 피해량 20 · 무승부 0
                     </span>
