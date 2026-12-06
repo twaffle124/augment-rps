@@ -12,7 +12,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
-import { ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
+import { MAX_ROUNDS, ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
 import {
   FlashEventBanner,
   GameMode,
@@ -478,6 +478,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           {boredDrawsMax > 0 && (
             <div className="rounded-lg border-2 border-black bg-[#9333EA] px-2.5 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
               😑 연속 무승부 {boredDrawsMax}/3
+            </div>
+          )}
+
+          {state.round >= MAX_ROUNDS - 2 && state.phase !== 'game_over' && (
+            <div className="animate-pulse rounded-lg border-2 border-black bg-[#FF4D4D] px-2.5 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
+              {state.round >= MAX_ROUNDS
+                ? '⏳ 마지막 30R! 미결판 시 무승부'
+                : `⏳ 무승부까지 ${MAX_ROUNDS - state.round + 1}턴 남음 (30R 종료)`}
             </div>
           )}
         </div>
@@ -1101,7 +1109,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </span>
                     {matchReward.daily_bonus_applied && (
                       <span className="rounded border border-black bg-[#FF4D4D] px-2 py-0.5 text-white">
-                        🎁 일일 첫 승리 보너스 +50!
+                        🎁 일일 첫 승리 2배 보너스!
                       </span>
                     )}
                     {matchReward.rating_delta !== 0 && (

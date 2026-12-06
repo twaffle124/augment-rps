@@ -18,6 +18,7 @@ export const BASE_HP = 100;
 export const BASE_DAMAGE = 20;
 export const ROUND_TIMER_SECONDS = 10;
 export const DRAFT_TIMER_SECONDS = 30;
+export const MAX_ROUNDS = 30;
 
 export function generateRoomToken(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -1226,6 +1227,19 @@ export function advanceAfterReveal(
       p2Choice: null,
       phase: 'choosing',
       localTurn: 'p1',
+    };
+  }
+
+  // Draw if round 30 finishes without a winner
+  if (state.round >= MAX_ROUNDS) {
+    return {
+      ...state,
+      p1: res.nextP1,
+      p2: res.nextP2,
+      consecutiveDraws: res.nextConsecutiveDraws,
+      mjpState: null,
+      matchWinner: 'draw',
+      phase: 'game_over',
     };
   }
 

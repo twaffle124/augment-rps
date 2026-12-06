@@ -945,7 +945,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R…)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)
                   </li>
                   <li>
-                    • <strong>심리전 예고:</strong> 패 선택 전 상대에게 내가 낼 패를 예고해 심리전을 걸 수 있습니다.
+                    • <strong>최대 라운드:</strong> 30라운드까지 결판이 나지 않으면 무승부로 종료됩니다.
                   </li>
                 </ul>
               </div>
@@ -954,7 +954,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <h3 className="font-display mb-2 text-base text-black">🌐 대전 모드 안내</h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>온라인 랜덤 매치 (로그인):</strong> 비슷한 레이팅의 상대와 1:1 매칭! 7초 내 미매칭 시 지능형 AI와 즉시 대전합니다.
+                    • <strong>온라인 랜덤 매치 (로그인):</strong> 비슷한 레이팅의 상대와 1:1 매칭!
                   </li>
                   <li>
                     • <strong>친구와 온라인 대전:</strong> 로그인 없이도 4자리 방 코드로 실시간 1:1 대결이 가능합니다.
@@ -966,16 +966,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
 
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
-                <h3 className="font-display mb-2 text-base text-black">🪙 코인 보상 & 🎨 스킨 상점</h3>
+                <h3 className="font-display mb-2 flex items-center gap-1.5 text-base text-black">
+                  <CoinIcon className="h-4 w-4 shrink-0" />
+                  <span>코인 보상</span>
+                </h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>랜덤 매치:</strong> 승리 <strong>+30 코인</strong>(일일 첫 승리 <strong>+50 추가!</strong>) · 레이팅 +20 / 패배 +10 코인(이탈 패배 0) · 레이팅 -15 / 무승부 +10 코인
+                    • <strong>랜덤 매치:</strong> 승리 <strong>+30 코인</strong>(일일 첫 승리 <strong>2배 → +60!</strong>) · 레이팅 +20 / 패배 또는 무승부 <strong>+10 코인</strong>(이탈 패배 0, 패배 시 레이팅 -15)
                   </li>
                   <li>
-                    • <strong>친구 대전:</strong> 로그인 상태에서 승리 시 <strong>+10 코인</strong> 지급
-                  </li>
-                  <li>
-                    • <strong>스킨 상점:</strong> 모은 코인으로 전용 손 스킨을 미리보고 구매·장착하면 온라인 대전 시 상대 화면에도 적용됩니다.
+                    • <strong>친구 대전:</strong> 로그인 상태에서 승리 시 <strong>+10 코인</strong> 지급 (하루 최대 5회)
                   </li>
                 </ul>
               </div>

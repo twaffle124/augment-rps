@@ -14,8 +14,14 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   equipped_skin text NOT NULL DEFAULT 'default',
   owned_skins text[] NOT NULL DEFAULT ARRAY['default']::text[],
   last_daily_bonus_at date NULL,
+  daily_friend_reward_date date NULL,
+  daily_friend_reward_count int4 NOT NULL DEFAULT 0 CHECK (daily_friend_reward_count >= 0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS daily_friend_reward_date date NULL,
+  ADD COLUMN IF NOT EXISTS daily_friend_reward_count int4 NOT NULL DEFAULT 0;
 
 -- 2. MATCHMAKING QUEUE TABLE
 CREATE TABLE IF NOT EXISTS public.matchmaking_queue (
@@ -73,6 +79,8 @@ CREATE POLICY "profiles_insert_own"
     AND equipped_skin = 'default'
     AND owned_skins = ARRAY['default']::text[]
     AND last_daily_bonus_at IS NULL
+    AND daily_friend_reward_date IS NULL
+    AND daily_friend_reward_count = 0
   );
 
 -- Allow authenticated users to update ONLY equipped_skin (enforced by column-level GRANT below)
@@ -152,6 +160,8 @@ DECLARE
   v_new_wins int4;
   v_new_losses int4;
   v_next_daily_date date;
+  v_friend_date date;
+  v_friend_count int4;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Unauthorized: login required';
@@ -202,6 +212,11 @@ BEGIN
   END IF;
 
   v_next_daily_date := v_profile.last_daily_bonus_at;
+  v_friend_date := v_profile.daily_friend_reward_date;
+  v_friend_count := CASE
+    WHEN v_profile.daily_friend_reward_date IS DISTINCT FROM v_today THEN 0
+    ELSE COALESCE(v_profile.daily_friend_reward_count, 0)
+  END;
   v_new_wins := v_profile.wins;
   v_new_losses := v_profile.losses;
 
@@ -214,7 +229,8 @@ BEGIN
       v_rating_delta := 20;
       v_new_wins := v_profile.wins + 1;
       IF v_profile.last_daily_bonus_at IS DISTINCT FROM v_today THEN
-        v_coins_reward := v_coins_reward + 50;
+        -- Daily first win doubles the win coin reward (30 -> 60)
+        v_coins_reward := 60;
         v_daily_bonus := true;
         v_next_daily_date := v_today;
       END IF;
@@ -228,8 +244,10 @@ BEGIN
       v_new_losses := v_profile.losses + 1;
     END IF;
   ELSIF p_mode = 'friend' THEN
-    IF p_is_win AND NOT p_is_draw THEN
+    IF p_is_win AND NOT p_is_draw AND v_friend_count < 5 THEN
       v_coins_reward := 10;
+      v_friend_date := v_today;
+      v_friend_count := v_friend_count + 1;
     ELSE
       v_coins_reward := 0;
     END IF;
@@ -255,7 +273,9 @@ BEGIN
     rating = v_new_rating,
     wins = v_new_wins,
     losses = v_new_losses,
-    last_daily_bonus_at = v_next_daily_date
+    last_daily_bonus_at = v_next_daily_date,
+    daily_friend_reward_date = v_friend_date,
+    daily_friend_reward_count = v_friend_count
   WHERE id = v_uid;
 
   RETURN jsonb_build_object(
