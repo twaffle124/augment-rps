@@ -892,15 +892,6 @@ export function App() {
   };
 
   const handleOpenShop = () => {
-    if (!auth.user) {
-      handleOpenAuth('스킨 상점은 로그인 후 이용할 수 있습니다.');
-      return;
-    }
-    if (!auth.profile) {
-      void auth.refreshProfile();
-      auth.openNicknameSetup();
-      return;
-    }
     setShopOpen(true);
   };
 
@@ -1587,7 +1578,7 @@ export function App() {
         <NicknameModal onSubmit={auth.createProfile} onSignOut={() => void handleSignOut()} />
       )}
 
-      {shopOpen && auth.profile && (
+      {shopOpen && (
         <SkinShopModal
           profile={auth.profile}
           onClose={() => setShopOpen(false)}

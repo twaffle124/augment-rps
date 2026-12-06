@@ -8,7 +8,7 @@ import { HandIcon } from './HandIcon';
 import { CoinIcon } from './CoinIcon';
 
 interface SkinShopModalProps {
-  profile: UserProfile;
+  profile: UserProfile | null;
   onClose: () => void;
   onBuySkin: (skinId: SkinId, price: number) => Promise<{ error?: string }>;
   onEquipSkin: (skinId: SkinId) => Promise<{ error?: string }>;
@@ -20,7 +20,9 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   onBuySkin,
   onEquipSkin,
 }) => {
-  const [selectedSkinId, setSelectedSkinId] = useState<SkinId>(profile.equipped_skin);
+  const [selectedSkinId, setSelectedSkinId] = useState<SkinId>(
+    profile?.equipped_skin ?? 'default',
+  );
   const [previewHand, setPreviewHand] = useState<HandType>('rock');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -37,13 +39,14 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   }, [onClose]);
 
   const selectedSkin = SKIN_MAP[selectedSkinId];
-  const isOwned = profile.owned_skins.includes(selectedSkinId);
-  const isEquipped = profile.equipped_skin === selectedSkinId;
-  const canAfford = profile.coins >= selectedSkin.price;
+  const isLoggedInProfile = Boolean(profile);
+  const isOwned = profile ? profile.owned_skins.includes(selectedSkinId) : selectedSkinId === 'default';
+  const isEquipped = profile ? profile.equipped_skin === selectedSkinId : false;
+  const canAfford = profile ? profile.coins >= selectedSkin.price : false;
   const selectedTier = TIER_META[selectedSkin.tier];
 
   const handleBuy = async () => {
-    if (busy || isOwned) return;
+    if (!profile || busy || isOwned) return;
     setFeedback(null);
     setBusy(true);
     const res = await onBuySkin(selectedSkin.id, selectedSkin.price);
@@ -58,7 +61,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   };
 
   const handleEquip = async () => {
-    if (busy || !isOwned || isEquipped) return;
+    if (!profile || busy || !isOwned || isEquipped) return;
     setFeedback(null);
     setBusy(true);
     const res = await onEquipSkin(selectedSkin.id);
@@ -93,7 +96,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
           <div className="flex items-center gap-2.5">
             <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-1 font-num text-sm font-black shadow-[2px_2px_0px_#111]">
               <CoinIcon className="h-4 w-4 shrink-0" />
-              <span>{profile.coins.toLocaleString()}</span>
+              <span>{profile ? profile.coins.toLocaleString() : '-'}</span>
               <span className="text-xs text-neutral-600">코인</span>
             </div>
 
@@ -188,7 +191,15 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 </div>
               )}
 
-              {isEquipped ? (
+              {!isLoggedInProfile ? (
+                <button
+                  type="button"
+                  disabled
+                  className="brutal-btn w-full rounded-xl bg-[#E5E0D5] py-3 font-display text-lg text-neutral-600"
+                >
+                  {selectedSkin.price === 0 ? '기본 스킨 (로그인 후 장착)' : '로그인 후 구매 가능'}
+                </button>
+              ) : isEquipped ? (
                 <button
                   type="button"
                   disabled
@@ -234,8 +245,8 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {SKINS.map((skin) => {
               const tier = TIER_META[skin.tier];
-              const owned = profile.owned_skins.includes(skin.id);
-              const equipped = profile.equipped_skin === skin.id;
+              const owned = profile ? profile.owned_skins.includes(skin.id) : skin.id === 'default';
+              const equipped = profile ? profile.equipped_skin === skin.id : false;
               const selected = selectedSkinId === skin.id;
 
               return (
