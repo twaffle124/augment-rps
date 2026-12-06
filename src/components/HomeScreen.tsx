@@ -699,7 +699,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
             <h2 className="font-display text-3xl text-black">상대를 찾는 중...</h2>
             <p className="mt-1.5 text-xs font-bold text-neutral-700 sm:text-sm">
-              내 레이팅(⭐ {profile?.rating ?? 0})과 비슷한 대결 상대를 실시간 탐색하고 있습니다.
+              대결 상대를 실시간으로 찾고 있습니다.
             </p>
 
             {/* 7s Progress Bar */}
@@ -950,7 +950,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <h3 className="font-display mb-2 text-base text-black">🌐 대전 모드 안내</h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>온라인 랜덤 매치 (로그인):</strong> 비슷한 레이팅의 상대와 1:1 매칭!
+                    • <strong>온라인 랜덤 매치 (로그인):</strong> 전 세계 도전자와 실시간 무작위 1:1 매칭!
                   </li>
                   <li>
                     • <strong>친구와 온라인 대전:</strong> 로그인 없이도 4자리 방 코드로 실시간 1:1 대결이 가능합니다.

@@ -68,12 +68,12 @@ export function leaveMatchmakingQueueKeepalive(userId: string, accessToken?: str
 }
 
 /**
- * Finds another active player in matchmaking_queue registered within the last 20 seconds,
- * skipping any peers that already failed to connect, and preferring the closest rating.
+ * Finds any active player in matchmaking_queue registered within the last 20 seconds,
+ * skipping any peers that already failed to connect.
  */
 export async function findOpponentInQueue(
   myUserId: string,
-  myRating: number,
+  _myRating: number,
   excludePeerIds?: Set<string>,
 ): Promise<QueueEntry | null> {
   if (!supabase) return null;
@@ -84,7 +84,7 @@ export async function findOpponentInQueue(
     .select('user_id, peer_id, rating, created_at')
     .neq('user_id', myUserId)
     .gte('created_at', cutoffIso)
-    .order('created_at', { ascending: false })
+    .order('created_at', { ascending: true })
     .limit(15);
 
   if (error || !data || data.length === 0) return null;
@@ -94,6 +94,5 @@ export async function findOpponentInQueue(
   );
   if (entries.length === 0) return null;
 
-  entries.sort((a, b) => Math.abs(a.rating - myRating) - Math.abs(b.rating - myRating));
   return entries[0];
 }
