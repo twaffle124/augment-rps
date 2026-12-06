@@ -4,6 +4,35 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { normalizeSkinId } from '../data/skins';
 import { MatchRewardResult, SkinId, UserProfile } from '../types/game';
 
+function translateAuthError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('email rate limit exceeded') || lower.includes('over_email_send_rate_limit')) {
+    return '이메일 발송 한도를 초과했습니다. 잠시 후 다시 시도하거나 Google 로그인을 이용해 주세요.';
+  }
+  if (lower.includes('invalid login credentials')) {
+    return '이메일 또는 비밀번호가 올바르지 않습니다.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return '이메일 인증이 아직 완료되지 않았습니다. 메일함의 인증 링크를 눌러주세요.';
+  }
+  if (lower.includes('already registered') || lower.includes('user already exists')) {
+    return '이미 가입된 이메일입니다. 로그인해 주세요.';
+  }
+  if (lower.includes('password should be at least')) {
+    return '비밀번호는 최소 6자 이상이어야 합니다.';
+  }
+  if (lower.includes('unable to validate email address') || lower.includes('invalid format')) {
+    return '올바른 이메일 주소를 입력해 주세요.';
+  }
+  if (lower.includes('signup is disabled')) {
+    return '현재 신규 회원가입이 비활성화되어 있습니다.';
+  }
+  if (lower.includes('unsupported provider') || lower.includes('provider is not enabled')) {
+    return '해당 소셜 로그인이 아직 서버에서 활성화되지 않았습니다.';
+  }
+  return message;
+}
+
 function parseProfile(row: Record<string, unknown>): UserProfile {
   const ownedRaw = Array.isArray(row.owned_skins) ? (row.owned_skins as string[]) : ['default'];
   const ownedSkins = ownedRaw.map((id) => normalizeSkinId(id));
@@ -103,7 +132,7 @@ export function useAuth() {
         redirectTo: window.location.origin,
       },
     });
-    if (error) return { error: error.message };
+    if (error) return { error: translateAuthError(error.message) };
     return {};
   }, []);
 
@@ -114,10 +143,7 @@ export function useAuth() {
       }
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        if (error.message.includes('Invalid login credentials')) {
-          return { error: '이메일 또는 비밀번호가 올바르지 않습니다.' };
-        }
-        return { error: error.message };
+        return { error: translateAuthError(error.message) };
       }
       return {};
     },
@@ -134,10 +160,7 @@ export function useAuth() {
       }
       const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) {
-        if (error.message.toLowerCase().includes('already registered')) {
-          return { error: '이미 가입된 이메일입니다. 로그인해 주세요.' };
-        }
-        return { error: error.message };
+        return { error: translateAuthError(error.message) };
       }
       if (!data.session) {
         return { needsEmailConfirm: true };
@@ -238,7 +261,7 @@ export function useAuth() {
         .update({ equipped_skin: skinId })
         .eq('id', user.id);
 
-      if (error) return { error: error.message };
+      if (error) return { error: translateAuthError(error.message) };
       setProfile((prev) => (prev ? { ...prev, equipped_skin: skinId } : prev));
       return {};
     },
