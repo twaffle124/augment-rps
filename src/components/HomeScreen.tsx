@@ -326,19 +326,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 sound.playCardFlip();
                 onStartRandomMatch();
               }}
-              className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FF4D4D] p-5 text-left text-white sm:flex-row sm:items-center sm:p-6"
+              className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FF4D4D] p-5 text-left text-black sm:flex-row sm:items-center sm:p-6"
             >
               <div className="sm:pr-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
                     <Globe className="h-3.5 w-3.5 stroke-[3]" />
-                    RANKED RANDOM MATCH
+                    RANKED MATCH
                   </span>
                 </div>
                 <h2 className="font-display text-3xl leading-tight sm:text-4xl">
                   🌐 랭크전
                 </h2>
-                <p className="mt-1.5 text-sm font-bold text-red-50">
+                <p className="mt-1.5 text-sm font-bold text-black/85">
                   실시간으로 무작위 상대와 1:1 대결을 펼칩니다!
                 </p>
               </div>
@@ -363,7 +363,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className="mb-3 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
                       <Wifi className="h-3.5 w-3.5 stroke-[3]" />
-                      WebRTC P2P
+                      PRIVATE ROOM
                     </span>
                   </div>
 
@@ -388,7 +388,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   sound.playCardFlip();
                   setSubView('local');
                 }}
-                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#2563EB] p-5 text-left text-white sm:p-6"
+                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#2563EB] p-5 text-left text-black sm:p-6"
               >
                 <div>
                   <div className="mb-3 flex items-center justify-between">
@@ -401,7 +401,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <h2 className="font-display text-3xl leading-tight sm:text-4xl">
                     오프라인 대전
                   </h2>
-                  <p className="mt-2 text-sm font-bold text-blue-100 leading-relaxed">
+                  <p className="mt-2 text-sm font-bold text-black/85 leading-relaxed">
                     한 기기에서 화면을 번갈아 보며 친구와 바로 대결합니다!
                   </p>
                 </div>
