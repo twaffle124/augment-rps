@@ -47,10 +47,10 @@ export interface AiOpponentProfile {
   skinId: SkinId;
 }
 
-export function createAiOpponent(myRating = 1000): AiOpponentProfile {
+export function createAiOpponent(myRating = 0): AiOpponentProfile {
   const name = AI_BOT_NICKNAMES[Math.floor(Math.random() * AI_BOT_NICKNAMES.length)];
   const delta = Math.floor(Math.random() * 101) - 50; // -50 ~ +50
-  const rating = Math.max(100, myRating + delta);
+  const rating = Math.max(0, myRating + delta);
   // 30% chance to equip a purchased store skin
   const skinId: SkinId =
     Math.random() < 0.3

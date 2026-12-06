@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   nickname text UNIQUE NOT NULL CHECK (char_length(nickname) BETWEEN 2 AND 10),
   coins int4 NOT NULL DEFAULT 100 CHECK (coins >= 0),
-  rating int4 NOT NULL DEFAULT 1000 CHECK (rating >= 0),
+  rating int4 NOT NULL DEFAULT 0 CHECK (rating >= 0),
   wins int4 NOT NULL DEFAULT 0 CHECK (wins >= 0),
   losses int4 NOT NULL DEFAULT 0 CHECK (losses >= 0),
   equipped_skin text NOT NULL DEFAULT 'default',
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 CREATE TABLE IF NOT EXISTS public.matchmaking_queue (
   user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
   peer_id text NOT NULL,
-  rating int4 NOT NULL DEFAULT 1000,
+  rating int4 NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -67,7 +67,7 @@ CREATE POLICY "profiles_insert_own"
   WITH CHECK (
     auth.uid() = id
     AND coins = 100
-    AND rating = 1000
+    AND rating = 0
     AND wins = 0
     AND losses = 0
     AND equipped_skin = 'default'
@@ -172,7 +172,7 @@ BEGIN
       'daily_bonus_applied', false,
       'rating_delta', 0,
       'new_coins', COALESCE(v_profile.coins, 0),
-      'new_rating', COALESCE(v_profile.rating, 1000)
+      'new_rating', COALESCE(v_profile.rating, 0)
     );
   END IF;
 

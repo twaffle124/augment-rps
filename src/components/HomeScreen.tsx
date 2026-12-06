@@ -334,10 +334,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <Globe className="h-3.5 w-3.5 stroke-[3]" />
                     RANKED RANDOM MATCH
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#FFFDF7] px-2 py-0.5 text-xs font-black text-black">
-                    <CoinIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span>승리 +30 (일일 첫승 +50!) · ⭐ 레이팅</span>
-                  </span>
                 </div>
                 <h2 className="font-display text-3xl leading-tight sm:text-4xl">
                   🌐 온라인 랜덤 매치
@@ -707,7 +703,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
             <h2 className="font-display mt-3 text-3xl text-black">상대를 찾는 중...</h2>
             <p className="mt-1.5 text-xs font-bold text-neutral-700 sm:text-sm">
-              내 레이팅(⭐ {profile?.rating ?? 1000})과 비슷한 대결 상대를 실시간 탐색하고 있습니다.
+              내 레이팅(⭐ {profile?.rating ?? 0})과 비슷한 대결 상대를 실시간 탐색하고 있습니다.
             </p>
 
             {/* 7s Progress Bar */}
