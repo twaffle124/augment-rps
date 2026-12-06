@@ -327,3 +327,12 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.delete_my_account() TO authenticated;
+
+-- ============================================================
+-- TABLE GRANTS (Explicit API role permissions)
+-- ============================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON TABLE public.profiles TO anon, authenticated;
+GRANT INSERT, UPDATE ON TABLE public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.matchmaking_queue TO authenticated;
+GRANT SELECT ON TABLE public.match_history TO authenticated;
