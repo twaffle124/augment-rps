@@ -1073,7 +1073,7 @@ export function App() {
         void tryFindMatch();
         mmIntervalsRef.current.poll = window.setInterval(() => {
           void tryFindMatch();
-        }, 1500);
+        }, 800);
       },
       () => {
         // Incoming peer connection arrived -> we are Host!
@@ -1086,15 +1086,22 @@ export function App() {
     // 1-second UI progress ticker
     mmIntervalsRef.current.tick = window.setInterval(() => {
       if (!mmActiveRef.current) return;
-      const elapsed = Math.min(10, Math.floor((Date.now() - startTime) / 1000));
+      const elapsed = Math.min(7, Math.floor((Date.now() - startTime) / 1000));
       setRandomElapsed(elapsed);
     }, 250);
 
-    // 10-second timeout -> automatically switch to smart AI bot match!
+    // 7-second timeout -> smart AI bot match (with 1.5s grace if P2P handshake already started)
     mmIntervalsRef.current.fallback = window.setTimeout(() => {
       if (!mmActiveRef.current) return;
+      if (connectInitiated && !stateRef.current) {
+        mmIntervalsRef.current.fallback = window.setTimeout(() => {
+          if (!mmActiveRef.current || stateRef.current) return;
+          launchAiFallbackMatch();
+        }, 1500);
+        return;
+      }
       launchAiFallbackMatch();
-    }, 10_000);
+    }, 7_000);
   }, [auth, cleanupPeer, handleNetMessage, launchAiFallbackMatch, updateMode]);
 
   const handleCancelRandomMatch = useCallback(() => {

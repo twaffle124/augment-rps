@@ -343,7 +343,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   🌐 온라인 랜덤 매치
                 </h2>
                 <p className="mt-1.5 text-sm font-bold text-red-50">
-                  실시간으로 비슷한 레이팅의 상대와 1:1 매칭! 10초 내 미매칭 시 지능형 AI와 즉시 대전합니다.
+                  실시간으로 비슷한 레이팅의 상대와 1:1 매칭!
                 </p>
               </div>
 
@@ -708,7 +708,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             <span className="inline-block rounded-lg border-2 border-black bg-black px-3 py-0.5 font-num text-xs font-black text-[#FFD60A]">
-              MATCHMAKING · {randomMatchElapsed}s / 10s
+              MATCHMAKING · {randomMatchElapsed}s / 7s
             </span>
 
             <h2 className="font-display mt-3 text-3xl text-black">상대를 찾는 중...</h2>
@@ -716,11 +716,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               내 레이팅(⭐ {profile?.rating ?? 1000})과 비슷한 대결 상대를 실시간 탐색하고 있습니다.
             </p>
 
-            {/* 10s Progress Bar */}
+            {/* 7s Progress Bar */}
             <div className="mt-4 h-4 w-full overflow-hidden rounded-full border-[2.5px] border-black bg-[#E5E0D5]">
               <div
                 className="h-full bg-[#2563EB] transition-all duration-300"
-                style={{ width: `${Math.min(100, (randomMatchElapsed / 10) * 100)}%` }}
+                style={{ width: `${Math.min(100, (randomMatchElapsed / 7) * 100)}%` }}
               />
             </div>
 
