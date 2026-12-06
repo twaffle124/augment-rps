@@ -93,7 +93,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '✊',
     shortTag: '바위 +10',
-    description: '바위(✊)로 승리 시 추가 피해량 +10을 입힙니다.',
+    description: '바위(✊)의 피해량이 10 증가합니다.',
   },
   {
     id: 'stronger_scissors',
@@ -102,7 +102,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '✌️',
     shortTag: '가위 +10',
-    description: '가위(✌️)로 승리 시 추가 피해량 +10을 입힙니다.',
+    description: '가위(✌️)의 피해량이 10 증가합니다.',
   },
   {
     id: 'stronger_paper',
@@ -111,7 +111,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '🖐️',
     shortTag: '보 +10',
-    description: '보(🖐️)로 승리 시 추가 피해량 +10을 입힙니다.',
+    description: '보(🖐️)의 피해량이 10 증가합니다.',
   },
   {
     id: 'sturdy_shield',
@@ -120,7 +120,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '🛡️',
     shortTag: '피해량 -6',
-    description: '패배 시 받는 피해량을 6 감소시킵니다.',
+    description: '패배 시 받는 피해량이 6 감소합니다.',
   },
   {
     id: 'first_aid',
@@ -129,7 +129,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '🩹',
     shortTag: '즉시+10 / 승+5',
-    description: '장착 즉시 체력 +10, 라운드 승리 시마다 체력 +5를 회복합니다.',
+    description: '즉시 체력 10 회복, 라운드 승리 시마다 체력을 5 회복합니다.',
   },
   {
     id: 'mind_games',
@@ -138,7 +138,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '🎭',
     shortTag: '예고 블러핑 / 적중 +8',
-    description: '패 선택 전 상대 화면에 예고 패를 보낼 수 있으며, 예고한 패를 실제로 내서 승리 시 추가 피해량 +8을 입힙니다.',
+    description: '상대에게 낼 손을 예고할 수 있으며, 예고한 손으로 승리 시 피해량이 8 증가합니다.',
   },
   {
     id: 'power_scouter',
@@ -146,8 +146,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'POWER SCOUTER',
     tier: 'common',
     icon: '📊',
-    shortTag: '패 비율 / 카운터 +7',
-    description: '상대가 낸 패 비율(%)을 표시하며, 상대가 가장 많이 낸 패(공동 1위 인정)를 카운터쳐서 승리 시 추가 피해량 +7을 입힙니다.',
+    shortTag: '손 비율 / 카운터 +7',
+    description: '상대의 손 선택 비율(%)을 표시하며, 상대가 가장 많이 낸 손을 카운터쳐서 승리 시 피해량이 7 증가합니다.',
   },
 
   // ================= 희귀 / RARE (5종) =================
@@ -158,7 +158,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'rare',
     icon: '🍀',
     shortTag: '30% 추가 +20',
-    description: '라운드 승리 시 30% 확률로 추가 피해량 +20을 입힙니다.',
+    description: '라운드 승리 시 30% 확률로 피해량이 20 증가합니다.',
   },
   {
     id: 'vampire',
@@ -176,7 +176,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'rare',
     icon: '🚀',
     shortTag: '연승당 +10',
-    description: '연속 승리 중일 때 연승당 추가 피해량 +10을 입힙니다 (2연승 +10, 3연승 +20...).',
+    description: '연승당 피해량이 10 증가합니다. (2연승 +10, 3연승 +20, ...)',
   },
   {
     id: 'now_for_real',
@@ -193,8 +193,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'TELEPATHY',
     tier: 'rare',
     icon: '⚡',
-    shortTag: '무승부 10관통',
-    description: '무승부 시 상대에게 10의 관통 피해량을 적용합니다.',
+    shortTag: '무승부 피해 10',
+    description: '무승부 시 상대에게 피해 10을 입힙니다.',
   },
 
   // ================= 영웅 / EPIC (5종) =================
@@ -213,8 +213,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'PLAY IT AGAIN',
     tier: 'epic',
     icon: '🔁',
-    shortTag: '같은 패 연승 +15',
-    description: '직전 라운드와 같은 패로 연속 승리 시 추가 피해량 +15를 입힙니다.',
+    shortTag: '같은 손 연승 +15',
+    description: '이전 라운드에 낸 손으로 연승 시 피해량이 15 증가합니다.',
   },
   {
     id: 'bored_quit',
@@ -223,7 +223,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'epic',
     icon: '😑',
     shortTag: '3연속 무승부 승리',
-    description: '연속 3번 무승부 달성 시 즉시 매치 승리! (양쪽 모두 보유 시 남은 체력이 높은 쪽 승리, 동률이면 무승부)',
+    description: '3연속 무승부 시 즉시 매치에서 승리합니다. (양쪽 모두 보유 시 남은 체력이 높은 쪽 승리, 같다면 무승부)',
   },
   {
     id: 'catch_breath',
@@ -232,7 +232,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'epic',
     icon: '💨',
     shortTag: '무승부 체력 +15',
-    description: '무승부 시 내 체력을 +15 회복합니다.',
+    description: '무승부 시 체력을 15 회복합니다.',
   },
   {
     id: 'angry_berserker',
@@ -241,7 +241,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'epic',
     icon: '💢',
     shortTag: '잃은체력10당 +3',
-    description: '잃은 체력 10마다 승리 시 추가 피해량 +3을 입힙니다 (최대 +27).',
+    description: '잃은 체력 10마다 승리 시 피해량이 3 증가합니다. (최대 +27)',
   },
 
   // ================= 전설 / LEGENDARY (4종) =================
@@ -252,7 +252,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'legendary',
     icon: '🦅',
     shortTag: '1회 부활+반격 10',
-    description: '체력이 0 이하가 될 때 1회 한정 체력 20으로 부활하고 상대에게 반격 피해량 10을 적용합니다.',
+    description: '체력이 0 이하가 되면 체력 20으로 부활 후 상대에게 반격 피해 10을 입힙니다. (1회)',
   },
   {
     id: 'insane_shield',
@@ -261,7 +261,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'legendary',
     icon: '💎',
     shortTag: '3R마다 피해 상한 10',
-    description: '장착 후 3라운드마다 1회 충전되며, 충전된 라운드에 패배 시 받는 피해량의 상한을 최대 10으로 제한합니다. (미발동 시 소모)',
+    description: '3라운드마다 활성화되며, 패배 시 받는 피해량을 최대 10으로 제한합니다.',
   },
   {
     id: 'muk_jji_ppa',
@@ -269,8 +269,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'MUK-JJI-PPA',
     tier: 'legendary',
     icon: '⚔️',
-    shortTag: '3R마다 연장전 돌입',
-    description: '장착 즉시 & 이후 3라운드마다 1회 활성화. 활성화된 라운드에 패배 시 즉시 피해를 입지 않고 묵찌빠 연장전에 돌입합니다. (미발동 시 소모)',
+    shortTag: '3R마다 묵찌빠 규칙',
+    description: '3라운드마다 활성화되며, 패배 시 게임 규칙이 묵찌빠로 변경됩니다.',
   },
   {
     id: 'thief',
@@ -278,8 +278,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'CARD THIEF',
     tier: 'legendary',
     icon: '🦝',
-    shortTag: '미보유 증강 1개 강탈',
-    description: '장착 즉시 상대가 보유한 증강 중 내가 없는 무작위 1개를 강탈해 새로 장착합니다. (장착 즉시 효과 발동)',
+    shortTag: '증강 1개 강탈',
+    description: '상대가 보유한 증강 중 무작위 1개를 강탈합니다.',
   },
 ];
 

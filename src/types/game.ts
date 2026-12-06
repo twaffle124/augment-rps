@@ -74,6 +74,7 @@ export interface PlayerState {
   mjpReady: boolean;
   mjpCooldown: number;
   phoenixUsed: boolean;
+  usedThief?: boolean;
 }
 
 export interface MjpState {

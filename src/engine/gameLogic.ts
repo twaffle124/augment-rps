@@ -127,6 +127,7 @@ export function rollAugmentChoices(
   tierSlots?: AugmentTier[],
   excludeIds: string[] = [],
   rng: () => number = Math.random,
+  usedThief = false,
 ): string[] {
   const stealableCount = getStealableAugments(ownedIds, opponentOwnedIds).length;
 
@@ -134,8 +135,8 @@ export function rollAugmentChoices(
     if (ownedIds.includes(a.id)) return false;
     // 로컬 모드에서는 '심리전' 제외
     if (mode === 'local' && a.id === 'mind_games') return false;
-    // 상대가 보유한 증강 중 내가 미보유한 증강이 0개면 '도둑' 제외
-    if (a.id === 'thief' && stealableCount === 0) return false;
+    // 이미 도둑을 사용했거나, 상대가 보유한 증강 중 내가 미보유한 증강이 0개면 '도둑' 제외
+    if (a.id === 'thief' && (usedThief || stealableCount === 0)) return false;
     return true;
   });
 
@@ -223,10 +224,10 @@ export function applyImmediateAugmentEffect(
     next.shieldCooldown = 3;
   }
 
-  // 묵찌빠: 장착 즉시 & 이후 3라운드마다 1회 활성화
+  // 묵찌빠: 장착 후 3라운드마다 1회 활성화 (즉시 발동 제거)
   if (augmentId === 'muk_jji_ppa') {
-    next.mjpReady = true;
-    next.mjpCooldown = 0;
+    next.mjpReady = false;
+    next.mjpCooldown = 3;
   }
 
   // 마지막 불꽃: 새로 장착(또는 강탈) 시 부활 횟수가 살아있는 새 상태로 획득
@@ -330,6 +331,7 @@ export function rerollDraftForPlayer(
     undefined,
     currentChoices,
     rng,
+    Boolean(player.usedThief),
   );
 
   const updatedPlayer: PlayerState = {
@@ -1131,19 +1133,20 @@ export function finalizeAugmentDraft(
     thief: PlayerState,
     victim: PlayerState,
   ): { thief: PlayerState; victim: PlayerState } => {
-    // 카드 도둑 카드는 내 증강 목록에 남지 않고 사라지며, 훔친 카드만 장착됨
-    const stealable = getStealableAugments(thief.augments, victim.augments);
+    // 카드 도둑 카드는 내 증강 목록에 남지 않고 사라지며, 훔친 카드만 장착됨 (매치당 1회만 등장)
+    const thiefMarked: PlayerState = { ...thief, usedThief: true };
+    const stealable = getStealableAugments(thiefMarked.augments, victim.augments);
 
     if (stealable.length === 0) {
-      notices.push(`🦝 ${thief.name}의 카드 도둑 발동! 하지만 훔칠 수 있는 미보유 증강이 없었습니다.`);
-      return { thief, victim };
+      notices.push(`🦝 ${thiefMarked.name}의 카드 도둑 발동! 하지만 훔칠 수 있는 미보유 증강이 없었습니다.`);
+      return { thief: thiefMarked, victim };
     }
 
     const stolenId = stealable[Math.floor(rng() * stealable.length)];
     const prevVictimStolenCount = victim.stolenCounts?.[stolenId] ?? 0;
     const v = removeAugmentFromPlayer(victim, stolenId);
 
-    let t = applyAugmentEquip(thief, stolenId);
+    let t = applyAugmentEquip(thiefMarked, stolenId);
     const newStolenCount = prevVictimStolenCount + 1;
     t = {
       ...t,
@@ -1254,6 +1257,7 @@ export function advanceAfterReveal(
     sharedTierSlots,
     [],
     rng,
+    Boolean(res.nextP1.usedThief),
   );
   const p2Choices = rollAugmentChoices(
     res.nextP2.augments,
@@ -1263,6 +1267,7 @@ export function advanceAfterReveal(
     sharedTierSlots,
     [],
     rng,
+    Boolean(res.nextP2.usedThief),
   );
 
   const needsDraft =
