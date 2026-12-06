@@ -336,10 +336,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </span>
                 </div>
                 <h2 className="font-display text-3xl leading-tight sm:text-4xl">
-                  🌐 온라인 랜덤 매치
+                  🌐 랭크전
                 </h2>
                 <p className="mt-1.5 text-sm font-bold text-red-50">
-                  실시간으로 비슷한 레이팅의 상대와 1:1 매칭!
+                  실시간으로 무작위 상대와 1:1 대결을 펼칩니다!
                 </p>
               </div>
 
@@ -368,15 +368,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </div>
 
                   <h2 className="font-display text-3xl leading-tight sm:text-4xl">
-                    친구와 온라인 대전
+                    비공개 대전
                   </h2>
                   <p className="mt-2 text-sm font-bold text-neutral-800 leading-relaxed">
-                    별도 서버 없이 4자리 방 코드를 생성하고 공유하세요!
+                    4자리 방 코드로 친구를 초대해 함께 한 판 붙어보세요!
                   </p>
                 </div>
 
                 <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-black group-hover:text-[#FFD60A]">
-                  <span className="font-display text-lg">방 만들기 / 코드 입장</span>
+                  <span className="font-display text-lg">방 만들기 / 방 입장</span>
                   <span className="font-num text-xl font-black">→</span>
                 </div>
               </button>
@@ -399,15 +399,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </div>
 
                   <h2 className="font-display text-3xl leading-tight sm:text-4xl">
-                    로컬 2인 대전
+                    오프라인 대전
                   </h2>
                   <p className="mt-2 text-sm font-bold text-blue-100 leading-relaxed">
-                    오프라인 로컬 대전! P1과 P2가 가림막 화면으로 번갈아 패를 선택해 대결합니다.
+                    한 기기에서 화면을 번갈아 보며 친구와 바로 대결합니다!
                   </p>
                 </div>
 
                 <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-black group-hover:text-[#FFD60A]">
-                  <span className="font-display text-lg">로컬 2인전 시작</span>
+                  <span className="font-display text-lg">오프라인 대전 시작</span>
                   <span className="font-num text-xl font-black">→</span>
                 </div>
               </button>
@@ -950,13 +950,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <h3 className="font-display mb-2 text-base text-black">🌐 대전 모드 안내</h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>온라인 랜덤 매치 (로그인):</strong> 전 세계 도전자와 실시간 무작위 1:1 매칭!
+                    • <strong>랭크전 (로그인):</strong> 실시간으로 무작위 상대와 1:1 대결을 펼칩니다!
                   </li>
                   <li>
-                    • <strong>친구와 온라인 대전:</strong> 로그인 없이도 4자리 방 코드로 실시간 1:1 대결이 가능합니다.
+                    • <strong>비공개 대전:</strong> 로그인 없이도 4자리 방 코드로 친구를 초대해 1:1 대결이 가능합니다.
                   </li>
                   <li>
-                    • <strong>로컬 2인 대전:</strong> 한 기기에서 가림막 화면으로 번갈아 패를 고르는 오프라인 대전입니다.
+                    • <strong>오프라인 대전:</strong> 한 기기에서 화면을 번갈아 보며 친구와 바로 대결합니다!
                   </li>
                 </ul>
               </div>
@@ -968,10 +968,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>랜덤 매치:</strong> 승리 <strong>+30 코인</strong>(일일 첫 승리 <strong>2배 → +60!</strong>) · 레이팅 +20 / 패배 또는 무승부 <strong>+10 코인</strong>(이탈 패배 0, 패배 시 레이팅 -15)
+                    • <strong>랭크전:</strong> 승리 <strong>+30 코인</strong>(일일 첫 승리 <strong>2배 → +60!</strong>) · 레이팅 +20 / 패배 또는 무승부 <strong>+10 코인</strong>(이탈 패배 0, 패배 시 레이팅 -15)
                   </li>
                   <li>
-                    • <strong>친구 대전:</strong> 로그인 상태에서 승리 시 <strong>+10 코인</strong> 지급 (하루 최대 5회)
+                    • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>+10 코인</strong> 지급 (하루 최대 5회)
                   </li>
                 </ul>
               </div>

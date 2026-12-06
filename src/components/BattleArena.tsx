@@ -461,7 +461,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
           {isRandomMatch && (
             <div className="rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
-              🌐 랜덤 매치
+              🌐 랭크전
             </div>
           )}
           {mode === 'online' && roomCode && (
@@ -471,7 +471,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           )}
           {mode === 'local' && (
             <div className="rounded-lg border-2 border-black bg-[#FF4D4D] px-2.5 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
-              로컬 2P
+              오프라인
             </div>
           )}
 
@@ -1195,7 +1195,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   className="brutal-btn flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 font-display text-lg text-black sm:px-7 sm:py-3.5 sm:text-2xl"
                 >
                   <RotateCcw className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
-                  🌐 새 랜덤 매치
+                  🌐 새 랭크전
                 </button>
               ) : (
                 <button
