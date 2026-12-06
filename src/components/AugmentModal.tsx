@@ -138,7 +138,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
     onSelect(randomPick, true);
   }, [timeLeft, pickedId, choices, onSelect]);
 
-  const showUrgentCountdown = mode === 'online' && pickedId === null && timeLeft <= 10;
+  const showUrgentCountdown = mode !== 'local' && pickedId === null && timeLeft <= 10;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6">

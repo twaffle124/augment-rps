@@ -10,19 +10,38 @@ import {
   rerollDraftForPlayer,
   resolveRound,
 } from './engine/gameLogic';
+import {
+  createAiOpponent,
+  pickAiAugment,
+  pickAiBluff,
+  pickAiHand,
+  randomAiDelayMs,
+} from './data/aiBots';
 import { PeerSession } from './network/peerService';
+import {
+  findOpponentInQueue,
+  generateMatchmakingPeerId,
+  leaveMatchmakingQueue,
+  upsertMatchmakingQueue,
+} from './network/matchmakingService';
 import {
   GameMode,
   GameSettings,
   HandType,
+  MatchRewardResult,
   MatchState,
   NetMessage,
   PlayerSlot,
+  SkinId,
 } from './types/game';
+import { useAuth } from './hooks/useAuth';
 import { sound } from './utils/sound';
 import { HomeScreen } from './components/HomeScreen';
 import { BattleArena } from './components/BattleArena';
 import { AugmentCodexModal } from './components/AugmentCodexModal';
+import { AuthModal } from './components/AuthModal';
+import { NicknameModal } from './components/NicknameModal';
+import { SkinShopModal } from './components/SkinShopModal';
 
 function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'choosing') {
@@ -76,13 +95,63 @@ function withMatchWinScore(
 }
 
 export function App() {
+  const auth = useAuth();
+
   const [screen, setScreen] = useState<'home' | 'battle'>('home');
   const [mode, setMode] = useState<GameMode>('local');
   const [mySlot, setMySlot] = useState<PlayerSlot>('p1');
   const [matchState, setMatchState] = useState<MatchState | null>(null);
   const [muted, setMuted] = useState<boolean>(false);
   const [codexOpen, setCodexOpen] = useState<boolean>(false);
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [authReason, setAuthReason] = useState<string | null>(null);
+  const [shopOpen, setShopOpen] = useState<boolean>(false);
   const [settings, setSettings] = useState<GameSettings>(loadSettings);
+
+  // Reward settlement state
+  const [matchReward, setMatchReward] = useState<MatchRewardResult | null>(null);
+  const [rewardLoading, setRewardLoading] = useState<boolean>(false);
+
+  // Random 10s matchmaking state
+  const [randomSearching, setRandomSearching] = useState<boolean>(false);
+  const [randomElapsed, setRandomElapsed] = useState<number>(0);
+
+  // Online P2P state
+  const [onlineStatus, setOnlineStatus] = useState<'idle' | 'creating' | 'waiting' | 'joining'>('idle');
+  const [roomCode, setRoomCode] = useState<string | null>(null);
+  const [onlineError, setOnlineError] = useState<string | null>(null);
+  const [opponentReadyNotice, setOpponentReadyNotice] = useState<boolean>(false);
+  const [disconnectedNotice, setDisconnectedNotice] = useState<boolean>(false);
+  const [rematchReady, setRematchReady] = useState<{ p1: boolean; p2: boolean }>({
+    p1: false,
+    p2: false,
+  });
+
+  const peerRef = useRef<PeerSession | null>(null);
+  const stateRef = useRef<MatchState | null>(null);
+  const modeRef = useRef<GameMode>('local');
+  const hostNameRef = useRef<string>('호스트');
+  const guestNameRef = useRef<string>('게스트');
+  const mySkinRef = useRef<SkinId>('default');
+  const myRatingRef = useRef<number | undefined>(undefined);
+  const mySlotRef = useRef<PlayerSlot>('p1');
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+  const hostWatchdogRef = useRef<number | null>(null);
+  const aiTimersRef = useRef<number[]>([]);
+  const mmIntervalsRef = useRef<{ poll: number | null; tick: number | null; fallback: number | null }>({
+    poll: null,
+    tick: null,
+    fallback: null,
+  });
+  const mmActiveRef = useRef<boolean>(false);
+  const lastPongRef = useRef<number>(Date.now());
+  const claimedTokensRef = useRef<Set<string>>(new Set());
+  const rematchReadyRef = useRef<{ p1: boolean; p2: boolean }>({ p1: false, p2: false });
+
+  useEffect(() => {
+    mySkinRef.current = auth.profile?.equipped_skin ?? 'default';
+    myRatingRef.current = auth.profile?.rating;
+  }, [auth.profile?.equipped_skin, auth.profile?.rating]);
 
   useEffect(() => {
     sound.setVolume(settings.volume);
@@ -100,35 +169,19 @@ export function App() {
     });
   }, []);
 
-  // Online P2P state
-  const [onlineStatus, setOnlineStatus] = useState<'idle' | 'creating' | 'waiting' | 'joining'>('idle');
-  const [roomCode, setRoomCode] = useState<string | null>(null);
-  const [onlineError, setOnlineError] = useState<string | null>(null);
-  const [opponentReadyNotice, setOpponentReadyNotice] = useState<boolean>(false);
-  const [disconnectedNotice, setDisconnectedNotice] = useState<boolean>(false);
-  const [rematchReady, setRematchReady] = useState<{ p1: boolean; p2: boolean }>({
-    p1: false,
-    p2: false,
-  });
-
-  const peerRef = useRef<PeerSession | null>(null);
-  const stateRef = useRef<MatchState | null>(null);
-  const hostNameRef = useRef<string>('호스트');
-  const guestNameRef = useRef<string>('게스트');
-  const mySlotRef = useRef<PlayerSlot>('p1');
-  const autoAdvanceTimerRef = useRef<number | null>(null);
-  const hostWatchdogRef = useRef<number | null>(null);
-  const lastPongRef = useRef<number>(Date.now());
-  const rematchReadyRef = useRef<{ p1: boolean; p2: boolean }>({ p1: false, p2: false });
-
-  const updateRematchReady = useCallback((next: { p1: boolean; p2: boolean }) => {
-    rematchReadyRef.current = next;
-    setRematchReady(next);
+  const updateMode = useCallback((nextMode: GameMode) => {
+    modeRef.current = nextMode;
+    setMode(nextMode);
   }, []);
 
   const updateMatchState = useCallback((next: MatchState | null) => {
     stateRef.current = next;
     setMatchState(next);
+  }, []);
+
+  const updateRematchReady = useCallback((next: { p1: boolean; p2: boolean }) => {
+    rematchReadyRef.current = next;
+    setRematchReady(next);
   }, []);
 
   const clearAutoAdvance = useCallback(() => {
@@ -145,9 +198,29 @@ export function App() {
     }
   }, []);
 
+  const clearAiTimers = useCallback(() => {
+    aiTimersRef.current.forEach((id) => window.clearTimeout(id));
+    aiTimersRef.current = [];
+  }, []);
+
+  const clearMatchmakingTimers = useCallback(() => {
+    mmActiveRef.current = false;
+    if (mmIntervalsRef.current.poll !== null) window.clearInterval(mmIntervalsRef.current.poll);
+    if (mmIntervalsRef.current.tick !== null) window.clearInterval(mmIntervalsRef.current.tick);
+    if (mmIntervalsRef.current.fallback !== null) window.clearTimeout(mmIntervalsRef.current.fallback);
+    mmIntervalsRef.current = { poll: null, tick: null, fallback: null };
+    setRandomSearching(false);
+    setRandomElapsed(0);
+  }, []);
+
   const cleanupPeer = useCallback(() => {
     clearAutoAdvance();
     clearWatchdog();
+    clearAiTimers();
+    clearMatchmakingTimers();
+    if (auth.user?.id) {
+      void leaveMatchmakingQueue(auth.user.id);
+    }
     if (peerRef.current) {
       peerRef.current.destroy();
       peerRef.current = null;
@@ -156,8 +229,17 @@ export function App() {
     setRoomCode(null);
     setOpponentReadyNotice(false);
     setDisconnectedNotice(false);
+    setMatchReward(null);
+    setRewardLoading(false);
     updateRematchReady({ p1: false, p2: false });
-  }, [clearAutoAdvance, clearWatchdog, updateRematchReady]);
+  }, [
+    auth.user?.id,
+    clearAutoAdvance,
+    clearWatchdog,
+    clearAiTimers,
+    clearMatchmakingTimers,
+    updateRematchReady,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -165,18 +247,68 @@ export function App() {
     };
   }, [cleanupPeer]);
 
+  // Remove from matchmaking queue immediately if tab/window closes while searching
+  useEffect(() => {
+    if (!randomSearching || !auth.user?.id) return;
+    const uid = auth.user.id;
+    const handleUnload = () => {
+      void leaveMatchmakingQueue(uid);
+    };
+    window.addEventListener('beforeunload', handleUnload);
+    window.addEventListener('pagehide', handleUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleUnload);
+      window.removeEventListener('pagehide', handleUnload);
+    };
+  }, [randomSearching, auth.user?.id]);
+
+  // Automatic reward settlement RPC when a match enters game_over
+  useEffect(() => {
+    if (!matchState || matchState.phase !== 'game_over') return;
+    if (mode === 'local') return;
+    if (!auth.user || !auth.profile) return;
+
+    const token = matchState.roomToken;
+    if (!token || claimedTokensRef.current.has(token)) return;
+    claimedTokensRef.current.add(token);
+
+    const isWin = matchState.matchWinner === mySlot;
+    const isDraw = matchState.matchWinner === 'draw';
+    const isAfkLoss = matchState.forfeitLoser === mySlot;
+    const rpcMode: 'random' | 'friend' =
+      mode === 'random' || mode === 'ai_random' ? 'random' : 'friend';
+
+    // On draw in friend match no coins; on random draw treat as non-win non-afk participation
+    if (isDraw && rpcMode === 'friend') return;
+
+    setRewardLoading(true);
+    auth
+      .claimMatchReward(token, isWin, isAfkLoss, rpcMode)
+      .then((res) => {
+        if (res) setMatchReward(res);
+      })
+      .finally(() => {
+        setRewardLoading(false);
+      });
+  }, [matchState, mode, mySlot, auth]);
+
+  const isP2PMode = mode === 'online' || mode === 'random';
+
   const hostAdvanceAfterReveal = useCallback(() => {
     clearAutoAdvance();
     const cur = stateRef.current;
     if (!cur || cur.phase !== 'revealing') return;
-    const rawNext = advanceAfterReveal(cur, 'online');
+    const curMode = modeRef.current;
+    const rawNext = advanceAfterReveal(cur, curMode);
     const next = withMatchWinScore(rawNext, cur.sessionScore);
     setOpponentReadyNotice(false);
     updateMatchState(next);
-    peerRef.current?.send({
-      type: 'SYNC_STATE',
-      state: sanitizeStateForGuest(next),
-    });
+    if (curMode === 'online' || curMode === 'random') {
+      peerRef.current?.send({
+        type: 'SYNC_STATE',
+        state: sanitizeStateForGuest(next),
+      });
+    }
   }, [clearAutoAdvance, updateMatchState]);
 
   const hostTryResolveRound = useCallback(
@@ -204,11 +336,13 @@ export function App() {
       };
       setOpponentReadyNotice(false);
       updateMatchState(revealedState);
-      peerRef.current?.send({
-        type: 'ROUND_RESOLVED',
-        resolution,
-        nextState: revealedState,
-      });
+      if (modeRef.current === 'online' || modeRef.current === 'random') {
+        peerRef.current?.send({
+          type: 'ROUND_RESOLVED',
+          resolution,
+          nextState: revealedState,
+        });
+      }
 
       clearAutoAdvance();
       autoAdvanceTimerRef.current = window.setTimeout(() => {
@@ -224,17 +358,96 @@ export function App() {
       const next = finalizeAugmentDraft(cur, cur.p1DraftPicked, cur.p2DraftPicked);
       setOpponentReadyNotice(false);
       updateMatchState(next);
-      peerRef.current?.send({
-        type: 'SYNC_STATE',
-        state: sanitizeStateForGuest(next),
-      });
+      if (modeRef.current === 'online' || modeRef.current === 'random') {
+        peerRef.current?.send({
+          type: 'SYNC_STATE',
+          state: sanitizeStateForGuest(next),
+        });
+      }
     },
     [updateMatchState],
   );
 
+  // ================= SMART AI BOT LOOP (mode === 'ai_random') =================
+  useEffect(() => {
+    clearAiTimers();
+    if (mode !== 'ai_random' || screen !== 'battle' || !matchState) return;
+
+    if (matchState.phase === 'augment_draft' && matchState.p2DraftPicked === null) {
+      const delay = randomAiDelayMs();
+      const t = window.setTimeout(() => {
+        const cur = stateRef.current;
+        if (!cur || cur.phase !== 'augment_draft' || cur.p2DraftPicked !== null) return;
+        const aiPick = pickAiAugment(cur.p2DraftChoices);
+        const updated: MatchState = { ...cur, p2DraftPicked: aiPick };
+        updateMatchState(updated);
+        if (updated.p1DraftPicked && updated.p2DraftPicked) {
+          hostTryFinalizeDraft(updated);
+        } else {
+          setOpponentReadyNotice(true);
+        }
+      }, delay);
+      aiTimersRef.current.push(t);
+    } else if (matchState.phase === 'choosing' && matchState.p2Choice === null) {
+      const delay = randomAiDelayMs();
+      const plannedHand = pickAiHand(
+        matchState.p2,
+        matchState.p1,
+        matchState.p1Bluff,
+        matchState.mjpState,
+      );
+
+      // If AI owns Mind Games, send a bluff midway with 55% chance
+      if (matchState.p2.augments.includes('mind_games') && !matchState.p2Bluff && Math.random() < 0.55) {
+        const bluffDelay = Math.max(600, Math.min(delay - 500, 1400));
+        const bt = window.setTimeout(() => {
+          const cur = stateRef.current;
+          if (!cur || cur.phase !== 'choosing' || cur.p2Choice !== null) return;
+          const bluff = pickAiBluff(plannedHand);
+          sound.playTick(true);
+          updateMatchState({ ...cur, p2Bluff: bluff });
+        }, bluffDelay);
+        aiTimersRef.current.push(bt);
+      }
+
+      const ct = window.setTimeout(() => {
+        const cur = stateRef.current;
+        if (!cur || cur.phase !== 'choosing' || cur.p2Choice !== null) return;
+        // Re-evaluate if human sent a bluff while AI was thinking!
+        const finalHand = cur.p1Bluff
+          ? pickAiHand(cur.p2, cur.p1, cur.p1Bluff, cur.mjpState)
+          : plannedHand;
+        const updated: MatchState = { ...cur, p2Choice: finalHand };
+        updateMatchState(updated);
+        if (updated.p1Choice && updated.p2Choice) {
+          hostTryResolveRound(updated);
+        } else {
+          setOpponentReadyNotice(true);
+        }
+      }, delay);
+      aiTimersRef.current.push(ct);
+    }
+
+    return () => {
+      clearAiTimers();
+    };
+  }, [
+    mode,
+    screen,
+    matchState?.phase,
+    matchState?.round,
+    matchState?.mjpState?.step,
+    matchState?.p2DraftPicked,
+    matchState?.p2Choice,
+    clearAiTimers,
+    updateMatchState,
+    hostTryFinalizeDraft,
+    hostTryResolveRound,
+  ]);
+
   // Online Guest sync recovery + PING/PONG health check & auto-rejoin on app resume
   useEffect(() => {
-    if (mode !== 'online' || screen !== 'battle' || !matchState) return;
+    if (!isP2PMode || screen !== 'battle' || !matchState) return;
 
     const verifyAndRecoverGuest = () => {
       const peer = peerRef.current;
@@ -251,7 +464,6 @@ export function App() {
       peer.send({ type: 'PING' });
       peer.send({ type: 'REQUEST_SYNC' });
 
-      // If no PONG arrives within 1.5s, DataConnection is half-open -> force reconnect!
       window.setTimeout(() => {
         if (lastPongRef.current < pingSentAt && peerRef.current === peer) {
           peer.reconnectGuest();
@@ -268,7 +480,6 @@ export function App() {
     document.addEventListener('visibilitychange', handleResume);
     window.addEventListener('focus', handleResume);
 
-    // Heartbeat sync while waiting or revealing
     let pollTimer: number | null = null;
     if (
       mySlot === 'p2' &&
@@ -291,7 +502,7 @@ export function App() {
       if (pollTimer !== null) window.clearInterval(pollTimer);
     };
   }, [
-    mode,
+    isP2PMode,
     screen,
     mySlot,
     matchState?.phase,
@@ -300,10 +511,10 @@ export function App() {
     matchState?.p2Choice,
   ]);
 
-  // Online Host master watchdog (Wall-clock based for draft, choosing, AND revealing!)
+  // Online Host master watchdog (Wall-clock based for draft, choosing, AND revealing)
   useEffect(() => {
     clearWatchdog();
-    if (mode !== 'online' || mySlot !== 'p1' || screen !== 'battle' || !matchState) return;
+    if (!isP2PMode || mySlot !== 'p1' || screen !== 'battle' || !matchState) return;
 
     const phase = matchState.phase;
     if (phase !== 'augment_draft' && phase !== 'choosing' && phase !== 'revealing') return;
@@ -384,7 +595,7 @@ export function App() {
       clearWatchdog();
     };
   }, [
-    mode,
+    isP2PMode,
     mySlot,
     screen,
     matchState?.phase,
@@ -392,12 +603,14 @@ export function App() {
     matchState?.mjpState?.step,
     clearWatchdog,
     updateMatchState,
+    hostAdvanceAfterReveal,
     hostTryResolveRound,
   ]);
 
   const handleNetMessage = useCallback(
     (msg: NetMessage) => {
       const slot = mySlotRef.current;
+      const curMode = modeRef.current;
 
       if (slot === 'p1') {
         // HOST handles Guest messages
@@ -422,10 +635,24 @@ export function App() {
             }
             // Fall through if no active match yet
             const initial: MatchState = {
-              ...createInitialMatchState(hostNameRef.current, msg.name || '게스트', 'online'),
+              ...createInitialMatchState(
+                hostNameRef.current,
+                msg.name || '게스트',
+                curMode,
+                Math.random,
+                {
+                  p1Skin: mySkinRef.current,
+                  p2Skin: msg.skinId ?? 'default',
+                  p1Rating: myRatingRef.current,
+                  p2Rating: msg.rating,
+                },
+              ),
               sessionScore: { p1: 0, p2: 0 },
             };
+            clearMatchmakingTimers();
+            if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
             setOpponentReadyNotice(false);
+            setMatchReward(null);
             updateRematchReady({ p1: false, p2: false });
             updateMatchState(initial);
             setScreen('battle');
@@ -437,11 +664,25 @@ export function App() {
           }
           case 'HELLO': {
             const initial: MatchState = {
-              ...createInitialMatchState(hostNameRef.current, msg.name || '게스트', 'online'),
+              ...createInitialMatchState(
+                hostNameRef.current,
+                msg.name || '게스트',
+                curMode,
+                Math.random,
+                {
+                  p1Skin: mySkinRef.current,
+                  p2Skin: msg.skinId ?? 'default',
+                  p1Rating: myRatingRef.current,
+                  p2Rating: msg.rating,
+                },
+              ),
               sessionScore: { p1: 0, p2: 0 },
             };
+            clearMatchmakingTimers();
+            if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
+            setMatchReward(null);
             updateRematchReady({ p1: false, p2: false });
             updateMatchState(initial);
             setScreen('battle');
@@ -471,7 +712,7 @@ export function App() {
           case 'GUEST_REROLL_AUGMENT': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'augment_draft') return;
-            const rerolled = rerollDraftForPlayer(cur, 'p2', 'online');
+            const rerolled = rerollDraftForPlayer(cur, 'p2', curMode);
             updateMatchState(rerolled);
             peerRef.current?.send({
               type: 'SYNC_STATE',
@@ -536,10 +777,16 @@ export function App() {
             updateRematchReady(nextReady);
             if (nextReady.p1 && nextReady.p2) {
               const fresh: MatchState = {
-                ...createInitialMatchState(cur.p1.name, cur.p2.name, 'online'),
+                ...createInitialMatchState(cur.p1.name, cur.p2.name, curMode, Math.random, {
+                  p1Skin: cur.p1.skinId,
+                  p2Skin: cur.p2.skinId,
+                  p1Rating: cur.p1.rating,
+                  p2Rating: cur.p2.rating,
+                }),
                 sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
               };
               setOpponentReadyNotice(false);
+              setMatchReward(null);
               updateRematchReady({ p1: false, p2: false });
               updateMatchState(fresh);
               peerRef.current?.send({
@@ -561,8 +808,11 @@ export function App() {
         switch (msg.type) {
           case 'START_MATCH':
           case 'REMATCH_START': {
+            clearMatchmakingTimers();
+            if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
+            setMatchReward(null);
             updateRematchReady({ p1: false, p2: false });
             updateMatchState(msg.state);
             setScreen('battle');
@@ -603,18 +853,196 @@ export function App() {
         }
       }
     },
-    [hostTryFinalizeDraft, hostTryResolveRound, updateMatchState],
+    [
+      auth.user?.id,
+      clearMatchmakingTimers,
+      hostTryFinalizeDraft,
+      hostTryResolveRound,
+      updateMatchState,
+      updateRematchReady,
+    ],
   );
 
   // ================= MODE LAUNCHERS =================
 
+  const handleOpenAuth = (reason?: string) => {
+    setAuthReason(reason ?? null);
+    setAuthModalOpen(true);
+  };
+
+  const handleOpenShop = () => {
+    if (!auth.user || !auth.profile) {
+      handleOpenAuth('스킨 상점은 로그인 후 이용할 수 있습니다.');
+      return;
+    }
+    setShopOpen(true);
+  };
+
+  const launchAiFallbackMatch = useCallback(() => {
+    const profile = auth.profile;
+    if (!profile) return;
+
+    clearMatchmakingTimers();
+    if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
+    if (peerRef.current) {
+      peerRef.current.destroy();
+      peerRef.current = null;
+    }
+
+    const ai = createAiOpponent(profile.rating);
+    updateMode('ai_random');
+    setMySlot('p1');
+    mySlotRef.current = 'p1';
+    setOpponentReadyNotice(false);
+    setDisconnectedNotice(false);
+    setMatchReward(null);
+
+    const initial: MatchState = {
+      ...createInitialMatchState(profile.nickname, ai.name, 'ai_random', Math.random, {
+        p1Skin: profile.equipped_skin,
+        p2Skin: ai.skinId,
+        p1Rating: profile.rating,
+        p2Rating: ai.rating,
+      }),
+      sessionScore: { p1: 0, p2: 0 },
+    };
+
+    sound.playAugmentPick('rare');
+    updateMatchState(initial);
+    setScreen('battle');
+  }, [auth.profile, auth.user?.id, clearMatchmakingTimers, updateMatchState, updateMode]);
+
+  const handleStartRandomMatch = useCallback(() => {
+    if (!auth.user || !auth.profile) {
+      handleOpenAuth('온라인 랜덤 매치는 로그인 후 이용할 수 있습니다.');
+      return;
+    }
+
+    cleanupPeer();
+    const myUserId = auth.user.id;
+    const myProfile = auth.profile;
+
+    updateMode('random');
+    setMySlot('p1');
+    mySlotRef.current = 'p1';
+    hostNameRef.current = myProfile.nickname;
+    guestNameRef.current = myProfile.nickname;
+    mySkinRef.current = myProfile.equipped_skin;
+    myRatingRef.current = myProfile.rating;
+
+    mmActiveRef.current = true;
+    setRandomSearching(true);
+    setRandomElapsed(0);
+    setScreen('home');
+
+    const startTime = Date.now();
+    let connectInitiated = false;
+
+    const session = new PeerSession({
+      onConnected: () => {
+        if (!mmActiveRef.current && stateRef.current) return;
+        if (mySlotRef.current === 'p2') {
+          lastPongRef.current = Date.now();
+          session.send({
+            type: 'HELLO',
+            name: myProfile.nickname,
+            skinId: myProfile.equipped_skin,
+            rating: myProfile.rating,
+          });
+        }
+      },
+      onReconnected: () => {
+        setDisconnectedNotice(false);
+        if (mySlotRef.current === 'p2') {
+          lastPongRef.current = Date.now();
+          session.send({
+            type: 'REJOIN',
+            name: myProfile.nickname,
+            skinId: myProfile.equipped_skin,
+            rating: myProfile.rating,
+          });
+        } else {
+          const cur = stateRef.current;
+          if (cur) {
+            session.send({ type: 'SYNC_STATE', state: sanitizeStateForGuest(cur) });
+          }
+        }
+      },
+      onMessage: handleNetMessage,
+      onDisconnected: () => {
+        if (stateRef.current) setDisconnectedNotice(true);
+      },
+      onError: () => {
+        // Ignore transient peer errors during random search; 10s AI fallback handles seamlessly
+      },
+    });
+    peerRef.current = session;
+
+    const myPeerId = generateMatchmakingPeerId(myUserId);
+    session.openMatchmakingPeer(
+      myPeerId,
+      async (openedId) => {
+        if (!mmActiveRef.current) return;
+        await upsertMatchmakingQueue(myUserId, openedId, myProfile.rating);
+
+        const tryFindMatch = async () => {
+          if (!mmActiveRef.current || connectInitiated) return;
+          const opponent = await findOpponentInQueue(myUserId, myProfile.rating);
+          if (!opponent || !mmActiveRef.current || connectInitiated) return;
+
+          // Deterministic tie-breaker prevents simultaneous dual connect race:
+          // Higher user_id initiates connect as Guest; lower user_id waits as Host.
+          if (myUserId > opponent.user_id) {
+            connectInitiated = true;
+            setMySlot('p2');
+            mySlotRef.current = 'p2';
+            session.connectToPeerId(opponent.peer_id);
+          } else {
+            // Host waits for guest's incoming connection (still refreshes queue timestamp)
+            await upsertMatchmakingQueue(myUserId, openedId, myProfile.rating);
+          }
+        };
+
+        void tryFindMatch();
+        mmIntervalsRef.current.poll = window.setInterval(() => {
+          void tryFindMatch();
+        }, 1500);
+      },
+      () => {
+        // Incoming peer connection arrived -> we are Host!
+        setMySlot('p1');
+        mySlotRef.current = 'p1';
+      },
+    );
+
+    // 1-second UI progress ticker
+    mmIntervalsRef.current.tick = window.setInterval(() => {
+      if (!mmActiveRef.current) return;
+      const elapsed = Math.min(10, Math.floor((Date.now() - startTime) / 1000));
+      setRandomElapsed(elapsed);
+    }, 250);
+
+    // 10-second timeout -> automatically switch to smart AI bot match!
+    mmIntervalsRef.current.fallback = window.setTimeout(() => {
+      if (!mmActiveRef.current) return;
+      launchAiFallbackMatch();
+    }, 10_000);
+  }, [auth.user, auth.profile, cleanupPeer, handleNetMessage, launchAiFallbackMatch, updateMode]);
+
+  const handleCancelRandomMatch = useCallback(() => {
+    cleanupPeer();
+  }, [cleanupPeer]);
+
   const handleStartLocal = (p1Name: string, p2Name: string) => {
     cleanupPeer();
-    setMode('local');
+    updateMode('local');
     setMySlot('p1');
     mySlotRef.current = 'p1';
     const initial: MatchState = {
-      ...createInitialMatchState(p1Name, p2Name, 'local'),
+      ...createInitialMatchState(p1Name, p2Name, 'local', Math.random, {
+        p1Skin: auth.profile?.equipped_skin ?? 'default',
+        p2Skin: 'default',
+      }),
       sessionScore: { p1: 0, p2: 0 },
     };
     updateMatchState(initial);
@@ -625,7 +1053,7 @@ export function App() {
     cleanupPeer();
     setOnlineError(null);
     setOnlineStatus('creating');
-    setMode('online');
+    updateMode('online');
     setMySlot('p1');
     mySlotRef.current = 'p1';
     hostNameRef.current = myName;
@@ -672,7 +1100,7 @@ export function App() {
     setOnlineError(null);
     setOnlineStatus('joining');
     setRoomCode(code);
-    setMode('online');
+    updateMode('online');
     setMySlot('p2');
     mySlotRef.current = 'p2';
     guestNameRef.current = myName;
@@ -680,12 +1108,22 @@ export function App() {
     const session = new PeerSession({
       onConnected: () => {
         lastPongRef.current = Date.now();
-        session.send({ type: 'HELLO', name: myName });
+        session.send({
+          type: 'HELLO',
+          name: myName,
+          skinId: mySkinRef.current,
+          rating: myRatingRef.current,
+        });
       },
       onReconnected: () => {
         lastPongRef.current = Date.now();
         setDisconnectedNotice(false);
-        session.send({ type: 'REJOIN', name: guestNameRef.current });
+        session.send({
+          type: 'REJOIN',
+          name: guestNameRef.current,
+          skinId: mySkinRef.current,
+          rating: myRatingRef.current,
+        });
       },
       onMessage: handleNetMessage,
       onDisconnected: () => {
@@ -717,15 +1155,15 @@ export function App() {
     (slot: PlayerSlot) => {
       const cur = stateRef.current;
       if (!cur || cur.phase !== 'augment_draft') return;
+      const curMode = modeRef.current;
 
-      if (mode === 'local') {
-        updateMatchState(rerollDraftForPlayer(cur, slot, 'local'));
+      if (curMode === 'local' || curMode === 'ai_random') {
+        updateMatchState(rerollDraftForPlayer(cur, slot, curMode));
         return;
       }
 
-      // Online Mode
       if (mySlotRef.current === 'p1') {
-        const rerolled = rerollDraftForPlayer(cur, 'p1', 'online');
+        const rerolled = rerollDraftForPlayer(cur, 'p1', curMode);
         updateMatchState(rerolled);
         peerRef.current?.send({
           type: 'SYNC_STATE',
@@ -735,15 +1173,16 @@ export function App() {
         peerRef.current?.send({ type: 'GUEST_REROLL_AUGMENT' });
       }
     },
-    [mode, updateMatchState],
+    [updateMatchState],
   );
 
   const handlePickAugment = useCallback(
     (slot: PlayerSlot, augmentId: string, isTimeout = false) => {
       const cur = stateRef.current;
       if (!cur || cur.phase !== 'augment_draft') return;
+      const curMode = modeRef.current;
 
-      if (mode === 'local') {
+      if (curMode === 'local') {
         let base = cur;
         if (isTimeout) {
           base = applyDraftTimeout(base, slot);
@@ -768,6 +1207,25 @@ export function App() {
         return;
       }
 
+      if (curMode === 'ai_random') {
+        if (cur.p1DraftPicked !== null) return;
+        let base = cur;
+        if (isTimeout) {
+          base = applyDraftTimeout(base, 'p1');
+          if (base.phase === 'game_over') {
+            updateMatchState(withMatchWinScore(base, cur.sessionScore));
+            return;
+          }
+        }
+        const updated: MatchState = { ...base, p1DraftPicked: augmentId };
+        updateMatchState(updated);
+        if (updated.p1DraftPicked && updated.p2DraftPicked) {
+          hostTryFinalizeDraft(updated);
+        }
+        return;
+      }
+
+      // Online / Random P2P
       if (mySlotRef.current === 'p1') {
         if (cur.p1DraftPicked !== null) return;
         let base = cur;
@@ -801,7 +1259,7 @@ export function App() {
         peerRef.current?.send({ type: 'GUEST_PICK_AUGMENT', augmentId, isTimeout });
       }
     },
-    [mode, hostTryFinalizeDraft, updateMatchState],
+    [hostTryFinalizeDraft, updateMatchState],
   );
 
   const handleSendBluff = useCallback(
@@ -813,19 +1271,20 @@ export function App() {
         slot === 'p1' ? { ...cur, p1Bluff: hand } : { ...cur, p2Bluff: hand };
       updateMatchState(updated);
 
-      if (mode === 'online') {
+      if (modeRef.current === 'online' || modeRef.current === 'random') {
         peerRef.current?.send({ type: 'SEND_BLUFF', slot, hand });
       }
     },
-    [mode, updateMatchState],
+    [updateMatchState],
   );
 
   const handleSelectHand = useCallback(
     (slot: PlayerSlot, hand: HandType) => {
       const cur = stateRef.current;
       if (!cur || cur.phase !== 'choosing') return;
+      const curMode = modeRef.current;
 
-      if (mode === 'local') {
+      if (curMode === 'local') {
         if (slot === 'p1') {
           updateMatchState({
             ...cur,
@@ -861,6 +1320,16 @@ export function App() {
         return;
       }
 
+      if (curMode === 'ai_random') {
+        if (cur.p1Choice !== null) return;
+        const updated: MatchState = { ...cur, p1Choice: hand };
+        updateMatchState(updated);
+        if (updated.p1Choice && updated.p2Choice) {
+          hostTryResolveRound(updated);
+        }
+        return;
+      }
+
       if (mySlotRef.current === 'p1') {
         const updated: MatchState = { ...cur, p1Choice: hand };
         updateMatchState(updated);
@@ -874,7 +1343,7 @@ export function App() {
         peerRef.current?.send({ type: 'GUEST_COMMIT_HAND', hand });
       }
     },
-    [mode, hostTryResolveRound, updateMatchState],
+    [hostTryResolveRound, updateMatchState],
   );
 
   const handleLocalConfirmHandoff = useCallback(() => {
@@ -890,20 +1359,26 @@ export function App() {
   const handleNextRound = useCallback(() => {
     const cur = stateRef.current;
     if (!cur || cur.phase !== 'revealing') return;
-    if (mode === 'local') {
+    if (modeRef.current === 'local') {
       const next = withMatchWinScore(advanceAfterReveal(cur, 'local'), cur.sessionScore);
       updateMatchState(next);
     } else if (mySlotRef.current === 'p1') {
       hostAdvanceAfterReveal();
     }
-  }, [mode, hostAdvanceAfterReveal, updateMatchState]);
+  }, [hostAdvanceAfterReveal, updateMatchState]);
 
   const handleRematch = useCallback(() => {
     const cur = stateRef.current;
     if (!cur) return;
-    if (mode === 'local') {
+    const curMode = modeRef.current;
+
+    if (curMode === 'local') {
+      setMatchReward(null);
       updateMatchState({
-        ...createInitialMatchState(cur.p1.name, cur.p2.name, 'local'),
+        ...createInitialMatchState(cur.p1.name, cur.p2.name, 'local', Math.random, {
+          p1Skin: cur.p1.skinId,
+          p2Skin: cur.p2.skinId,
+        }),
         sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
       });
       return;
@@ -919,10 +1394,16 @@ export function App() {
 
     if (slot === 'p1' && nextReady.p1 && nextReady.p2) {
       const fresh: MatchState = {
-        ...createInitialMatchState(cur.p1.name, cur.p2.name, 'online'),
+        ...createInitialMatchState(cur.p1.name, cur.p2.name, curMode, Math.random, {
+          p1Skin: cur.p1.skinId,
+          p2Skin: cur.p2.skinId,
+          p1Rating: cur.p1.rating,
+          p2Rating: cur.p2.rating,
+        }),
         sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
       };
       setOpponentReadyNotice(false);
+      setMatchReward(null);
       updateRematchReady({ p1: false, p2: false });
       updateMatchState(fresh);
       peerRef.current?.send({
@@ -930,7 +1411,7 @@ export function App() {
         state: sanitizeStateForGuest(fresh),
       });
     }
-  }, [mode, updateMatchState, updateRematchReady]);
+  }, [updateMatchState, updateRematchReady]);
 
   const handleToggleMute = () => {
     const nextMuted = sound.toggleMute();
@@ -943,9 +1424,21 @@ export function App() {
         <HomeScreen
           muted={muted}
           settings={settings}
+          profile={auth.profile}
+          authLoading={auth.loading}
+          isLoggedIn={Boolean(auth.user)}
+          equippedSkin={auth.profile?.equipped_skin ?? 'default'}
+          randomMatchSearching={randomSearching}
+          randomMatchElapsed={randomElapsed}
           onUpdateSettings={handleUpdateSettings}
           onToggleMute={handleToggleMute}
           onOpenCodex={() => setCodexOpen(true)}
+          onOpenAuth={handleOpenAuth}
+          onSignOut={auth.signOut}
+          onDeleteAccount={auth.deleteAccount}
+          onOpenShop={handleOpenShop}
+          onStartRandomMatch={handleStartRandomMatch}
+          onCancelRandomMatch={handleCancelRandomMatch}
           onStartLocal={handleStartLocal}
           onCreateOnlineRoom={handleCreateOnlineRoom}
           onJoinOnlineRoom={handleJoinOnlineRoom}
@@ -963,6 +1456,8 @@ export function App() {
           settings={settings}
           opponentReadyNotice={opponentReadyNotice}
           disconnectedNotice={disconnectedNotice}
+          matchReward={matchReward}
+          rewardLoading={rewardLoading}
           muted={muted}
           onToggleMute={handleToggleMute}
           onOpenCodex={() => setCodexOpen(true)}
@@ -974,12 +1469,40 @@ export function App() {
           onLocalConfirmHandoff={handleLocalConfirmHandoff}
           onNextRound={handleNextRound}
           onRematch={handleRematch}
+          onNewRandomMatch={handleStartRandomMatch}
           myRematchReady={rematchReady[mySlot]}
           opponentRematchReady={rematchReady[mySlot === 'p1' ? 'p2' : 'p1']}
         />
       )}
 
       {codexOpen && <AugmentCodexModal onClose={() => setCodexOpen(false)} />}
+
+      {authModalOpen && (
+        <AuthModal
+          reasonMessage={authReason}
+          isSupabaseConfigured={auth.isSupabaseConfigured}
+          onClose={() => {
+            setAuthModalOpen(false);
+            setAuthReason(null);
+          }}
+          onGoogleLogin={auth.signInWithGoogle}
+          onEmailLogin={auth.signInWithEmail}
+          onEmailSignUp={auth.signUpWithEmail}
+        />
+      )}
+
+      {auth.user && auth.needsNickname && (
+        <NicknameModal onSubmit={auth.createProfile} onSignOut={auth.signOut} />
+      )}
+
+      {shopOpen && auth.profile && (
+        <SkinShopModal
+          profile={auth.profile}
+          onClose={() => setShopOpen(false)}
+          onBuySkin={auth.buySkin}
+          onEquipSkin={auth.equipSkin}
+        />
+      )}
     </>
   );
 }

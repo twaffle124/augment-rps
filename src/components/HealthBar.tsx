@@ -66,6 +66,11 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           <span className="font-display truncate text-sm sm:text-xl">
             {player.name}
           </span>
+          {player.rating !== undefined && (
+            <span className="hidden shrink-0 rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[10px] font-black text-black sm:inline-block">
+              ⭐ {player.rating}
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-baseline gap-0.5 rounded-lg border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 sm:gap-1 sm:px-2.5">

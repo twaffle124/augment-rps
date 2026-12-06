@@ -2,9 +2,40 @@ export type HandType = 'rock' | 'paper' | 'scissors';
 
 export type AugmentTier = 'common' | 'rare' | 'epic' | 'legendary';
 
-export type GameMode = 'online' | 'local';
+export type SkinId =
+  | 'default'
+  | 'neon_cyber'
+  | 'retro_pixel'
+  | 'crystal_ice'
+  | 'lava_magma'
+  | 'golden_gauntlet';
+
+export type GameMode = 'online' | 'local' | 'random' | 'ai_random';
 
 export type PlayerSlot = 'p1' | 'p2';
+
+export interface UserProfile {
+  id: string;
+  nickname: string;
+  coins: number;
+  rating: number;
+  wins: number;
+  losses: number;
+  equipped_skin: SkinId;
+  owned_skins: SkinId[];
+  last_daily_bonus_at: string | null;
+}
+
+export interface MatchRewardResult {
+  already_claimed: boolean;
+  granted_coins: number;
+  daily_bonus_applied: boolean;
+  rating_delta: number;
+  new_coins: number;
+  new_rating: number;
+  new_wins?: number;
+  new_losses?: number;
+}
 
 export interface AugmentDef {
   id: string;
@@ -25,6 +56,8 @@ export interface GameSettings {
 export interface PlayerState {
   slot: PlayerSlot;
   name: string;
+  skinId: SkinId;
+  rating?: number;
   hp: number;
   maxHp: number;
   augments: string[];
@@ -37,9 +70,9 @@ export interface PlayerState {
   lastWonHand: HandType | null;
   handHistory: Record<HandType, number>;
   shieldReady: boolean;
-  shieldCooldown: number; // rounds remaining until insane_shield recharges (every 3 rounds)
+  shieldCooldown: number;
   mjpReady: boolean;
-  mjpCooldown: number; // rounds remaining until muk_jji_ppa recharges (every 2 rounds)
+  mjpCooldown: number;
   phoenixUsed: boolean;
 }
 
@@ -117,6 +150,7 @@ export type BattlePhase =
 export interface MatchState {
   round: number;
   phase: BattlePhase;
+  roomToken: string;
   p1: PlayerState;
   p2: PlayerState;
   consecutiveDraws: number;
@@ -139,8 +173,8 @@ export interface MatchState {
 
 // PeerJS wire protocol messages (Host = p1, Guest = p2)
 export type NetMessage =
-  | { type: 'HELLO'; name: string }
-  | { type: 'REJOIN'; name: string }
+  | { type: 'HELLO'; name: string; skinId: SkinId; rating?: number }
+  | { type: 'REJOIN'; name: string; skinId: SkinId; rating?: number }
   | { type: 'PING' }
   | { type: 'PONG' }
   | { type: 'START_MATCH'; state: MatchState }

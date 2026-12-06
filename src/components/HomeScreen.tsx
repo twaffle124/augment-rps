@@ -12,18 +12,36 @@ import {
   HelpCircle,
   Settings,
   X,
+  Globe,
+  Palette,
+  LogIn,
+  LogOut,
+  Trash2,
 } from 'lucide-react';
-import { GameSettings } from '../types/game';
+import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
+import { CoinIcon } from './CoinIcon';
 import { AUGMENTS } from '../data/augments';
 import { sound } from '../utils/sound';
 
 interface HomeScreenProps {
   muted: boolean;
   settings: GameSettings;
+  profile: UserProfile | null;
+  authLoading: boolean;
+  isLoggedIn: boolean;
+  equippedSkin: SkinId;
+  randomMatchSearching: boolean;
+  randomMatchElapsed: number;
   onUpdateSettings: (next: Partial<GameSettings>) => void;
   onToggleMute: () => void;
   onOpenCodex: () => void;
+  onOpenAuth: (reason?: string) => void;
+  onSignOut: () => void;
+  onDeleteAccount: () => Promise<{ error?: string }>;
+  onOpenShop: () => void;
+  onStartRandomMatch: () => void;
+  onCancelRandomMatch: () => void;
   onStartLocal: (p1Name: string, p2Name: string) => void;
   onCreateOnlineRoom: (myName: string) => void;
   onJoinOnlineRoom: (roomCode: string, myName: string) => void;
@@ -36,9 +54,21 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   muted,
   settings,
+  profile,
+  authLoading,
+  isLoggedIn,
+  equippedSkin,
+  randomMatchSearching,
+  randomMatchElapsed,
   onUpdateSettings,
   onToggleMute,
   onOpenCodex,
+  onOpenAuth,
+  onSignOut,
+  onDeleteAccount,
+  onOpenShop,
+  onStartRandomMatch,
+  onCancelRandomMatch,
   onStartLocal,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
@@ -48,15 +78,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onlineError,
 }) => {
   const [subView, setSubView] = useState<'main' | 'online' | 'local'>('main');
-  const [myName, setMyName] = useState(settings.defaultNickname || '도전자');
-  const [p1Name, setP1Name] = useState('플레이어 1');
+  const [myName, setMyName] = useState(profile?.nickname || settings.defaultNickname || '도전자');
+  const [p1Name, setP1Name] = useState(profile?.nickname || '플레이어 1');
   const [p2Name, setP2Name] = useState('플레이어 2');
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
-  // Auto-open online join screen if ?room=XXXX is in the invite URL
+  useEffect(() => {
+    if (profile?.nickname) {
+      setMyName(profile.nickname);
+      setP1Name(profile.nickname);
+    }
+  }, [profile?.nickname]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const inviteRoom = params.get('room')?.replace(/\D/g, '').slice(0, 4);
@@ -73,6 +112,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         sound.playClick();
         setGuideOpen(false);
         setSettingsOpen(false);
+        setConfirmWithdraw(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -100,7 +140,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         });
         return;
       } catch {
-        // User cancelled or share unsupported, fall back to clipboard copy
+        // fallback to clipboard
       }
     }
     navigator.clipboard?.writeText(inviteUrl).catch(() => {});
@@ -114,18 +154,88 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setSubView('main');
   };
 
+  const handleConfirmWithdraw = async () => {
+    setWithdrawError(null);
+    setWithdrawing(true);
+    const res = await onDeleteAccount();
+    setWithdrawing(false);
+    if (res.error) {
+      setWithdrawError(res.error);
+    } else {
+      sound.playClick();
+      setConfirmWithdraw(false);
+      setSettingsOpen(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col justify-between px-4 py-4 sm:px-6 sm:py-6">
-      {/* Top Utility Bar */}
-      <header className="flex items-center justify-between gap-3">
+      {/* Top Utility Bar: Brand + Auth/Profile + Shop + Codex */}
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2 rounded-lg border-2 border-black bg-[#FFD60A] px-3 py-1.5 shadow-[3px_3px_0px_#111]">
           <Swords className="h-4 w-4 stroke-[3]" />
-          <span className="font-num text-xs font-black tracking-wider">
-            Augment RPS 1.0
-          </span>
+          <span className="font-num text-xs font-black tracking-wider">Augment RPS 1.0</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+          {/* Profile / Login Area */}
+          {authLoading ? (
+            <span className="rounded-lg border-2 border-black bg-[#FFFDF7] px-3 py-1.5 text-xs font-black text-neutral-500">
+              확인 중...
+            </span>
+          ) : isLoggedIn && profile ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex items-center gap-2 rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-1 text-xs font-black shadow-[2px_2px_0px_#111]">
+                <span className="max-w-[84px] truncate text-black">{profile.nickname}</span>
+                <span className="rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[11px]">
+                  ⭐ {profile.rating}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px]">
+                  <CoinIcon className="h-3.5 w-3.5 shrink-0" />
+                  {profile.coins.toLocaleString()}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onSignOut();
+                }}
+                title="로그아웃"
+                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-black text-neutral-700"
+              >
+                <LogOut className="h-3.5 w-3.5 stroke-[2.8]" />
+                <span className="hidden sm:inline">로그아웃</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onOpenAuth();
+              }}
+              className="brutal-btn flex items-center gap-1.5 rounded-lg bg-[#111111] px-3 py-1.5 text-xs font-black text-[#FFD60A] sm:text-sm"
+            >
+              <LogIn className="h-4 w-4 stroke-[2.5]" />
+              <span>로그인</span>
+            </button>
+          )}
+
+          {/* Skin Shop Button */}
+          <button
+            type="button"
+            onClick={() => {
+              sound.playClick();
+              onOpenShop();
+            }}
+            className="brutal-btn flex items-center gap-1.5 rounded-lg bg-[#FFD60A] px-3 py-1.5 text-xs font-black text-black sm:text-sm"
+          >
+            <Palette className="h-4 w-4 stroke-[2.5]" />
+            <span>스킨 상점</span>
+          </button>
+
+          {/* Augment Codex Button */}
           <button
             type="button"
             onClick={() => {
@@ -144,11 +254,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <main className="my-4 flex flex-col items-center">
         {/* Title Stamp Banner */}
         <div className="mb-6 flex flex-col items-center text-center">
-          {/* Decorative RPS Tokens */}
+          {/* Decorative RPS Tokens using Equipped Skin */}
           <div className="mb-4 flex items-center justify-center gap-3">
-            <HandIcon hand="rock" size={60} className="-rotate-6" />
-            <HandIcon hand="scissors" size={64} className="rotate-3 -translate-y-2" />
-            <HandIcon hand="paper" size={60} className="rotate-6" />
+            <HandIcon hand="rock" skinId={equippedSkin} size={60} className="-rotate-6" />
+            <HandIcon
+              hand="scissors"
+              skinId={equippedSkin}
+              size={64}
+              isWinner={equippedSkin === 'golden_gauntlet'}
+              className="rotate-3 -translate-y-2"
+            />
+            <HandIcon hand="paper" skinId={equippedSkin} size={60} className="rotate-6" />
           </div>
 
           <div className="inline-block -rotate-1 rounded-xl border-[3px] border-black bg-[#FFD60A] px-3 py-0.5 shadow-[3px_3px_0px_#111]">
@@ -162,80 +278,116 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </h1>
         </div>
 
-        {/* MAIN VIEW: 2 Primary Mode Cards */}
+        {/* MAIN VIEW: Online Random Match + Friend Online + Local 2P */}
         {subView === 'main' && (
-          <div className="grid w-full max-w-3xl grid-cols-1 gap-5 md:grid-cols-2">
-            {/* Online P2P Mode */}
+          <div className="flex w-full max-w-3xl flex-col gap-4">
+            {/* Hero Online Random Match Card */}
             <button
               type="button"
               onClick={() => {
                 sound.playCardFlip();
-                setSubView('online');
+                onStartRandomMatch();
               }}
-              className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#2563EB] p-6 text-left text-white"
+              className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FFD60A] p-5 text-left text-black sm:flex-row sm:items-center sm:p-6"
             >
-              <div>
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
-                    <Wifi className="h-3.5 w-3.5 stroke-[3]" />
-                    WebRTC P2P
+              <div className="sm:pr-4">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
+                    <Globe className="h-3.5 w-3.5 stroke-[3]" />
+                    RANKED RANDOM MATCH
                   </span>
-                  <span className="rounded-lg border-2 border-black bg-white px-2 py-0.5 font-num text-xs font-black text-black">
-                    4자리 코드
+                  <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#FFFDF7] px-2 py-0.5 text-xs font-black text-black">
+                    <CoinIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>승리 +30 (일일 첫승 +50!) · ⭐ 레이팅</span>
                   </span>
                 </div>
-
                 <h2 className="font-display text-3xl leading-tight sm:text-4xl">
-                  친구와 온라인 대전
+                  🌐 온라인 랜덤 매치
                 </h2>
-                <p className="mt-2 text-sm font-bold text-blue-100 leading-relaxed">
-                  별도 서버 없이 4자리 방 코드를 생성하고 공유하세요!
+                <p className="mt-1.5 text-sm font-bold text-neutral-800">
+                  실시간으로 비슷한 레이팅의 상대와 1:1 매칭! 10초 내 미매칭 시 지능형 AI와 즉시 대전합니다.
                 </p>
               </div>
 
-              <div className="mt-6 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-[#FFD60A]">
-                <span className="font-display text-lg">방 만들기 / 코드 입장</span>
+              <div className="mt-4 flex shrink-0 items-center justify-between gap-3 rounded-xl border-[3px] border-black bg-[#FFFDF7] px-5 py-3 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-black group-hover:text-[#FFD60A] sm:mt-0">
+                <span className="font-display text-xl whitespace-nowrap">빠른 매칭 시작</span>
                 <span className="font-num text-xl font-black">→</span>
               </div>
             </button>
 
-            {/* Local 2P Mode */}
-            <button
-              type="button"
-              onClick={() => {
-                sound.playCardFlip();
-                setSubView('local');
-              }}
-              className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FF4D4D] p-6 text-left text-white"
-            >
-              <div>
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
-                    <Users className="h-3.5 w-3.5 stroke-[3]" />
-                    OFFLINE 2P
-                  </span>
-                  <span className="rounded-lg border-2 border-black bg-white px-2 py-0.5 font-num text-xs font-black text-black">
-                    즉시 시작
-                  </span>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Friend Online P2P Mode */}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCardFlip();
+                  setSubView('online');
+                }}
+                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#2563EB] p-5 text-left text-white sm:p-6"
+              >
+                <div>
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                      <Wifi className="h-3.5 w-3.5 stroke-[3]" />
+                      WebRTC P2P
+                    </span>
+                    <span className="rounded-lg border-2 border-black bg-white px-2 py-0.5 font-num text-xs font-black text-black">
+                      4자리 코드
+                    </span>
+                  </div>
+
+                  <h2 className="font-display text-3xl leading-tight sm:text-4xl">
+                    친구와 온라인 대전
+                  </h2>
+                  <p className="mt-2 text-sm font-bold text-blue-100 leading-relaxed">
+                    별도 서버 없이 4자리 방 코드를 생성하고 공유하세요!
+                  </p>
                 </div>
 
-                <h2 className="font-display text-3xl leading-tight sm:text-4xl">
-                  로컬 2인 대전
-                </h2>
-                <p className="mt-2 text-sm font-bold text-red-100 leading-relaxed">
-                  오프라인 로컬 대전! P1과 P2가 가림막 화면으로 번갈아 패를 선택해 대결합니다.
-                </p>
-              </div>
+                <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-[#FFD60A]">
+                  <span className="font-display text-lg">방 만들기 / 코드 입장</span>
+                  <span className="font-num text-xl font-black">→</span>
+                </div>
+              </button>
 
-              <div className="mt-6 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-[#FFD60A]">
-                <span className="font-display text-lg">로컬 2인전 시작</span>
-                <span className="font-num text-xl font-black">→</span>
-              </div>
-            </button>
+              {/* Local 2P Mode */}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCardFlip();
+                  setSubView('local');
+                }}
+                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FF4D4D] p-5 text-left text-white sm:p-6"
+              >
+                <div>
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                      <Users className="h-3.5 w-3.5 stroke-[3]" />
+                      OFFLINE 2P
+                    </span>
+                    <span className="rounded-lg border-2 border-black bg-white px-2 py-0.5 font-num text-xs font-black text-black">
+                      즉시 시작
+                    </span>
+                  </div>
+
+                  <h2 className="font-display text-3xl leading-tight sm:text-4xl">
+                    로컬 2인 대전
+                  </h2>
+                  <p className="mt-2 text-sm font-bold text-red-100 leading-relaxed">
+                    오프라인 로컬 대전! P1과 P2가 가림막 화면으로 번갈아 패를 선택해 대결합니다.
+                  </p>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-[#FFD60A]">
+                  <span className="font-display text-lg">로컬 2인전 시작</span>
+                  <span className="font-num text-xl font-black">→</span>
+                </div>
+              </button>
+            </div>
           </div>
         )}
 
-        {/* ONLINE P2P LOBBY VIEW */}
+        {/* FRIEND ONLINE P2P LOBBY VIEW */}
         {subView === 'online' && (
           <div className="brutal-card w-full max-w-2xl rounded-2xl bg-[#FFFDF7] p-5 sm:p-7">
             <div className="mb-5 flex items-center justify-between gap-2 border-b-[3px] border-black pb-3">
@@ -270,14 +422,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               />
             </div>
 
-            {/* Error Alert */}
             {onlineError && (
               <div className="mb-5 rounded-xl border-[3px] border-black bg-[#FF4D4D] px-4 py-3 text-sm font-black text-white shadow-[3px_3px_0px_#111]">
                 ⚠️ {onlineError}
               </div>
             )}
 
-            {/* Waiting as Host */}
             {onlineStatus === 'waiting' && roomCode ? (
               <div className="rounded-2xl border-[3px] border-black bg-[#FFD60A] p-6 text-center shadow-[4px_4px_0px_#111]">
                 <span className="inline-block rounded-md border-2 border-black bg-white px-3 py-0.5 text-xs font-black">
@@ -349,7 +499,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {/* Create Room Box */}
                 <div className="flex flex-col justify-between rounded-xl border-[3px] border-black bg-[#F4F1EA] p-4 shadow-[4px_4px_0px_#111]">
                   <div>
                     <span className="rounded border-2 border-black bg-[#2563EB] px-2 py-0.5 text-[11px] font-black text-white">
@@ -373,7 +522,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </button>
                 </div>
 
-                {/* Join Room Box */}
                 <div className="flex flex-col justify-between rounded-xl border-[3px] border-black bg-[#F4F1EA] p-4 shadow-[4px_4px_0px_#111]">
                   <div>
                     <span className="rounded border-2 border-black bg-[#FF4D4D] px-2 py-0.5 text-[11px] font-black text-white">
@@ -502,6 +650,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           type="button"
           onClick={() => {
             sound.playClick();
+            setConfirmWithdraw(false);
+            setWithdrawError(null);
             setSettingsOpen(true);
           }}
           className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 text-sm font-black text-black"
@@ -511,6 +661,45 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </button>
       </footer>
 
+      {/* 10s Random Matchmaking Searching Modal */}
+      {randomMatchSearching && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4">
+          <div className="brutal-card w-full max-w-md rounded-2xl bg-[#F4F1EA] p-6 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD60A] shadow-[4px_4px_0px_#111]">
+              <Globe className="h-9 w-9 animate-spin stroke-[2.5] text-black" />
+            </div>
+
+            <span className="inline-block rounded-lg border-2 border-black bg-black px-3 py-0.5 font-num text-xs font-black text-[#FFD60A]">
+              MATCHMAKING · {randomMatchElapsed}s / 10s
+            </span>
+
+            <h2 className="font-display mt-3 text-3xl text-black">상대를 찾는 중...</h2>
+            <p className="mt-1.5 text-xs font-bold text-neutral-700 sm:text-sm">
+              내 레이팅(⭐ {profile?.rating ?? 1000})과 비슷한 대결 상대를 실시간 탐색하고 있습니다.
+            </p>
+
+            {/* 10s Progress Bar */}
+            <div className="mt-4 h-4 w-full overflow-hidden rounded-full border-[2.5px] border-black bg-[#E5E0D5]">
+              <div
+                className="h-full bg-[#2563EB] transition-all duration-300"
+                style={{ width: `${Math.min(100, (randomMatchElapsed / 10) * 100)}%` }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onCancelRandomMatch();
+              }}
+              className="brutal-btn mt-5 w-full rounded-xl bg-[#FFFDF7] py-3 font-display text-lg text-black"
+            >
+              매칭 취소
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Settings Modal */}
       {settingsOpen && (
         <div
@@ -518,10 +707,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           onClick={() => {
             sound.playClick();
             setSettingsOpen(false);
+            setConfirmWithdraw(false);
           }}
         >
           <div
-            className="brutal-card w-full max-w-md rounded-2xl bg-[#F4F1EA] p-5 sm:p-6"
+            className="brutal-card max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[#F4F1EA] p-5 sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between border-b-[3px] border-black pb-3">
@@ -534,6 +724,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onClick={() => {
                   sound.playClick();
                   setSettingsOpen(false);
+                  setConfirmWithdraw(false);
                 }}
                 className="brutal-btn flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFFDF7]"
                 aria-label="닫기"
@@ -548,7 +739,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-sm font-black text-black">효과음 (SFX)</div>
-                    <div className="text-xs font-bold text-neutral-600">타격음, 카드 뒤집기, 타이머 소리</div>
+                    <div className="text-xs font-bold text-neutral-600">
+                      타격음, 카드 뒤집기, 타이머 소리
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -570,10 +763,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     step={5}
                     disabled={muted}
                     value={settings.volume}
-                    onChange={(e) => {
-                      const nextVol = Number(e.target.value);
-                      onUpdateSettings({ volume: nextVol });
-                    }}
+                    onChange={(e) => onUpdateSettings({ volume: Number(e.target.value) })}
                     onPointerUp={() => sound.playClick()}
                     onKeyUp={() => sound.playClick()}
                     aria-label="효과음 볼륨"
@@ -589,7 +779,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
                 <div>
                   <div className="text-sm font-black text-black">화면 흔들림 연출</div>
-                  <div className="text-xs font-bold text-neutral-600">강타 및 특수 증강 발동 시 타격감</div>
+                  <div className="text-xs font-bold text-neutral-600">
+                    강타 및 특수 증강 발동 시 타격감
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -608,7 +800,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {/* Default Nickname */}
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
                 <label className="mb-1.5 block text-xs font-black text-black">
-                  온라인 대전 기본 닉네임
+                  친구 대전 기본 닉네임
                 </label>
                 <input
                   type="text"
@@ -623,6 +815,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   className="w-full rounded-lg border-2 border-black bg-[#F4F1EA] px-3 py-1.5 text-sm font-black outline-none focus:bg-white"
                 />
               </div>
+
+              {/* Account Withdrawal (회원 탈퇴) — Bottom of Settings Modal */}
+              {isLoggedIn && (
+                <div className="mt-4 border-t-2 border-dashed border-black/25 pt-4">
+                  {!confirmWithdraw ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playClick();
+                        setConfirmWithdraw(true);
+                      }}
+                      className="brutal-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF7] py-2.5 text-xs font-black text-[#FF4D4D]"
+                    >
+                      <Trash2 className="h-4 w-4 stroke-[2.5]" />
+                      <span>회원 탈퇴</span>
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border-2 border-black bg-[#FEF2F2] p-3.5">
+                      <p className="text-xs font-black leading-relaxed text-[#B91C1C]">
+                        ⚠️ 정말 탈퇴하시겠습니까? 계정과 전적, 보유 코인, 구매한 스킨이 즉시 영구 삭제되며
+                        복구할 수 없습니다.
+                      </p>
+                      {withdrawError && (
+                        <p className="mt-2 text-xs font-black text-[#FF4D4D]">{withdrawError}</p>
+                      )}
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={withdrawing}
+                          onClick={handleConfirmWithdraw}
+                          className="brutal-btn rounded-lg bg-[#FF4D4D] py-2 text-xs font-black text-white"
+                        >
+                          {withdrawing ? '탈퇴 처리 중...' : '네, 영구 탈퇴'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={withdrawing}
+                          onClick={() => {
+                            sound.playClick();
+                            setConfirmWithdraw(false);
+                          }}
+                          className="brutal-btn rounded-lg bg-[#FFFDF7] py-2 text-xs font-black text-black"
+                        >
+                          취소
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -658,14 +900,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
             <div className="space-y-3 text-sm font-bold leading-relaxed text-neutral-800">
               <p className="rounded-xl border-2 border-black bg-[#FFD60A] p-3 text-black">
-                매 2라운드마다 랜덤 증강 카드를 장착해 규칙을 뒤집어라! 친구와 WebRTC 실시간 대전 또는 로컬 2인 대전을 즐겨보세요.
+                매 2라운드마다 랜덤 증강 카드를 장착해 규칙을 뒤집어라! 친구와 WebRTC 실시간 대전, 온라인
+                랜덤 매치, 로컬 2인 대전을 즐겨보세요.
               </p>
               <ul className="space-y-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
-                <li>• <strong>기본 체력:</strong> 양쪽 모두 100으로 시작합니다.</li>
-                <li>• <strong>기본 전투:</strong> 승리 시 피해량 20, 무승부 시 피해량 0입니다.</li>
-                <li>• <strong>제한 시간:</strong> 라운드당 10초 안에 패를 선택해야 합니다.</li>
-                <li>• <strong>증강 드래프트:</strong> 게임 시작 시(1R)와 이후 매 2라운드(3R, 5R…)마다 3장 중 1장을 선택해 장착합니다. (매치당 리롤 1회 가능)</li>
-                <li>• <strong>4단계 등급:</strong> 일반 · 희귀 · 영웅 · 전설 등급이 있으며 라운드가 진행될수록 높은 등급이 잘 등장합니다.</li>
+                <li>
+                  • <strong>기본 체력:</strong> 양쪽 모두 100으로 시작합니다.
+                </li>
+                <li>
+                  • <strong>기본 전투:</strong> 승리 시 피해량 20, 무승부 시 피해량 0입니다.
+                </li>
+                <li>
+                  • <strong>제한 시간:</strong> 라운드당 10초 안에 패를 선택해야 합니다.
+                </li>
+                <li>
+                  • <strong>증강 드래프트:</strong> 게임 시작(1R)과 이후 매 2라운드(3R, 5R…)마다 3장 중 1장을
+                  선택합니다. (매치당 리롤 1회 가능)
+                </li>
+                <li>
+                  • <strong>랜덤 매치 보상:</strong> 승리 시 +30 코인(일일 첫 승리 +50 보너스)·레이팅 +20,
+                  패배 시 +10 코인(이탈 패배 0 코인)·레이팅 -15. 모은 코인으로 스킨 상점에서 전용 손 스킨을
+                  구매할 수 있습니다!
+                </li>
               </ul>
             </div>
           </div>

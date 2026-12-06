@@ -24,6 +24,7 @@ export class PeerSession {
   private pendingOutbox: NetMessage[] = [];
   private role: 'host' | 'guest' = 'host';
   private roomCode: string | null = null;
+  private targetPeerId: string | null = null;
   private hasEverConnected = false;
   private reconnecting = false;
 
@@ -82,6 +83,7 @@ export class PeerSession {
     this.peer = peer;
 
     const targetId = `${ROOM_PREFIX}${sanitized}`;
+    this.targetPeerId = targetId;
     let connected = false;
 
     const timeout = window.setTimeout(() => {
@@ -114,10 +116,59 @@ export class PeerSession {
   }
 
   /**
+   * Opens a Peer with a unique random matchmaking ID, ready to either accept an incoming
+   * connection (as host) or initiate connectToPeerId() (as guest).
+   */
+  public openMatchmakingPeer(
+    customPeerId: string,
+    onPeerOpen: (peerId: string) => void,
+    onIncomingAsHost: () => void,
+  ): void {
+    if (this.destroyed) return;
+    this.role = 'host';
+
+    const peer = new Peer(customPeerId, { debug: 0 });
+    this.peer = peer;
+
+    peer.on('open', (id) => {
+      if (this.destroyed) return;
+      onPeerOpen(id);
+    });
+
+    peer.on('connection', (connection) => {
+      if (this.destroyed) return;
+      const isReconnect = this.hasEverConnected;
+      if (!isReconnect) {
+        this.role = 'host';
+        onIncomingAsHost();
+      }
+      this.setupConnection(connection, undefined, isReconnect);
+    });
+
+    peer.on('error', (err) => {
+      if (this.destroyed) return;
+      this.callbacks.onError(this.translateError(err.type));
+    });
+  }
+
+  /**
+   * Connects from an already-open matchmaking Peer to a matched opponent's peerId (Guest role).
+   */
+  public connectToPeerId(targetId: string): void {
+    if (this.destroyed || !this.peer || this.peer.destroyed) return;
+    this.role = 'guest';
+    this.targetPeerId = targetId;
+    const conn = this.peer.connect(targetId, { reliable: true });
+    this.setupConnection(conn, undefined, false);
+  }
+
+  /**
    * Guest-side seamless DataConnection recovery after mobile app switching / screen lock
    */
   public reconnectGuest(): void {
-    if (this.destroyed || this.role !== 'guest' || !this.roomCode || this.reconnecting) return;
+    const resolvedTarget =
+      this.targetPeerId ?? (this.roomCode ? `${ROOM_PREFIX}${this.roomCode}` : null);
+    if (this.destroyed || this.role !== 'guest' || !resolvedTarget || this.reconnecting) return;
     if (!this.peer || this.peer.destroyed) return;
 
     this.reconnecting = true;
@@ -128,8 +179,7 @@ export class PeerSession {
         this.reconnecting = false;
         return;
       }
-      const targetId = `${ROOM_PREFIX}${this.roomCode}`;
-      const newConn = this.peer.connect(targetId, { reliable: true });
+      const newConn = this.peer.connect(resolvedTarget, { reliable: true });
       this.setupConnection(
         newConn,
         () => {

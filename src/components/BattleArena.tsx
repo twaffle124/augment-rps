@@ -13,9 +13,18 @@ import {
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
 import { ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
-import { FlashEventBanner, GameMode, GameSettings, HandType, MatchState, PlayerSlot } from '../types/game';
+import {
+  FlashEventBanner,
+  GameMode,
+  GameSettings,
+  HandType,
+  MatchRewardResult,
+  MatchState,
+  PlayerSlot,
+} from '../types/game';
 import { sound } from '../utils/sound';
 import { HandIcon } from './HandIcon';
+import { CoinIcon } from './CoinIcon';
 import { HealthBar } from './HealthBar';
 import { AugmentModal } from './AugmentModal';
 import { AugmentBadge } from './AugmentBadge';
@@ -29,6 +38,8 @@ interface BattleArenaProps {
   settings: GameSettings;
   opponentReadyNotice: boolean;
   disconnectedNotice: boolean;
+  matchReward: MatchRewardResult | null;
+  rewardLoading: boolean;
   muted: boolean;
   onToggleMute: () => void;
   onOpenCodex: () => void;
@@ -40,6 +51,7 @@ interface BattleArenaProps {
   onLocalConfirmHandoff: () => void;
   onNextRound: () => void;
   onRematch: () => void;
+  onNewRandomMatch: () => void;
   myRematchReady: boolean;
   opponentRematchReady: boolean;
 }
@@ -52,8 +64,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   settings,
   opponentReadyNotice,
   disconnectedNotice,
-  muted,
-  onToggleMute,
+  matchReward,
+  rewardLoading,
   onOpenCodex,
   onExit,
   onPickAugment,
@@ -63,15 +75,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   onLocalConfirmHandoff,
   onNextRound,
   onRematch,
+  onNewRandomMatch,
   myRematchReady,
   opponentRematchReady,
 }) => {
-  const leftSlot: PlayerSlot = mode === 'online' ? mySlot : 'p1';
+  const isRemoteLike = mode !== 'local';
+  const isRandomMatch = mode === 'random' || mode === 'ai_random';
+  const leftSlot: PlayerSlot = isRemoteLike ? mySlot : 'p1';
   const rightSlot: PlayerSlot = leftSlot === 'p1' ? 'p2' : 'p1';
   const leftPlayer = leftSlot === 'p1' ? state.p1 : state.p2;
   const rightPlayer = rightSlot === 'p1' ? state.p1 : state.p2;
 
-  const activeChooserSlot: PlayerSlot = mode === 'online' ? mySlot : state.localTurn;
+  const activeChooserSlot: PlayerSlot = isRemoteLike ? mySlot : state.localTurn;
   const activeChooser = activeChooserSlot === 'p1' ? state.p1 : state.p2;
   const activeOpponent = activeChooserSlot === 'p1' ? state.p2 : state.p1;
   const activeChooserChoice = activeChooserSlot === 'p1' ? state.p1Choice : state.p2Choice;
@@ -228,7 +243,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         onNextRound();
       } else if (canRematchKey) {
         sound.playAugmentPick('epic');
-        onRematch();
+        if (isRandomMatch) onNewRandomMatch();
+        else onRematch();
       }
     };
 
@@ -236,12 +252,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     mode,
+    isRandomMatch,
     state.phase,
     disconnectedNotice,
     myRematchReady,
     onLocalConfirmHandoff,
     onNextRound,
     onRematch,
+    onNewRandomMatch,
   ]);
 
   useEffect(() => {
@@ -368,7 +386,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   };
 
   const showDraftModal = state.phase === 'augment_draft' && !disconnectedNotice;
-  const draftSlot: PlayerSlot = mode === 'online' ? mySlot : state.localTurn;
+  const draftSlot: PlayerSlot = isRemoteLike ? mySlot : state.localTurn;
   const draftChoices = draftSlot === 'p1' ? state.p1DraftChoices : state.p2DraftChoices;
   const draftPicked = draftSlot === 'p1' ? state.p1DraftPicked : state.p2DraftPicked;
   const draftPlayer = draftSlot === 'p1' ? state.p1 : state.p2;
@@ -392,11 +410,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       : null;
 
   const leftLocked =
-    mode === 'online'
+    isRemoteLike
       ? (leftSlot === 'p1' ? state.p1Choice : state.p2Choice) !== null
       : state.p1Choice !== null;
   const rightLocked =
-    mode === 'online'
+    isRemoteLike
       ? opponentReadyNotice || (rightSlot === 'p1' ? state.p1Choice : state.p2Choice) !== null
       : state.p2Choice !== null;
 
@@ -423,7 +441,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       {/* Top Bar (keep Augment Codex pinned top-right on mobile even when badges wrap) */}
       <header className="mb-3 flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
-          {mode !== 'online' && (
+          {!isRemoteLike && (
             <button
               type="button"
               onClick={() => {
@@ -441,6 +459,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             ROUND {state.round}
           </div>
 
+          {isRandomMatch && (
+            <div className="rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
+              🌐 랜덤 매치
+            </div>
+          )}
           {mode === 'online' && roomCode && (
             <div className="rounded-lg border-2 border-black bg-[#2563EB] px-2.5 py-1 font-num text-xs font-black text-white shadow-[2px_2px_0px_#111]">
               ROOM #{roomCode}
@@ -545,7 +568,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       <section className="mb-3 grid grid-cols-2 gap-2 sm:mb-4 sm:gap-3">
         <HealthBar
           player={leftPlayer}
-          label={mode === 'online' ? 'YOU' : 'P1'}
+          label={isRemoteLike ? 'YOU' : 'P1'}
           accentColor="blue"
           align="left"
           isActiveTurn={
@@ -559,7 +582,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         />
         <HealthBar
           player={rightPlayer}
-          label={mode === 'online' ? 'OPPONENT' : 'P2'}
+          label={isRemoteLike ? 'OPPONENT' : 'P2'}
           accentColor="red"
           align="right"
           isActiveTurn={
@@ -749,7 +772,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                         : 'bg-[#F4F1EA]'
                     }`}
                   >
-                    <HandIcon hand={leftRevealedHand} size={68} className="sm:h-20 sm:w-20" />
+                    <HandIcon
+                      hand={leftRevealedHand}
+                      skinId={leftPlayer.skinId}
+                      isWinner={res?.winner === leftSlot}
+                      size={68}
+                      className="sm:h-20 sm:w-20"
+                    />
                     <span className="font-display mt-1 text-lg text-black sm:mt-2 sm:text-xl">
                       {HAND_META[leftRevealedHand].label}
                     </span>
@@ -824,7 +853,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                         : 'bg-[#F4F1EA]'
                     }`}
                   >
-                    <HandIcon hand={rightRevealedHand} size={68} className="sm:h-20 sm:w-20" />
+                    <HandIcon
+                      hand={rightRevealedHand}
+                      skinId={rightPlayer.skinId}
+                      isWinner={res?.winner === rightSlot}
+                      size={68}
+                      className="sm:h-20 sm:w-20"
+                    />
                     <span className="font-display mt-1 text-lg text-black sm:mt-2 sm:text-xl">
                       {HAND_META[rightRevealedHand].label}
                     </span>
@@ -934,7 +969,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                             </span>
                           )}
 
-                          <HandIcon hand={hand} size={64} />
+                          <HandIcon hand={hand} skinId={activeChooser.skinId} size={64} />
                           <span className="font-display mt-2 text-xl text-black sm:text-2xl">
                             {meta.label}
                           </span>
@@ -1052,6 +1087,40 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </div>
             )}
 
+            {/* Match Reward Settlement Card (Coins & Rating) */}
+            {isRemoteLike && (rewardLoading || matchReward) && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#FFF3B0] px-4 py-2 text-xs font-black text-black shadow-[3px_3px_0px_#111] sm:text-sm">
+                {rewardLoading ? (
+                  <span className="inline-flex items-center gap-1">
+                    <CoinIcon className="h-4 w-4 shrink-0" /> 보상 정산 중...
+                  </span>
+                ) : matchReward ? (
+                  <>
+                    <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-2 py-0.5 font-num">
+                      <CoinIcon className="h-3.5 w-3.5 shrink-0" /> +{matchReward.granted_coins} 코인
+                    </span>
+                    {matchReward.daily_bonus_applied && (
+                      <span className="rounded border border-black bg-[#FF4D4D] px-2 py-0.5 text-white">
+                        🎁 일일 첫 승리 보너스 +50!
+                      </span>
+                    )}
+                    {matchReward.rating_delta !== 0 && (
+                      <span
+                        className={`rounded border border-black px-2 py-0.5 font-num text-white ${
+                          matchReward.rating_delta > 0 ? 'bg-[#2563EB]' : 'bg-neutral-700'
+                        }`}
+                      >
+                        ⭐ 레이팅 {matchReward.rating_delta > 0 ? `+${matchReward.rating_delta}` : matchReward.rating_delta} ({matchReward.new_rating})
+                      </span>
+                    )}
+                    {state.forfeitLoser === mySlot && matchReward.granted_coins === 0 && (
+                      <span className="text-[11px] text-[#B91C1C]">(이탈 패배 보상 없음)</span>
+                    )}
+                  </>
+                ) : null}
+              </div>
+            )}
+
             {/* Final Equipped Augments Summary */}
             <div className="mt-3 grid w-full max-w-2xl grid-cols-1 gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-2.5">
               {[
@@ -1102,24 +1171,38 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             )}
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:mt-6 sm:gap-3">
-              <button
-                type="button"
-                disabled={mode === 'online' && (myRematchReady || disconnectedNotice)}
-                onClick={() => {
-                  sound.playAugmentPick('epic');
-                  onRematch();
-                }}
-                className={`brutal-btn flex items-center gap-2 rounded-xl px-5 py-2.5 font-display text-lg sm:px-7 sm:py-3.5 sm:text-2xl ${
-                  mode === 'online' && myRematchReady
-                    ? 'bg-[#22C55E] text-white'
-                    : 'bg-[#FFD60A] text-black'
-                }`}
-              >
-                <RotateCcw className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
-                {mode === 'online' && myRematchReady
-                  ? 'Ready! 상대방 대기 중...'
-                  : '다시 대결하기!'}
-              </button>
+              {isRandomMatch ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playAugmentPick('epic');
+                    onNewRandomMatch();
+                  }}
+                  className="brutal-btn flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 font-display text-lg text-black sm:px-7 sm:py-3.5 sm:text-2xl"
+                >
+                  <RotateCcw className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
+                  🌐 새 랜덤 매치
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={mode === 'online' && (myRematchReady || disconnectedNotice)}
+                  onClick={() => {
+                    sound.playAugmentPick('epic');
+                    onRematch();
+                  }}
+                  className={`brutal-btn flex items-center gap-2 rounded-xl px-5 py-2.5 font-display text-lg sm:px-7 sm:py-3.5 sm:text-2xl ${
+                    mode === 'online' && myRematchReady
+                      ? 'bg-[#22C55E] text-white'
+                      : 'bg-[#FFD60A] text-black'
+                  }`}
+                >
+                  <RotateCcw className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
+                  {mode === 'online' && myRematchReady
+                    ? 'Ready! 상대방 대기 중...'
+                    : '다시 대결하기!'}
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1147,7 +1230,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           pickedId={draftPicked}
           rerollsLeft={draftPlayer.rerollsLeft}
           draftTimeoutCount={draftPlayer.draftTimeoutCount ?? 0}
-          waitingForOpponent={mode === 'online' && draftPicked !== null}
+          waitingForOpponent={isRemoteLike && draftPicked !== null}
           onSelect={(augId, isTimeout) => onPickAugment(draftSlot, augId, isTimeout)}
           onReroll={() => onRerollAugment(draftSlot)}
         />

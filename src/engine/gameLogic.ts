@@ -11,6 +11,7 @@ import {
   PlayerSlot,
   PlayerState,
   RoundResolution,
+  SkinId,
 } from '../types/game';
 
 export const BASE_HP = 100;
@@ -18,10 +19,24 @@ export const BASE_DAMAGE = 20;
 export const ROUND_TIMER_SECONDS = 10;
 export const DRAFT_TIMER_SECONDS = 30;
 
-export function createInitialPlayer(slot: PlayerSlot, name: string): PlayerState {
+export function generateRoomToken(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `m-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+}
+
+export function createInitialPlayer(
+  slot: PlayerSlot,
+  name: string,
+  skinId: SkinId = 'default',
+  rating?: number,
+): PlayerState {
   return {
     slot,
     name,
+    skinId,
+    rating,
     hp: BASE_HP,
     maxHp: BASE_HP,
     augments: [],
@@ -153,14 +168,22 @@ export function createInitialMatchState(
   p2Name: string,
   mode: GameMode,
   rng: () => number = Math.random,
+  options?: {
+    p1Skin?: SkinId;
+    p2Skin?: SkinId;
+    p1Rating?: number;
+    p2Rating?: number;
+    roomToken?: string;
+  },
 ): MatchState {
-  const p1 = createInitialPlayer('p1', p1Name);
-  const p2 = createInitialPlayer('p2', p2Name);
+  const p1 = createInitialPlayer('p1', p1Name, options?.p1Skin ?? 'default', options?.p1Rating);
+  const p2 = createInitialPlayer('p2', p2Name, options?.p2Skin ?? 'default', options?.p2Rating);
   const sharedTierSlots = rollTierSlots(1, rng);
 
   return {
     round: 1,
     phase: 'augment_draft',
+    roomToken: options?.roomToken ?? generateRoomToken(),
     p1,
     p2,
     consecutiveDraws: 0,
