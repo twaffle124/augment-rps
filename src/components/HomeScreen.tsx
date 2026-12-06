@@ -260,19 +260,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </button>
           )}
 
-          {/* Skin Shop Button */}
-          <button
-            type="button"
-            onClick={() => {
-              sound.playClick();
-              onOpenShop();
-            }}
-            className="brutal-btn flex items-center gap-1.5 rounded-lg bg-[#FFD60A] px-3 py-1.5 text-xs font-black text-black sm:text-sm"
-          >
-            <Palette className="h-4 w-4 stroke-[2.5]" />
-            <span>스킨 상점</span>
-          </button>
-
           {/* Augment Codex Button */}
           <button
             type="button"
@@ -662,8 +649,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </main>
 
-      {/* Bottom Game Guide & Settings Buttons */}
-      <footer className="mt-4 flex items-center justify-center gap-3">
+      {/* Bottom Game Guide, Skin Shop & Settings Buttons */}
+      <footer className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => {
@@ -674,6 +661,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         >
           <HelpCircle className="h-4 w-4 stroke-[2.8]" />
           <span>게임 설명</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            onOpenShop();
+          }}
+          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 text-sm font-black text-black"
+        >
+          <Palette className="h-4 w-4 stroke-[2.8]" />
+          <span>스킨 상점</span>
         </button>
 
         <button

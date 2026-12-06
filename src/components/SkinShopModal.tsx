@@ -41,7 +41,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   const selectedSkin = SKIN_MAP[selectedSkinId];
   const isLoggedInProfile = Boolean(profile);
   const isOwned = profile ? profile.owned_skins.includes(selectedSkinId) : selectedSkinId === 'default';
-  const isEquipped = profile ? profile.equipped_skin === selectedSkinId : false;
+  const isEquipped = profile ? profile.equipped_skin === selectedSkinId : selectedSkinId === 'default';
   const canAfford = profile ? profile.coins >= selectedSkin.price : false;
   const selectedTier = TIER_META[selectedSkin.tier];
 
@@ -191,13 +191,13 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 </div>
               )}
 
-              {!isLoggedInProfile ? (
+              {!isLoggedInProfile && !isEquipped ? (
                 <button
                   type="button"
                   disabled
                   className="brutal-btn w-full rounded-xl bg-[#E5E0D5] py-3 font-display text-lg text-neutral-600"
                 >
-                  {selectedSkin.price === 0 ? '기본 스킨 (로그인 후 장착)' : '로그인 후 구매 가능'}
+                  로그인 후 구매 가능
                 </button>
               ) : isEquipped ? (
                 <button
@@ -206,7 +206,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   className="brutal-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#22C55E] py-3 font-display text-lg text-white"
                 >
                   <Check className="h-5 w-5 stroke-[3]" />
-                  현재 장착 중
+                  {isLoggedInProfile ? '현재 장착 중' : '장착됨'}
                 </button>
               ) : isOwned ? (
                 <button
@@ -246,7 +246,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
             {SKINS.map((skin) => {
               const tier = TIER_META[skin.tier];
               const owned = profile ? profile.owned_skins.includes(skin.id) : skin.id === 'default';
-              const equipped = profile ? profile.equipped_skin === skin.id : false;
+              const equipped = profile ? profile.equipped_skin === skin.id : skin.id === 'default';
               const selected = selectedSkinId === skin.id;
 
               return (
