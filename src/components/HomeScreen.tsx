@@ -369,9 +369,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <Wifi className="h-3.5 w-3.5 stroke-[3]" />
                       WebRTC P2P
                     </span>
-                    <span className="rounded-lg border-2 border-black bg-white px-2 py-0.5 font-num text-xs font-black text-black">
-                      4자리 코드
-                    </span>
                   </div>
 
                   <h2 className="font-display text-3xl leading-tight sm:text-4xl">
@@ -402,9 +399,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
                       <Users className="h-3.5 w-3.5 stroke-[3]" />
                       OFFLINE 2P
-                    </span>
-                    <span className="rounded-lg border-2 border-black bg-white px-2 py-0.5 font-num text-xs font-black text-black">
-                      즉시 시작
                     </span>
                   </div>
 
