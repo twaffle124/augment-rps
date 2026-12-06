@@ -429,7 +429,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </button>
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                 <Wifi className="h-5 w-5 shrink-0 stroke-[3] text-[#2563EB]" />
-                <h2 className="font-display truncate text-lg sm:text-2xl">친구와 온라인 대전</h2>
+                <h2 className="font-display truncate text-lg sm:text-2xl">비공개 대전</h2>
               </div>
               <div className="hidden sm:block sm:w-14" />
             </div>
@@ -529,12 +529,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col justify-between rounded-xl border-[3px] border-black bg-[#F4F1EA] p-4 shadow-[4px_4px_0px_#111]">
                   <div>
-                    <span className="rounded border-2 border-black bg-[#2563EB] px-2 py-0.5 text-[11px] font-black text-white">
+                    <span className="rounded border-2 border-black bg-[#FF4D4D] px-2 py-0.5 text-[11px] font-black text-white">
                       HOST
                     </span>
                     <h3 className="font-display mt-2 text-2xl">새 방 만들기</h3>
                     <p className="mt-1 text-xs font-bold text-neutral-700">
-                      4자리 방 코드를 발급받고 친구를 초대합니다.
+                      방 코드를 발급받고 친구를 초대합니다.
                     </p>
                   </div>
                   <button
@@ -544,20 +544,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       sound.playTokenPlace();
                       onCreateOnlineRoom(myName.trim() || '호스트');
                     }}
-                    className="brutal-btn mt-5 w-full rounded-xl bg-[#2563EB] py-3 font-display text-lg text-white"
+                    className="brutal-btn mt-5 w-full rounded-xl bg-[#FF4D4D] py-3 font-display text-lg text-white"
                   >
-                    {onlineStatus === 'creating' ? '방 생성 중...' : '4자리 방 생성하기'}
+                    {onlineStatus === 'creating' ? '방 생성 중...' : '방 코드 생성하기'}
                   </button>
                 </div>
 
                 <div className="flex flex-col justify-between rounded-xl border-[3px] border-black bg-[#F4F1EA] p-4 shadow-[4px_4px_0px_#111]">
                   <div>
-                    <span className="rounded border-2 border-black bg-[#FF4D4D] px-2 py-0.5 text-[11px] font-black text-white">
+                    <span className="rounded border-2 border-black bg-[#2563EB] px-2 py-0.5 text-[11px] font-black text-white">
                       GUEST
                     </span>
                     <h3 className="font-display mt-2 text-2xl">방 코드로 입장</h3>
                     <p className="mt-1 text-xs font-bold text-neutral-700">
-                      친구에게 받은 4자리 숫자를 입력하세요.
+                      친구에게 받은 방 코드를 입력하세요.
                     </p>
                     <input
                       type="text"
@@ -583,11 +583,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       sound.playTokenPlace();
                       onJoinOnlineRoom(joinCode, myName.trim() || '게스트');
                     }}
-                    className={`brutal-btn mt-4 w-full rounded-xl py-3 font-display text-lg text-black ${
-                      joinCode.length === 4 ? 'bg-[#FFD60A]' : 'bg-[#E5E0D5]'
+                    className={`brutal-btn mt-4 w-full rounded-xl py-3 font-display text-lg ${
+                      joinCode.length === 4
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-[#E5E0D5] text-black'
                     }`}
                   >
-                    {onlineStatus === 'joining' ? '연결 중...' : '방 입장하기!'}
+                    {onlineStatus === 'joining' ? '연결 중...' : '입장하기!'}
                   </button>
                 </div>
               </div>
@@ -608,8 +610,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 뒤로
               </button>
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                <Users className="h-5 w-5 shrink-0 stroke-[3] text-[#FF4D4D]" />
-                <h2 className="font-display truncate text-lg sm:text-2xl">로컬 2인 대전</h2>
+                <Users className="h-5 w-5 shrink-0 stroke-[3] text-[#2563EB]" />
+                <h2 className="font-display truncate text-lg sm:text-2xl">오프라인 대전</h2>
               </div>
               <div className="hidden sm:block sm:w-14" />
             </div>
@@ -925,7 +927,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="space-y-3 overflow-y-auto p-5 text-xs font-bold leading-relaxed text-neutral-800 sm:text-sm">
               <p className="rounded-xl border-2 border-black bg-[#FFF3B0] p-3 text-black">
                 매 2라운드마다 랜덤 증강 카드를 장착해 가위바위보의 규칙을 뒤집는 전략 심리 대전!
-                온라인 랜덤 매치, 친구 P2P 대전, 로컬 2인 대전을 모두 즐길 수 있습니다.
+                랭크전, 비공개 대전, 오프라인 대전을 모두 즐길 수 있습니다.
               </p>
 
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
@@ -938,7 +940,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>제한 시간:</strong> 패 선택 10초, 증강 선택 20초입니다. (온라인에서 증강 시간 초과 2회 누적 시 이탈 패배 처리)
                   </li>
                   <li>
-                    • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R…)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)
+                    • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R, ...)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)
                   </li>
                   <li>
                     • <strong>최대 라운드:</strong> 30라운드까지 결판이 나지 않으면 무승부로 종료됩니다.
