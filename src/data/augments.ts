@@ -137,7 +137,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'MIND GAMES',
     tier: 'common',
     icon: '🎭',
-    shortTag: '예고 블러핑 / 적중 +8',
+    shortTag: '블러핑 / 적중 +8',
     description: '상대에게 낼 손을 예고할 수 있으며, 예고한 손으로 승리 시 피해량이 8 증가합니다.',
   },
   {
@@ -184,7 +184,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'NOW FOR REAL',
     tier: 'rare',
     icon: '🔥',
-    shortTag: '체력≤30 1.75배',
+    shortTag: '체력 ≤ 30 1.75배',
     description: '내 체력이 30 이하일 때 승리 피해량이 1.75배로 증가합니다.',
   },
   {
@@ -240,7 +240,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'ANGRY BERSERKER',
     tier: 'epic',
     icon: '💢',
-    shortTag: '잃은체력10당 +3',
+    shortTag: '잃은 체력 10마다 +3',
     description: '잃은 체력 10마다 승리 시 피해량이 3 증가합니다. (최대 +27)',
   },
 
@@ -251,7 +251,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'LAST SPARK',
     tier: 'legendary',
     icon: '🦅',
-    shortTag: '1회 부활+반격 10',
+    shortTag: '부활 / 피해 10',
     description: '체력이 0 이하가 되면 체력 20으로 부활 후 상대에게 반격 피해 10을 입힙니다. (1회)',
   },
   {
