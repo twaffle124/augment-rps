@@ -908,10 +908,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }}
         >
           <div
-            className="brutal-card w-full max-w-lg rounded-2xl bg-[#F4F1EA] p-5 sm:p-6"
+            className="brutal-card flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-[#F4F1EA]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between border-b-[3px] border-black pb-3">
+            <div className="flex shrink-0 items-center justify-between border-b-[3px] border-black bg-[#FFD60A] px-5 py-3.5">
               <h2 className="font-display text-2xl text-black">게임 설명</h2>
               <button
                 type="button"
@@ -926,31 +926,59 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </button>
             </div>
 
-            <div className="space-y-3 text-sm font-bold leading-relaxed text-neutral-800">
-              <p className="rounded-xl border-2 border-black bg-[#FFD60A] p-3 text-black">
-                매 2라운드마다 랜덤 증강 카드를 장착해 규칙을 뒤집어라! 친구와 WebRTC 실시간 대전, 온라인
-                랜덤 매치, 로컬 2인 대전을 즐겨보세요.
+            <div className="space-y-3 overflow-y-auto p-5 text-xs font-bold leading-relaxed text-neutral-800 sm:text-sm">
+              <p className="rounded-xl border-2 border-black bg-[#FFF3B0] p-3 text-black">
+                매 2라운드마다 랜덤 증강 카드를 장착해 가위바위보의 규칙을 뒤집는 전략 심리 대전!
+                온라인 랜덤 매치, 친구 P2P 대전, 로컬 2인 대전을 모두 즐길 수 있습니다.
               </p>
-              <ul className="space-y-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
-                <li>
-                  • <strong>기본 체력:</strong> 양쪽 모두 100으로 시작합니다.
-                </li>
-                <li>
-                  • <strong>기본 전투:</strong> 승리 시 피해량 20, 무승부 시 피해량 0입니다.
-                </li>
-                <li>
-                  • <strong>제한 시간:</strong> 라운드당 10초 안에 패를 선택해야 합니다.
-                </li>
-                <li>
-                  • <strong>증강 드래프트:</strong> 게임 시작(1R)과 이후 매 2라운드(3R, 5R…)마다 3장 중 1장을
-                  선택합니다. (매치당 리롤 1회 가능)
-                </li>
-                <li>
-                  • <strong>랜덤 매치 보상:</strong> 승리 시 +30 코인(일일 첫 승리 +50 보너스)·레이팅 +20,
-                  패배 시 +10 코인(이탈 패배 0 코인)·레이팅 -15. 모은 코인으로 스킨 상점에서 전용 손 스킨을
-                  구매할 수 있습니다!
-                </li>
-              </ul>
+
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
+                <h3 className="font-display mb-2 text-base text-black">⚔️ 기본 규칙 & 증강</h3>
+                <ul className="space-y-1.5">
+                  <li>
+                    • <strong>체력 · 피해량:</strong> 양쪽 체력 100으로 시작하며, 기본 승리 피해량은 20입니다.
+                  </li>
+                  <li>
+                    • <strong>제한 시간:</strong> 패 선택 10초, 증강 선택 20초입니다. (온라인에서 증강 시간 초과 2회 누적 시 이탈 패배 처리)
+                  </li>
+                  <li>
+                    • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R…)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)
+                  </li>
+                  <li>
+                    • <strong>심리전 예고:</strong> 패 선택 전 상대에게 내가 낼 패를 예고해 심리전을 걸 수 있습니다.
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
+                <h3 className="font-display mb-2 text-base text-black">🌐 대전 모드 안내</h3>
+                <ul className="space-y-1.5">
+                  <li>
+                    • <strong>온라인 랜덤 매치 (로그인):</strong> 비슷한 레이팅의 상대와 1:1 매칭! 7초 내 미매칭 시 지능형 AI와 즉시 대전합니다.
+                  </li>
+                  <li>
+                    • <strong>친구와 온라인 대전:</strong> 로그인 없이도 4자리 방 코드로 실시간 1:1 대결이 가능합니다.
+                  </li>
+                  <li>
+                    • <strong>로컬 2인 대전:</strong> 한 기기에서 가림막 화면으로 번갈아 패를 고르는 오프라인 대전입니다.
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
+                <h3 className="font-display mb-2 text-base text-black">🪙 코인 보상 & 🎨 스킨 상점</h3>
+                <ul className="space-y-1.5">
+                  <li>
+                    • <strong>랜덤 매치:</strong> 승리 <strong>+30 코인</strong>(일일 첫 승리 <strong>+50 추가!</strong>) · 레이팅 +20 / 패배 +10 코인(이탈 패배 0) · 레이팅 -15 / 무승부 +10 코인
+                  </li>
+                  <li>
+                    • <strong>친구 대전:</strong> 로그인 상태에서 승리 시 <strong>+10 코인</strong> 지급
+                  </li>
+                  <li>
+                    • <strong>스킨 상점:</strong> 모은 코인으로 전용 손 스킨을 미리보고 구매·장착하면 온라인 대전 시 상대 화면에도 적용됩니다.
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
