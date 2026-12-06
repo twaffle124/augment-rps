@@ -128,7 +128,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'FIRST AID',
     tier: 'common',
     icon: '🩹',
-    shortTag: '즉시+10 / 승+5',
+    shortTag: '체력 +10 / 승 +5',
     description: '즉시 체력 10 회복, 라운드 승리 시마다 체력을 5 회복합니다.',
   },
   {
