@@ -326,7 +326,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 sound.playCardFlip();
                 onStartRandomMatch();
               }}
-              className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FFD60A] p-5 text-left text-black sm:flex-row sm:items-center sm:p-6"
+              className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FF4D4D] p-5 text-left text-white sm:flex-row sm:items-center sm:p-6"
             >
               <div className="sm:pr-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -342,7 +342,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <h2 className="font-display text-3xl leading-tight sm:text-4xl">
                   🌐 온라인 랜덤 매치
                 </h2>
-                <p className="mt-1.5 text-sm font-bold text-neutral-800">
+                <p className="mt-1.5 text-sm font-bold text-red-50">
                   실시간으로 비슷한 레이팅의 상대와 1:1 매칭! 10초 내 미매칭 시 지능형 AI와 즉시 대전합니다.
                 </p>
               </div>
@@ -361,11 +361,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   sound.playCardFlip();
                   setSubView('online');
                 }}
-                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#2563EB] p-5 text-left text-white sm:p-6"
+                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FFD60A] p-5 text-left text-black sm:p-6"
               >
                 <div>
                   <div className="mb-3 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
                       <Wifi className="h-3.5 w-3.5 stroke-[3]" />
                       WebRTC P2P
                     </span>
@@ -377,12 +377,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <h2 className="font-display text-3xl leading-tight sm:text-4xl">
                     친구와 온라인 대전
                   </h2>
-                  <p className="mt-2 text-sm font-bold text-blue-100 leading-relaxed">
+                  <p className="mt-2 text-sm font-bold text-neutral-800 leading-relaxed">
                     별도 서버 없이 4자리 방 코드를 생성하고 공유하세요!
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-[#FFD60A]">
+                <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-black group-hover:text-[#FFD60A]">
                   <span className="font-display text-lg">방 만들기 / 코드 입장</span>
                   <span className="font-num text-xl font-black">→</span>
                 </div>
@@ -395,7 +395,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   sound.playCardFlip();
                   setSubView('local');
                 }}
-                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#FF4D4D] p-5 text-left text-white sm:p-6"
+                className="brutal-card-interactive group flex flex-col justify-between rounded-2xl bg-[#2563EB] p-5 text-left text-white sm:p-6"
               >
                 <div>
                   <div className="mb-3 flex items-center justify-between">
@@ -411,7 +411,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <h2 className="font-display text-3xl leading-tight sm:text-4xl">
                     로컬 2인 대전
                   </h2>
-                  <p className="mt-2 text-sm font-bold text-red-100 leading-relaxed">
+                  <p className="mt-2 text-sm font-bold text-blue-100 leading-relaxed">
                     오프라인 로컬 대전! P1과 P2가 가림막 화면으로 번갈아 패를 선택해 대결합니다.
                   </p>
                 </div>
