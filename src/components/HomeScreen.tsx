@@ -392,7 +392,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <div>
                   <div className="mb-3 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
                       <Users className="h-3.5 w-3.5 stroke-[3]" />
                       OFFLINE 2P
                     </span>
@@ -406,7 +406,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-[#FFD60A]">
+                <div className="mt-5 flex items-center justify-between rounded-xl border-[3px] border-black bg-[#FFFDF7] px-4 py-2.5 text-black shadow-[3px_3px_0px_#111] transition-colors group-hover:bg-black group-hover:text-[#FFD60A]">
                   <span className="font-display text-lg">로컬 2인전 시작</span>
                   <span className="font-num text-xl font-black">→</span>
                 </div>
@@ -682,7 +682,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             setWithdrawError(null);
             setSettingsOpen(true);
           }}
-          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 text-sm font-black text-black"
+          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
         >
           <Settings className="h-4 w-4 stroke-[2.8]" />
           <span>설정</span>
@@ -697,11 +697,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <Globe className="h-9 w-9 animate-spin stroke-[2.5] text-black" />
             </div>
 
-            <span className="inline-block rounded-lg border-2 border-black bg-black px-3 py-0.5 font-num text-xs font-black text-[#FFD60A]">
-              MATCHMAKING · {randomMatchElapsed}s / 7s
-            </span>
-
-            <h2 className="font-display mt-3 text-3xl text-black">상대를 찾는 중...</h2>
+            <h2 className="font-display text-3xl text-black">상대를 찾는 중...</h2>
             <p className="mt-1.5 text-xs font-bold text-neutral-700 sm:text-sm">
               내 레이팅(⭐ {profile?.rating ?? 0})과 비슷한 대결 상대를 실시간 탐색하고 있습니다.
             </p>

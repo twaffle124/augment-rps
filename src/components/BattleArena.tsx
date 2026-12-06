@@ -375,7 +375,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       if (maxCount > 0) {
         const mostUsed = ALL_HANDS.filter((h) => oppHist[h] === maxCount);
         if (mostUsed.includes(HAND_META[hand].beats)) {
-          bonuses.push('카운터+7');
+          bonuses.push('+7');
         }
       }
     }
@@ -745,7 +745,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               <div className="mb-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#F4F1EA] px-3 py-2 shadow-[3px_3px_0px_#111]">
                 <div className="flex items-center gap-1 text-xs font-black text-black">
                   <BarChart3 className="h-4 w-4 stroke-[2.8] text-[#2563EB]" />
-                  <span>전투력 측정기 ({activeOpponent.name} 패 비율):</span>
+                  <span>전투력 측정기:</span>
                 </div>
                 {oppTotalHands === 0 ? (
                   <span className="text-xs font-bold text-neutral-500">아직 기록 없음 (0회)</span>
