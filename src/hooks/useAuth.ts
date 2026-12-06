@@ -56,9 +56,11 @@ export function useAuth() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [needsNickname, setNeedsNickname] = useState<boolean>(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const fetchProfile = useCallback(async (uid: string) => {
     if (!supabase) return null;
+    setProfileError(null);
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
@@ -67,6 +69,7 @@ export function useAuth() {
 
     if (error) {
       console.error('Failed to fetch profile:', error.message);
+      setProfileError(error.message);
       return null;
     }
 
@@ -90,29 +93,15 @@ export function useAuth() {
 
     let active = true;
 
-    supabase.auth.getSession().then(async ({ data }) => {
+    supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
-      const currentUser = data.session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        await fetchProfile(currentUser.id);
-      } else {
-        setProfile(null);
-        setNeedsNickname(false);
-      }
-      if (active) setLoading(false);
+      setUser(data.session?.user ?? null);
+      setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      const nextUser = session?.user ?? null;
-      setUser(nextUser);
-      if (nextUser) {
-        await fetchProfile(nextUser.id);
-      } else {
-        setProfile(null);
-        setNeedsNickname(false);
-      }
+      setUser(session?.user ?? null);
       setLoading(false);
     });
 
@@ -120,7 +109,17 @@ export function useAuth() {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [fetchProfile]);
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setProfile(null);
+      setNeedsNickname(false);
+      setProfileError(null);
+      return;
+    }
+    void fetchProfile(user.id);
+  }, [user, fetchProfile]);
 
   const signInWithGoogle = useCallback(async (): Promise<{ error?: string }> => {
     if (!supabase) {
@@ -332,6 +331,7 @@ export function useAuth() {
     profile,
     loading,
     needsNickname,
+    profileError,
     isSupabaseConfigured,
     signInWithGoogle,
     signInWithEmail,
@@ -339,6 +339,7 @@ export function useAuth() {
     signOut,
     createProfile,
     refreshProfile: () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
+    openNicknameSetup: () => setNeedsNickname(true),
     buySkin,
     equipSkin,
     claimMatchReward,

@@ -871,8 +871,13 @@ export function App() {
   };
 
   const handleOpenShop = () => {
-    if (!auth.user || !auth.profile) {
+    if (!auth.user) {
       handleOpenAuth('스킨 상점은 로그인 후 이용할 수 있습니다.');
+      return;
+    }
+    if (!auth.profile) {
+      void auth.refreshProfile();
+      auth.openNicknameSetup();
       return;
     }
     setShopOpen(true);
@@ -913,8 +918,13 @@ export function App() {
   }, [auth.profile, auth.user?.id, clearMatchmakingTimers, updateMatchState, updateMode]);
 
   const handleStartRandomMatch = useCallback(() => {
-    if (!auth.user || !auth.profile) {
+    if (!auth.user) {
       handleOpenAuth('온라인 랜덤 매치는 로그인 후 이용할 수 있습니다.');
+      return;
+    }
+    if (!auth.profile) {
+      void auth.refreshProfile();
+      auth.openNicknameSetup();
       return;
     }
 
@@ -1027,7 +1037,7 @@ export function App() {
       if (!mmActiveRef.current) return;
       launchAiFallbackMatch();
     }, 10_000);
-  }, [auth.user, auth.profile, cleanupPeer, handleNetMessage, launchAiFallbackMatch, updateMode]);
+  }, [auth, cleanupPeer, handleNetMessage, launchAiFallbackMatch, updateMode]);
 
   const handleCancelRandomMatch = useCallback(() => {
     cleanupPeer();
@@ -1427,6 +1437,8 @@ export function App() {
           profile={auth.profile}
           authLoading={auth.loading}
           isLoggedIn={Boolean(auth.user)}
+          profileError={auth.profileError}
+          onOpenNickname={auth.openNicknameSetup}
           equippedSkin={auth.profile?.equipped_skin ?? 'default'}
           randomMatchSearching={randomSearching}
           randomMatchElapsed={randomElapsed}

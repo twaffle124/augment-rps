@@ -30,6 +30,8 @@ interface HomeScreenProps {
   profile: UserProfile | null;
   authLoading: boolean;
   isLoggedIn: boolean;
+  profileError?: string | null;
+  onOpenNickname?: () => void;
   equippedSkin: SkinId;
   randomMatchSearching: boolean;
   randomMatchElapsed: number;
@@ -57,6 +59,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   profile,
   authLoading,
   isLoggedIn,
+  profileError,
+  onOpenNickname,
   equippedSkin,
   randomMatchSearching,
   randomMatchElapsed,
@@ -195,6 +199,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   {profile.coins.toLocaleString()}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onSignOut();
+                }}
+                title="로그아웃"
+                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-black text-neutral-700"
+              >
+                <LogOut className="h-3.5 w-3.5 stroke-[2.8]" />
+                <span className="hidden sm:inline">로그아웃</span>
+              </button>
+            </div>
+          ) : isLoggedIn ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onOpenNickname?.();
+                }}
+                title={profileError ?? '닉네임을 설정하고 프로필을 생성하세요.'}
+                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFD60A] px-2.5 py-1.5 text-xs font-black text-black"
+              >
+                <span>{profileError ? '프로필 오류 (재시도)' : '닉네임 설정'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
