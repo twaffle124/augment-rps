@@ -17,6 +17,8 @@ import {
   LogOut,
   Trash2,
   FileText,
+  Trophy,
+  Download,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
@@ -24,6 +26,7 @@ import { CoinIcon } from './CoinIcon';
 import { LegalModal } from './LegalModal';
 import { AUGMENTS } from '../data/augments';
 import { sound } from '../utils/sound';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 
 interface HomeScreenProps {
   muted: boolean;
@@ -47,6 +50,8 @@ interface HomeScreenProps {
   onOpenShop: () => void;
   onOpenMissions: () => void;
   claimableMissionCount?: number;
+  onOpenStats: (tab: 'stats' | 'achievements') => void;
+  claimableAchievementCount?: number;
   onStartRandomMatch: () => void;
   onCancelRandomMatch: () => void;
   onStartLocal: (p1Name: string, p2Name: string) => void;
@@ -80,6 +85,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenShop,
   onOpenMissions,
   claimableMissionCount = 0,
+  onOpenStats,
+  claimableAchievementCount = 0,
   onStartRandomMatch,
   onCancelRandomMatch,
   onStartLocal,
@@ -102,6 +109,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
+  const pwa = usePwaInstall();
 
   useEffect(() => {
     if (profile?.nickname) {
@@ -193,7 +201,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </span>
         ) : isLoggedIn && profile ? (
           <>
-            <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 text-xs font-black shadow-[2px_2px_0px_#111] sm:gap-2 sm:px-3">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onOpenStats('stats');
+              }}
+              title="내 전적 · 업적 보기"
+              className="brutal-btn inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:gap-2 sm:px-3"
+            >
               <span className="max-w-[68px] truncate text-black sm:max-w-[110px]">
                 {profile.nickname}
               </span>
@@ -204,7 +220,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <CoinIcon className="h-3.5 w-3.5 shrink-0" />
                 {profile.coins.toLocaleString()}
               </span>
-            </div>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -714,6 +730,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           type="button"
           onClick={() => {
             sound.playClick();
+            onOpenStats(claimableAchievementCount > 0 ? 'achievements' : 'stats');
+          }}
+          className="brutal-btn relative inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
+        >
+          <Trophy className="h-4 w-4 stroke-[2.8]" />
+          <span>전적 · 업적</span>
+          {claimableAchievementCount > 0 && (
+            <span
+              className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white shadow-[1px_1px_0px_#111]"
+              aria-label={`수령 가능한 업적 ${claimableAchievementCount}개`}
+            >
+              {claimableAchievementCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
             onOpenShop();
           }}
           className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
@@ -892,6 +928,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   {settings.hapticEnabled ? '켜짐' : '꺼짐'}
                 </button>
               </div>
+
+              {/* PWA App Install */}
+              {!pwa.isStandalone && (pwa.canInstall || pwa.isIos) && (
+                <div className="rounded-xl border-2 border-black bg-[#FFF3B0] px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-sm font-black text-black">
+                        <Download className="h-4 w-4 stroke-[2.6]" />
+                        <span>앱으로 설치 (PWA)</span>
+                      </div>
+                      <div className="mt-0.5 text-xs font-bold text-neutral-700">
+                        {pwa.canInstall
+                          ? '홈 화면에 추가해 전체 화면 앱처럼 실행할 수 있어요.'
+                          : 'Safari 하단 [공유] 버튼 → [홈 화면에 추가]를 눌러 설치하세요.'}
+                      </div>
+                    </div>
+                    {pwa.canInstall && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          void pwa.promptInstall();
+                        }}
+                        className="brutal-btn shrink-0 rounded-lg bg-black px-3.5 py-1.5 text-xs font-black text-[#FFD60A]"
+                      >
+                        설치
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Terms & Privacy Policy Replay Buttons */}
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">

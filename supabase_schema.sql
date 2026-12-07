@@ -62,12 +62,13 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.matchmaking_queue ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.match_history ENABLE ROW LEVEL SECURITY;
 
--- Profiles policies
+-- Profiles policies (strictly own row for privacy until a public leaderboard RPC is added)
 DROP POLICY IF EXISTS "profiles_select_all" ON public.profiles;
-CREATE POLICY "profiles_select_all"
+DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
+CREATE POLICY "profiles_select_own"
   ON public.profiles FOR SELECT
   TO authenticated
-  USING (true);
+  USING (auth.uid() = id);
 
 -- Enforce safe initial values on profile creation (prevent client-forged starting coins/skins/rating)
 DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
@@ -174,15 +175,24 @@ BEGIN
     RAISE EXCEPTION 'Unauthorized: login required';
   END IF;
 
-  IF p_room_token IS NULL OR length(trim(p_room_token)) < 8 THEN
+  IF p_room_token IS NULL OR length(trim(p_room_token)) < 8 OR length(trim(p_room_token)) > 120 THEN
     RAISE EXCEPTION 'Invalid room token';
+  END IF;
+
+  -- Lock profile row first to serialize concurrent claims for the same user
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
   END IF;
 
   -- Per-player unique token prevents duplicate claims while allowing both players in a 1v1 match to claim
   v_claim_token := trim(p_room_token) || ':' || v_uid::text;
 
   IF EXISTS (SELECT 1 FROM public.match_history WHERE room_token = v_claim_token) THEN
-    SELECT * INTO v_profile FROM public.profiles WHERE id = v_uid;
     RETURN jsonb_build_object(
       'already_claimed', true,
       'granted_coins', 0,
@@ -191,15 +201,6 @@ BEGIN
       'new_coins', COALESCE(v_profile.coins, 0),
       'new_rating', COALESCE(v_profile.rating, 0)
     );
-  END IF;
-
-  SELECT * INTO v_profile
-  FROM public.profiles
-  WHERE id = v_uid
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Profile not found';
   END IF;
 
   -- Server-side anti-farming cooldown (20s minimum interval between match reward claims)
@@ -491,6 +492,7 @@ DECLARE
   v_req_date date;
   v_expected_reward int4;
   v_profile public.profiles%ROWTYPE;
+  v_claimed_today int4;
   v_new_coins int4;
 BEGIN
   IF v_uid IS NULL THEN
@@ -521,18 +523,7 @@ BEGIN
     RAISE EXCEPTION 'Mission reward mismatch';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM public.daily_mission_claims
-    WHERE user_id = v_uid AND mission_date = v_today AND mission_id = p_mission_id
-  ) THEN
-    SELECT * INTO v_profile FROM public.profiles WHERE id = v_uid;
-    RETURN jsonb_build_object(
-      'already_claimed', true,
-      'granted_coins', 0,
-      'new_coins', COALESCE(v_profile.coins, 0)
-    );
-  END IF;
-
+  -- Lock profile row first to prevent concurrent race conditions
   SELECT * INTO v_profile
   FROM public.profiles
   WHERE id = v_uid
@@ -540,6 +531,26 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.daily_mission_claims
+    WHERE user_id = v_uid AND mission_date = v_today AND mission_id = p_mission_id
+  ) THEN
+    RETURN jsonb_build_object(
+      'already_claimed', true,
+      'granted_coins', 0,
+      'new_coins', COALESCE(v_profile.coins, 0)
+    );
+  END IF;
+
+  -- Enforce max 3 daily mission claims per KST day (matches 3 assigned daily missions)
+  SELECT count(*) INTO v_claimed_today
+  FROM public.daily_mission_claims
+  WHERE user_id = v_uid AND mission_date = v_today;
+
+  IF v_claimed_today >= 3 THEN
+    RAISE EXCEPTION '오늘의 일일 미션(최대 3개)을 모두 수령했습니다.';
   END IF;
 
   v_new_coins := GREATEST(0, v_profile.coins + v_expected_reward);
@@ -560,6 +571,109 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.claim_daily_mission(text, text, int4) TO authenticated;
+
+-- ============================================================
+-- 5. ACHIEVEMENT CLAIMS TABLE & RPC (영구 업적 보상)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.achievement_claims (
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  achievement_id text NOT NULL,
+  reward_coins int4 NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, achievement_id)
+);
+
+ALTER TABLE public.achievement_claims ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "achievements_select_own" ON public.achievement_claims;
+CREATE POLICY "achievements_select_own"
+  ON public.achievement_claims FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+CREATE OR REPLACE FUNCTION public.claim_achievement(
+  p_achievement_id text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_expected_reward int4;
+  v_profile public.profiles%ROWTYPE;
+  v_new_coins int4;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: login required';
+  END IF;
+
+  -- Server-side achievement catalog validation
+  v_expected_reward := CASE p_achievement_id
+    WHEN 'first_win' THEN 30
+    WHEN 'wins_5' THEN 50
+    WHEN 'wins_20' THEN 100
+    WHEN 'streak_3' THEN 40
+    WHEN 'streak_5' THEN 80
+    WHEN 'rounds_50' THEN 50
+    WHEN 'rock_master' THEN 40
+    WHEN 'scissors_master' THEN 40
+    WHEN 'paper_master' THEN 40
+    WHEN 'phoenix_comeback' THEN 60
+    WHEN 'flawless_win' THEN 60
+    WHEN 'collector_3' THEN 50
+    ELSE NULL
+  END;
+
+  IF v_expected_reward IS NULL THEN
+    RAISE EXCEPTION 'Invalid achievement id: %', p_achievement_id;
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  -- Cross-check server-authoritative thresholds where available
+  IF p_achievement_id = 'collector_3'
+     AND (COALESCE(array_length(v_profile.owned_skins, 1), 0) + COALESCE(array_length(v_profile.owned_bgs, 1), 0)) < 3 THEN
+    RAISE EXCEPTION '업적 달성 조건을 아직 충족하지 않았습니다.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.achievement_claims
+    WHERE user_id = v_uid AND achievement_id = p_achievement_id
+  ) THEN
+    RETURN jsonb_build_object(
+      'already_claimed', true,
+      'granted_coins', 0,
+      'new_coins', COALESCE(v_profile.coins, 0)
+    );
+  END IF;
+
+  v_new_coins := GREATEST(0, v_profile.coins + v_expected_reward);
+
+  INSERT INTO public.achievement_claims (user_id, achievement_id, reward_coins)
+  VALUES (v_uid, p_achievement_id, v_expected_reward);
+
+  UPDATE public.profiles
+  SET coins = v_new_coins
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'already_claimed', false,
+    'granted_coins', v_expected_reward,
+    'new_coins', v_new_coins
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.claim_achievement(text) TO authenticated;
 
 -- ============================================================
 -- SECURITY RPC 3: delete_my_account (회원 탈퇴)
@@ -608,3 +722,7 @@ GRANT SELECT ON TABLE public.match_history TO authenticated;
 -- Daily mission claims: read-only for authenticated (writes happen strictly inside SECURITY DEFINER RPC)
 REVOKE ALL ON TABLE public.daily_mission_claims FROM anon, authenticated;
 GRANT SELECT ON TABLE public.daily_mission_claims TO authenticated;
+
+-- Achievement claims: read-only for authenticated (writes happen strictly inside SECURITY DEFINER RPC)
+REVOKE ALL ON TABLE public.achievement_claims FROM anon, authenticated;
+GRANT SELECT ON TABLE public.achievement_claims TO authenticated;

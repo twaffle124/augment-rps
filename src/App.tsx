@@ -48,6 +48,16 @@ import {
   recordMatchEndMissionProgress,
   recordRoundMissionProgress,
 } from './data/dailyMissions';
+import {
+  AchievementId,
+  PlayerStatsState,
+  countClaimableAchievements,
+  loadPlayerStats,
+  markAchievementClaimedLocal,
+  mergeServerClaimedAchievements,
+  recordMatchEndStats,
+  recordRoundStats,
+} from './data/statsAndAchievements';
 import { sound } from './utils/sound';
 import { HomeScreen } from './components/HomeScreen';
 import { BattleArena } from './components/BattleArena';
@@ -56,6 +66,7 @@ import { AuthModal } from './components/AuthModal';
 import { NicknameModal } from './components/NicknameModal';
 import { SkinShopModal } from './components/SkinShopModal';
 import { DailyMissionModal } from './components/DailyMissionModal';
+import { ProfileStatsModal } from './components/ProfileStatsModal';
 
 function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'choosing') {
@@ -122,9 +133,11 @@ export function App() {
   const [authReason, setAuthReason] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState<boolean>(false);
   const [missionsOpen, setMissionsOpen] = useState<boolean>(false);
+  const [statsModalTab, setStatsModalTab] = useState<'stats' | 'achievements' | null>(null);
   const [missionState, setMissionState] = useState<DailyMissionProgressState>(() =>
     loadDailyMissionState(),
   );
+  const [playerStats, setPlayerStats] = useState<PlayerStatsState>(() => loadPlayerStats());
   const recordedRoundsRef = useRef<Set<string>>(new Set());
   const recordedMatchMissionsRef = useRef<Set<string>>(new Set());
   const [settings, setSettings] = useState<GameSettings>(loadSettings);
@@ -314,7 +327,7 @@ export function App() {
     };
   }, [randomSearching, auth.user?.id, auth.accessToken]);
 
-  // Sync server-claimed daily missions when logged in
+  // Sync server-claimed daily missions & achievements when logged in
   useEffect(() => {
     if (!auth.user) return;
     void auth.fetchClaimedMissionsToday().then((claimedIds) => {
@@ -322,9 +335,14 @@ export function App() {
         setMissionState(mergeServerClaimedMissions(claimedIds));
       }
     });
-  }, [auth.user, auth.fetchClaimedMissionsToday]);
+    void auth.fetchClaimedAchievements().then((claimedIds) => {
+      if (claimedIds.length > 0) {
+        setPlayerStats(mergeServerClaimedAchievements(claimedIds));
+      }
+    });
+  }, [auth.user, auth.fetchClaimedMissionsToday, auth.fetchClaimedAchievements]);
 
-  // Track daily mission progress on each resolved round (works for both logged-in and guest)
+  // Track daily mission & player stats on each resolved round (works for both logged-in and guest)
   useEffect(() => {
     if (!matchState || matchState.phase !== 'revealing' || !matchState.lastResolution) return;
     const res = matchState.lastResolution;
@@ -335,10 +353,27 @@ export function App() {
     const activeSlot: PlayerSlot = mode === 'local' ? 'p1' : mySlot;
     const myHand = activeSlot === 'p1' ? res.p1Hand : res.p2Hand;
     const wonRound = res.winner === activeSlot;
+    const isDraw = res.winner === 'draw';
+    const damageDealt = activeSlot === 'p1' ? res.p2DamageTaken : res.p1DamageTaken;
+    const heal = activeSlot === 'p1' ? res.p1Heal : res.p2Heal;
+    const lucky = activeSlot === 'p1' ? res.p1Lucky : res.p2Lucky;
+    const phoenixRevived = activeSlot === 'p1' ? res.p1Phoenix : res.p2Phoenix;
+
     setMissionState(recordRoundMissionProgress(wonRound, myHand));
+    setPlayerStats(
+      recordRoundStats({
+        myHand,
+        wonRound,
+        isDraw,
+        damageDealt,
+        heal,
+        lucky,
+        phoenixRevived,
+      }),
+    );
   }, [matchState, mode, mySlot]);
 
-  // Track daily mission progress on match completion (excluding forfeit losses)
+  // Track daily mission & player stats on match completion (excluding forfeit losses for missions)
   useEffect(() => {
     if (!matchState || matchState.phase !== 'game_over') return;
     const token = matchState.roomToken;
@@ -346,9 +381,22 @@ export function App() {
     recordedMatchMissionsRef.current.add(token);
 
     const activeSlot: PlayerSlot = mode === 'local' ? 'p1' : mySlot;
+    const myPlayer = activeSlot === 'p1' ? matchState.p1 : matchState.p2;
     const wonMatch = matchState.matchWinner === activeSlot;
+    const isDraw = matchState.matchWinner === 'draw';
     const wasForfeitLoss = matchState.forfeitLoser === activeSlot;
+
     setMissionState(recordMatchEndMissionProgress(wonMatch, wasForfeitLoss));
+    setPlayerStats(
+      recordMatchEndStats({
+        wonMatch,
+        isDraw,
+        wasForfeitLoss,
+        myAugments: myPlayer.augments,
+        myFinalHp: myPlayer.hp,
+        phoenixUsed: myPlayer.phoenixUsed,
+      }),
+    );
   }, [matchState, mode, mySlot]);
 
   const handleClaimDailyMission = useCallback(
@@ -362,7 +410,23 @@ export function App() {
     [auth, missionState.date],
   );
 
+  const handleClaimAchievement = useCallback(
+    async (achievementId: AchievementId): Promise<{ error?: string }> => {
+      const res = await auth.claimAchievement(achievementId);
+      if (!res.error) {
+        setPlayerStats(markAchievementClaimedLocal(achievementId));
+      }
+      return res;
+    },
+    [auth],
+  );
+
   const claimableMissionCount = countClaimableMissions(missionState, Boolean(auth.user));
+  const claimableAchievementCount = countClaimableAchievements(
+    playerStats,
+    auth.profile,
+    Boolean(auth.user),
+  );
 
   // Open AuthModal automatically if OAuth redirect returned an error; close AuthModal once signed in
   useEffect(() => {
@@ -844,6 +908,10 @@ export function App() {
           case 'GUEST_PICK_AUGMENT': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'augment_draft' || cur.p2DraftPicked !== null) return;
+            // Validate Guest actually picked one of their offered draft choices (prevents augment injection)
+            if (typeof msg.augmentId !== 'string' || !cur.p2DraftChoices.includes(msg.augmentId)) {
+              return;
+            }
             let base = cur;
             if (msg.isTimeout) {
               base = applyDraftTimeout(base, 'p2');
@@ -870,15 +938,17 @@ export function App() {
           case 'SEND_BLUFF': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'choosing') return;
+            if (msg.hand !== 'rock' && msg.hand !== 'scissors' && msg.hand !== 'paper') return;
             sound.playTick(true);
-            const updated: MatchState =
-              msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
+            // Host only accepts bluff updates for Guest ('p2') to prevent slot spoofing
+            const updated: MatchState = { ...cur, p2Bluff: msg.hand };
             updateMatchState(updated);
             break;
           }
           case 'GUEST_COMMIT_HAND': {
             const cur = stateRef.current;
-            if (!cur || cur.phase !== 'choosing') return;
+            if (!cur || cur.phase !== 'choosing' || cur.p2Choice !== null) return;
+            if (msg.hand !== 'rock' && msg.hand !== 'scissors' && msg.hand !== 'paper') return;
             const updated: MatchState = { ...cur, p2Choice: msg.hand };
             updateMatchState(updated);
             if (updated.p1Choice && updated.p2Choice) {
@@ -891,13 +961,13 @@ export function App() {
           case 'FORFEIT': {
             const cur = stateRef.current;
             if (!cur || cur.phase === 'game_over') return;
-            const winnerSlot: PlayerSlot = msg.slot === 'p1' ? 'p2' : 'p1';
+            // Host only allows Guest to forfeit their own slot ('p2') — prevents spoofed Host forfeit!
             const forfeited: MatchState = withMatchWinScore(
               {
                 ...cur,
                 phase: 'game_over',
-                matchWinner: winnerSlot,
-                forfeitLoser: msg.slot,
+                matchWinner: 'p1',
+                forfeitLoser: 'p2',
                 forfeitReason: 'surrender',
               },
               cur.sessionScore,
@@ -913,9 +983,10 @@ export function App() {
           case 'REMATCH_READY': {
             const cur = stateRef.current;
             if (!cur) return;
+            // Host only marks Guest ('p2') ready from incoming peer message
             const nextReady = {
               ...rematchReadyRef.current,
-              [msg.slot]: true,
+              p2: true,
             };
             updateRematchReady(nextReady);
             if (nextReady.p1 && nextReady.p2) {
@@ -1717,6 +1788,8 @@ export function App() {
           onOpenShop={handleOpenShop}
           onOpenMissions={() => setMissionsOpen(true)}
           claimableMissionCount={claimableMissionCount}
+          onOpenStats={(tab) => setStatsModalTab(tab)}
+          claimableAchievementCount={claimableAchievementCount}
           onStartRandomMatch={handleStartRandomMatch}
           onCancelRandomMatch={handleCancelRandomMatch}
           onStartLocal={handleStartLocal}
@@ -1811,6 +1884,18 @@ export function App() {
           onClose={() => setMissionsOpen(false)}
           onClaim={handleClaimDailyMission}
           onOpenAuth={() => handleOpenAuth('미션 보상을 수령하려면 로그인해 주세요.')}
+        />
+      )}
+
+      {statsModalTab && (
+        <ProfileStatsModal
+          initialTab={statsModalTab}
+          stats={playerStats}
+          profile={auth.profile}
+          isLoggedIn={Boolean(auth.user)}
+          onClose={() => setStatsModalTab(null)}
+          onClaimAchievement={handleClaimAchievement}
+          onOpenAuth={() => handleOpenAuth('업적 보상을 수령하려면 로그인해 주세요.')}
         />
       )}
 

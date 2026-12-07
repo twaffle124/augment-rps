@@ -5,6 +5,7 @@ import { normalizeSkinId } from '../data/skins';
 import { normalizeBgId } from '../data/backgrounds';
 import { BgId, MatchRewardResult, SkinId, UserProfile } from '../types/game';
 import { DailyMissionId, getKstDateString } from '../data/dailyMissions';
+import { AchievementId } from '../data/statsAndAchievements';
 
 export const TERMS_CONSENT_STORAGE_KEY = 'augrps_terms_consented_v1';
 
@@ -466,6 +467,39 @@ export function useAuth() {
     return (data as Array<{ mission_id: string }>).map((r) => r.mission_id);
   }, [user]);
 
+  const claimAchievement = useCallback(
+    async (achievementId: AchievementId): Promise<{ error?: string }> => {
+      if (!supabase || !user || !profile) return { error: '로그인이 필요합니다.' };
+
+      const { data, error } = await supabase.rpc('claim_achievement', {
+        p_achievement_id: achievementId,
+      });
+
+      if (error) {
+        return { error: translateAuthError(error.message) };
+      }
+
+      if (data && typeof data === 'object') {
+        const res = data as { new_coins?: number };
+        if (res.new_coins !== undefined) {
+          setProfile((prev) => (prev ? { ...prev, coins: Number(res.new_coins) } : prev));
+        }
+      }
+      return {};
+    },
+    [user, profile],
+  );
+
+  const fetchClaimedAchievements = useCallback(async (): Promise<string[]> => {
+    if (!supabase || !user) return [];
+    const { data, error } = await supabase
+      .from('achievement_claims')
+      .select('achievement_id')
+      .eq('user_id', user.id);
+    if (error || !data) return [];
+    return (data as Array<{ achievement_id: string }>).map((r) => r.achievement_id);
+  }, [user]);
+
   const deleteAccount = useCallback(async (): Promise<{ error?: string }> => {
     if (!supabase || !user) return { error: '로그인이 필요합니다.' };
 
@@ -520,6 +554,8 @@ export function useAuth() {
     claimMatchReward,
     claimDailyMission,
     fetchClaimedMissionsToday,
+    claimAchievement,
+    fetchClaimedAchievements,
     deleteAccount,
   };
 }
