@@ -164,11 +164,11 @@ export const BACKGROUNDS: BgDef[] = [
   },
   {
     id: 'prism_holo',
-    name: '프리즘 홀로그램',
-    enName: 'PRISM HOLO',
+    name: '프리즘 레인보우',
+    enName: 'PRISM RAINBOW',
     tier: 'legendary',
     price: 1500,
-    description: '레어 카드처럼 대각선으로 영롱하게 빛나는 파스텔 무지개 홀로그램 배경입니다.',
+    description: '선명한 빨주노초파남보 7색 무지개 사선 스트라이프가 돋보이는 전설 배경입니다.',
     cssClass: 'bg-theme-prism_holo',
   },
 ];

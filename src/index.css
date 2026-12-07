@@ -593,14 +593,22 @@
 }
 
 .bg-theme-prism_holo {
-  background-color: #FAF5FF;
-  background-image:
-    repeating-linear-gradient(
-      125deg,
-      rgba(255, 255, 255, 0.45) 0px,
-      rgba(255, 255, 255, 0.45) 14px,
-      transparent 14px,
-      transparent 34px
-    ),
-    linear-gradient(135deg, #FCE7F3 0%, #FEF3C7 28%, #DCFCE7 55%, #DBEAFE 80%, #F3E8FF 100%);
+  background-color: #FF3B30;
+  background-image: linear-gradient(
+    135deg,
+    #FF3B30 0%,
+    #FF3B30 14.28%,
+    #FF9500 14.28%,
+    #FF9500 28.56%,
+    #FFCC00 28.56%,
+    #FFCC00 42.84%,
+    #34C759 42.84%,
+    #34C759 57.12%,
+    #007AFF 57.12%,
+    #007AFF 71.40%,
+    #3F51B5 71.40%,
+    #3F51B5 85.68%,
+    #AF52DE 85.68%,
+    #AF52DE 100%
+  );
 }
