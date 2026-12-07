@@ -187,11 +187,11 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
 
         {/* Body */}
         <div className="space-y-3 overflow-y-auto p-4 sm:p-5">
-          <p className="font-num text-center text-[11px] font-black text-neutral-600">
-            {tab === 'daily'
-              ? `${missionState.date} · 랭크전 기준 · 매일 자정(00:00 KST) 초기화`
-              : '랭크전 기록 기준 (상점 사용 코인은 상점 구매 기준)'}
-          </p>
+          {tab === 'daily' && (
+            <p className="font-num text-center text-[11px] font-black text-neutral-600">
+              {missionState.date} · 매일 자정(00:00 KST) 초기화
+            </p>
+          )}
 
           {feedback && (
             <div
@@ -364,6 +364,12 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
               })}
             </div>
           )}
+
+          <p className="pt-1 text-center text-[11px] font-bold text-neutral-500">
+            {tab === 'daily'
+              ? '※ 일일 미션은 랭크전 플레이를 기준으로 집계됩니다.'
+              : '※ 대전 관련 업적은 랭크전 플레이를 기준으로 집계됩니다.'}
+          </p>
 
           {!isLoggedIn && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFF3B0] px-3.5 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#111]">

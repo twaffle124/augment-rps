@@ -469,6 +469,36 @@
     linear-gradient(180deg, #F0F9FF 0%, #BAE6FD 100%);
 }
 
+.bg-theme-mint_breeze {
+  background-color: #ECFDF5;
+  background-image:
+    radial-gradient(rgba(16, 185, 129, 0.22) 1.8px, transparent 1.8px),
+    linear-gradient(155deg, #ECFDF5 0%, #A7F3D0 100%);
+  background-size: 20px 20px, 100% 100%;
+}
+
+.bg-theme-sunset_coral {
+  background-color: #FFF1F2;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(251, 113, 133, 0.1) 0px,
+      rgba(251, 113, 133, 0.1) 10px,
+      transparent 10px,
+      transparent 24px
+    ),
+    linear-gradient(180deg, #FFE4E6 0%, #FED7AA 100%);
+}
+
+.bg-theme-botanical_sage {
+  background-color: #F2F7F1;
+  background-image:
+    linear-gradient(rgba(77, 124, 15, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77, 124, 15, 0.11) 1px, transparent 1px),
+    linear-gradient(160deg, #F7FEE7 0%, #DCFCE7 100%);
+  background-size: 26px 26px, 26px 26px, 100% 100%;
+}
+
 .bg-theme-volcanic_ember {
   background-color: #1C1917;
   background-image:
@@ -509,6 +539,26 @@
     linear-gradient(90deg, rgba(34, 197, 94, 0.1) 1px, transparent 1px),
     radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.18), transparent 55%);
   background-size: 100% 4px, 28px 28px, 100% 100%;
+}
+
+.bg-theme-obsidian_royal {
+  background-color: #130B24;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(192, 132, 252, 0.1) 0px,
+      rgba(192, 132, 252, 0.1) 1px,
+      transparent 1px,
+      transparent 20px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(192, 132, 252, 0.1) 0px,
+      rgba(192, 132, 252, 0.1) 1px,
+      transparent 1px,
+      transparent 20px
+    ),
+    radial-gradient(circle at 50% 30%, rgba(147, 51, 234, 0.28), transparent 60%);
 }
 
 .bg-theme-midnight_neon {

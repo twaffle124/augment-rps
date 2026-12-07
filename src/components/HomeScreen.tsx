@@ -1202,7 +1202,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>미션 · 업적:</strong> 하단 <strong>미션 · 업적</strong>에서 일일 미션(매일 자정 초기화)과 영구 업적을 달성해 추가 코인을 받을 수 있습니다.
                   </li>
                   <li>
-                    • <strong>상점 · 전적 · 쿠폰:</strong> <strong>상점</strong>에서 13종의 배경 테마를 구매·장착할 수 있으며, 상단 내 프로필을 눌러 상세 전적을 확인할 수 있습니다. (쿠폰은 설정에서 등록)
+                    • <strong>상점 · 전적 · 쿠폰:</strong> <strong>상점</strong>에서 17종의 배경 테마를 구매·장착할 수 있으며, 상단 내 프로필을 눌러 상세 전적을 확인할 수 있습니다. (쿠폰은 설정에서 등록)
                   </li>
                 </ul>
               </div>

@@ -18,9 +18,13 @@ export type BgId =
   | 'comic_halftone'
   | 'casino_felt'
   | 'arctic_frost'
+  | 'mint_breeze'
+  | 'sunset_coral'
+  | 'botanical_sage'
   | 'volcanic_ember'
   | 'golden_luxury'
   | 'matrix_code'
+  | 'obsidian_royal'
   | 'midnight_neon'
   | 'cosmic_aurora'
   | 'prism_holo';

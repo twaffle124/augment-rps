@@ -396,19 +396,23 @@ BEGIN
     RAISE EXCEPTION 'Unauthorized: login required';
   END IF;
 
-  -- Server-side background catalog price validation
+  -- Server-side background catalog price validation (unified by tier)
   v_expected_price := CASE p_bg_id
     WHEN 'blueprint_grid' THEN 300
     WHEN 'retro_stripe' THEN 300
-    WHEN 'checker_duel' THEN 350
-    WHEN 'comic_halftone' THEN 400
+    WHEN 'checker_duel' THEN 300
+    WHEN 'comic_halftone' THEN 300
     WHEN 'casino_felt' THEN 600
-    WHEN 'arctic_frost' THEN 700
-    WHEN 'volcanic_ember' THEN 900
+    WHEN 'arctic_frost' THEN 600
+    WHEN 'mint_breeze' THEN 600
+    WHEN 'sunset_coral' THEN 600
+    WHEN 'botanical_sage' THEN 600
+    WHEN 'volcanic_ember' THEN 1000
     WHEN 'golden_luxury' THEN 1000
     WHEN 'matrix_code' THEN 1000
-    WHEN 'midnight_neon' THEN 1200
-    WHEN 'cosmic_aurora' THEN 1400
+    WHEN 'obsidian_royal' THEN 1000
+    WHEN 'midnight_neon' THEN 1500
+    WHEN 'cosmic_aurora' THEN 1500
     WHEN 'prism_holo' THEN 1500
     ELSE NULL
   END;

@@ -70,7 +70,7 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({ onSubmit, onSignOu
               <br />
               가입 축하{' '}
               <strong className="inline-flex items-center gap-0.5 align-bottom">
-                <CoinIcon className="h-3.5 w-3.5 shrink-0" /> 100 코인
+                <CoinIcon className="h-3.5 w-3.5 shrink-0" /> 100
               </strong>
               이 기본 지급됩니다!
             </p>
