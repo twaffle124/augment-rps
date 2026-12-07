@@ -1823,6 +1823,7 @@ export function App() {
           onOpenCodex={() => setCodexOpen(true)}
           onOpenAuth={handleOpenAuth}
           onSignOut={() => void handleSignOut()}
+          onRedeemCoupon={auth.redeemCoupon}
           onDeleteAccount={handleDeleteAccount}
           onOpenShop={handleOpenShop}
           onOpenMissions={() => setMissionsOpen(true)}

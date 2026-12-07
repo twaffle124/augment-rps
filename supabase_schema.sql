@@ -835,6 +835,117 @@ $$;
 GRANT EXECUTE ON FUNCTION public.sync_player_progress(jsonb, jsonb, text) TO authenticated;
 
 -- ============================================================
+-- 7. COUPONS & REDEMPTIONS (쿠폰 시스템)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.coupons (
+  code text PRIMARY KEY,
+  reward_coins int4 NOT NULL CHECK (reward_coins > 0),
+  max_uses int4 NULL CHECK (max_uses IS NULL OR max_uses > 0),
+  used_count int4 NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+  expires_at timestamptz NULL,
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.coupon_redemptions (
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  code text NOT NULL REFERENCES public.coupons(code) ON DELETE CASCADE,
+  reward_coins int4 NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, code)
+);
+
+ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.coupon_redemptions ENABLE ROW LEVEL SECURITY;
+
+-- Users cannot list secret coupon codes directly; only read their own redemptions
+DROP POLICY IF EXISTS "coupon_redemptions_select_own" ON public.coupon_redemptions;
+CREATE POLICY "coupon_redemptions_select_own"
+  ON public.coupon_redemptions FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+CREATE OR REPLACE FUNCTION public.redeem_coupon(
+  p_code text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_code text;
+  v_coupon public.coupons%ROWTYPE;
+  v_profile public.profiles%ROWTYPE;
+  v_new_coins int4;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION '로그인이 필요합니다.';
+  END IF;
+
+  v_code := upper(trim(COALESCE(p_code, '')));
+  IF length(v_code) < 2 OR length(v_code) > 40 THEN
+    RAISE EXCEPTION '유효하지 않은 쿠폰 코드입니다.';
+  END IF;
+
+  SELECT * INTO v_coupon
+  FROM public.coupons
+  WHERE upper(code) = v_code
+  FOR UPDATE;
+
+  IF NOT FOUND OR NOT v_coupon.active THEN
+    RAISE EXCEPTION '유효하지 않은 쿠폰 코드입니다.';
+  END IF;
+
+  IF v_coupon.expires_at IS NOT NULL AND v_coupon.expires_at <= now() THEN
+    RAISE EXCEPTION '만료된 쿠폰입니다.';
+  END IF;
+
+  IF v_coupon.max_uses IS NOT NULL AND v_coupon.used_count >= v_coupon.max_uses THEN
+    RAISE EXCEPTION '선착순 사용 한도가 모두 소진된 쿠폰입니다.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.coupon_redemptions
+    WHERE user_id = v_uid AND code = v_coupon.code
+  ) THEN
+    RAISE EXCEPTION '이미 사용한 쿠폰입니다.';
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION '프로필을 찾을 수 없습니다.';
+  END IF;
+
+  v_new_coins := GREATEST(0, v_profile.coins + v_coupon.reward_coins);
+
+  INSERT INTO public.coupon_redemptions (user_id, code, reward_coins)
+  VALUES (v_uid, v_coupon.code, v_coupon.reward_coins);
+
+  UPDATE public.coupons
+  SET used_count = used_count + 1
+  WHERE code = v_coupon.code;
+
+  UPDATE public.profiles
+  SET coins = v_new_coins
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'code', v_coupon.code,
+    'granted_coins', v_coupon.reward_coins,
+    'new_coins', v_new_coins
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.redeem_coupon(text) TO authenticated;
+
+-- ============================================================
 -- SECURITY RPC 3: delete_my_account (회원 탈퇴)
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.delete_my_account()
@@ -885,6 +996,11 @@ GRANT SELECT ON TABLE public.daily_mission_claims TO authenticated;
 -- Achievement claims: read-only for authenticated (writes happen strictly inside SECURITY DEFINER RPC)
 REVOKE ALL ON TABLE public.achievement_claims FROM anon, authenticated;
 GRANT SELECT ON TABLE public.achievement_claims TO authenticated;
+
+-- Coupons: no direct client access; redemptions: read-only own history
+REVOKE ALL ON TABLE public.coupons FROM anon, authenticated;
+REVOKE ALL ON TABLE public.coupon_redemptions FROM anon, authenticated;
+GRANT SELECT ON TABLE public.coupon_redemptions TO authenticated;
 
 -- Reload PostgREST schema cache so newly created RPCs are immediately callable
 NOTIFY pgrst, 'reload schema';

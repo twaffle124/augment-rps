@@ -51,6 +51,9 @@ function translateAuthError(message: string): string {
   if (lower.includes('claim_achievement') && lower.includes('schema cache')) {
     return '서버 DB에 업적 함수가 아직 반영되지 않았습니다. Supabase SQL Editor에서 최신 SQL을 실행해 주세요.';
   }
+  if (lower.includes('redeem_coupon') && lower.includes('schema cache')) {
+    return '서버 DB에 쿠폰 함수가 아직 반영되지 않았습니다. Supabase SQL Editor에서 최신 SQL을 실행해 주세요.';
+  }
   return message;
 }
 
@@ -598,6 +601,34 @@ export function useAuth() {
     }
   }, [user, accessToken]);
 
+  const redeemCoupon = useCallback(
+    async (code: string): Promise<{ error?: string; grantedCoins?: number }> => {
+      if (!supabase || !user || !profile) return { error: '로그인 후 쿠폰을 등록할 수 있습니다.' };
+      const trimmed = code.trim();
+      if (trimmed.length < 2) {
+        return { error: '쿠폰 코드를 입력해 주세요.' };
+      }
+
+      const { data, error } = await supabase.rpc('redeem_coupon', {
+        p_code: trimmed,
+      });
+
+      if (error) {
+        return { error: translateAuthError(error.message) };
+      }
+
+      if (data && typeof data === 'object') {
+        const res = data as { granted_coins?: number; new_coins?: number };
+        if (res.new_coins !== undefined) {
+          setProfile((prev) => (prev ? { ...prev, coins: Number(res.new_coins) } : prev));
+        }
+        return { grantedCoins: Number(res.granted_coins ?? 0) };
+      }
+      return {};
+    },
+    [user, profile],
+  );
+
   const deleteAccount = useCallback(async (): Promise<{ error?: string }> => {
     if (!supabase || !user) return { error: '로그인이 필요합니다.' };
 
@@ -656,6 +687,7 @@ export function useAuth() {
     fetchClaimedAchievements,
     syncPlayerProgress,
     syncPlayerProgressKeepalive,
+    redeemCoupon,
     deleteAccount,
   };
 }

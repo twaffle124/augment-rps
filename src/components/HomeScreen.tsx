@@ -18,6 +18,7 @@ import {
   Trash2,
   FileText,
   Download,
+  Ticket,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
@@ -45,6 +46,7 @@ interface HomeScreenProps {
   onOpenCodex: () => void;
   onOpenAuth: (reason?: string) => void;
   onSignOut: () => void;
+  onRedeemCoupon: (code: string) => Promise<{ error?: string; grantedCoins?: number }>;
   onDeleteAccount: () => Promise<{ error?: string }>;
   onOpenShop: () => void;
   onOpenMissions: () => void;
@@ -79,6 +81,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenCodex,
   onOpenAuth,
   onSignOut,
+  onRedeemCoupon,
   onDeleteAccount,
   onOpenShop,
   onOpenMissions,
@@ -106,7 +109,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponFeedback, setCouponFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null,
+  );
   const pwa = usePwaInstall();
+
+  const handleSubmitCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (couponBusy) return;
+    if (!isLoggedIn) {
+      sound.playClick();
+      setSettingsOpen(false);
+      onOpenAuth('쿠폰을 등록하려면 로그인해 주세요.');
+      return;
+    }
+    setCouponFeedback(null);
+    setCouponBusy(true);
+    const res = await onRedeemCoupon(couponCode);
+    setCouponBusy(false);
+    if (res.error) {
+      sound.playDefeat();
+      setCouponFeedback({ type: 'err', text: res.error });
+    } else {
+      sound.playVictory();
+      setCouponCode('');
+      setCouponFeedback({
+        type: 'ok',
+        text: `쿠폰 등록 완료! +${(res.grantedCoins ?? 0).toLocaleString()} 코인이 지급되었습니다.`,
+      });
+    }
+  };
 
   useEffect(() => {
     if (profile?.nickname) {
@@ -742,6 +777,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             setConfirmWithdraw(false);
             setWithdrawError(null);
+            setCouponOpen(false);
+            setCouponFeedback(null);
             setSettingsOpen(true);
           }}
           className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
@@ -937,6 +974,63 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </div>
                 </div>
               )}
+
+              {/* Coupon Redemption */}
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-sm font-black text-black">
+                      <Ticket className="h-4 w-4 stroke-[2.5]" />
+                      <span>쿠폰 등록</span>
+                    </div>
+                    <div className="text-xs font-bold text-neutral-600">
+                      이벤트·프로모션 쿠폰 코드를 입력하세요
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setCouponOpen((v) => !v);
+                      setCouponFeedback(null);
+                    }}
+                    className="brutal-btn shrink-0 rounded-lg bg-[#FFD60A] px-3.5 py-1.5 text-xs font-black text-black"
+                  >
+                    {couponOpen ? '닫기' : '쿠폰 입력'}
+                  </button>
+                </div>
+
+                {couponOpen && (
+                  <form onSubmit={(e) => void handleSubmitCoupon(e)} className="mt-3 space-y-2 border-t border-dashed border-black/20 pt-3">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        maxLength={40}
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        placeholder="쿠폰 코드 입력"
+                        className="min-w-0 flex-1 rounded-lg border-2 border-black bg-[#F4F1EA] px-3 py-1.5 font-num text-sm font-black uppercase outline-none focus:bg-white"
+                      />
+                      <button
+                        type="submit"
+                        disabled={couponBusy}
+                        className="brutal-btn shrink-0 rounded-lg bg-black px-4 py-1.5 text-xs font-black text-[#FFD60A] disabled:opacity-50"
+                      >
+                        {couponBusy ? '확인 중...' : '등록'}
+                      </button>
+                    </div>
+                    {couponFeedback && (
+                      <p
+                        className={`text-xs font-black ${
+                          couponFeedback.type === 'ok' ? 'text-[#16A34A]' : 'text-[#DC2626]'
+                        }`}
+                      >
+                        {couponFeedback.text}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
 
               {/* Terms & Privacy Policy Replay Buttons */}
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">

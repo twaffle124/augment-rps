@@ -206,7 +206,6 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
             <div className="inline-flex h-8 items-center gap-1 rounded-lg border-2 border-black bg-[#FFFDF7] px-2 font-num text-xs font-black shadow-[2px_2px_0px_#111] sm:h-9 sm:gap-1.5 sm:rounded-xl sm:px-3 sm:text-sm">
               <CoinIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span>{profile ? profile.coins.toLocaleString() : '-'}</span>
-              <span className="hidden text-xs text-neutral-600 sm:inline">코인</span>
             </div>
 
             <button
