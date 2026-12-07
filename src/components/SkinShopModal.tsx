@@ -359,10 +359,13 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   ) : canAfford ? (
                     <>
                       <CoinIcon className="h-5 w-5 shrink-0" />
-                      <span>{activeItem.price.toLocaleString()} 코인으로 구매</span>
+                      <span>{activeItem.price.toLocaleString()} 구매</span>
                     </>
                   ) : (
-                    `코인 부족 (${activeItem.price.toLocaleString()} 필요)`
+                    <span className="inline-flex items-center gap-1">
+                      <CoinIcon className="h-4 w-4 shrink-0 opacity-60" />
+                      <span>부족 ({activeItem.price.toLocaleString()} 필요)</span>
+                    </span>
                   )}
                 </button>
               )}

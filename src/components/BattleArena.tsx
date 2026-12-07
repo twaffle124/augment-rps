@@ -1095,9 +1095,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             >
               {state.matchWinner === 'draw'
                 ? '무승부! 동귀어진!'
-                : state.matchWinner === 'p1'
-                  ? `${state.p1.name} 승리!!`
-                  : `${state.p2.name} 승리!!`}
+                : isRemoteLike
+                  ? state.matchWinner === mySlot
+                    ? '승리!!'
+                    : '패배...'
+                  : state.matchWinner === 'p1'
+                    ? `${state.p1.name} 승리!!`
+                    : `${state.p2.name} 승리!!`}
             </h2>
 
             {state.forfeitLoser && (
@@ -1134,7 +1138,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 ) : matchReward ? (
                   <>
                     <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-2 py-0.5 font-num">
-                      <CoinIcon className="h-3.5 w-3.5 shrink-0" /> +{matchReward.granted_coins} 코인
+                      <CoinIcon className="h-3.5 w-3.5 shrink-0" /> +{matchReward.granted_coins}
                     </span>
                     {matchReward.rating_delta !== 0 && (
                       <span
@@ -1142,7 +1146,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                           matchReward.rating_delta > 0 ? 'bg-[#2563EB]' : 'bg-neutral-700'
                         }`}
                       >
-                        ⭐ 레이팅 {matchReward.rating_delta > 0 ? `+${matchReward.rating_delta}` : matchReward.rating_delta} ({matchReward.new_rating})
+                        ⭐ {matchReward.rating_delta > 0 ? `+${matchReward.rating_delta}` : matchReward.rating_delta} ({matchReward.new_rating})
                       </span>
                     )}
                     {state.forfeitLoser === mySlot && matchReward.granted_coins === 0 && (
@@ -1292,7 +1296,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               {isRandomMatch && (
                 <>
                   <br />
-                  (랭크전 레이팅 <strong>-15</strong> · 보상 코인 <strong>0</strong>)
+                  (⭐ <strong>-15</strong> · 🪙 <strong>0</strong>)
                 </>
               )}
             </p>

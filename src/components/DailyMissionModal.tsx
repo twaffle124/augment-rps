@@ -94,7 +94,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
       setFeedback({ type: 'err', text: res.error });
     } else {
       sound.playVictory();
-      setFeedback({ type: 'ok', text: `[${title}] 보상 +${reward} 코인을 수령했습니다!` });
+      setFeedback({ type: 'ok', text: `[${title}] 보상 🪙 +${reward} 수령 완료!` });
     }
   };
 
@@ -111,7 +111,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
       sound.playAugmentPick('rare');
       setFeedback({
         type: 'ok',
-        text: `[${def.title}] 업적 달성 보상 +${def.reward} 코인을 수령했습니다!`,
+        text: `[${def.title}] 업적 달성 보상 🪙 +${def.reward} 수령 완료!`,
       });
     }
   };

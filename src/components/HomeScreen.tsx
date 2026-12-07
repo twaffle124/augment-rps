@@ -138,7 +138,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setCouponCode('');
       setCouponFeedback({
         type: 'ok',
-        text: `쿠폰 등록 완료! +${(res.grantedCoins ?? 0).toLocaleString()} 코인이 지급되었습니다.`,
+        text: `쿠폰 등록 완료! 🪙 +${(res.grantedCoins ?? 0).toLocaleString()} 지급되었습니다.`,
       });
     }
   };
@@ -1189,17 +1189,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
                 <h3 className="font-display mb-2 flex items-center gap-1.5 text-base text-black">
                   <CoinIcon className="h-4 w-4 shrink-0" />
-                  <span>코인 보상 · 상점 · 전적</span>
+                  <span>보상 · 상점 · 전적</span>
                 </h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>랭크전:</strong> 승리 <strong>+30 코인</strong> · 레이팅 +20 / 패배 또는 무승부 <strong>+10 코인</strong>(이탈·기권 패배 0, 패배 시 레이팅 -15)
+                    • <strong>랭크전:</strong> 승리 <strong>🪙 +30 · ⭐ +20</strong> / 패배·무승부 <strong>🪙 +10</strong> (패배 시 ⭐ -15, 이탈·기권 시 🪙 0)
                   </li>
                   <li>
-                    • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>+10 코인</strong> 지급 (하루 최대 5회)
+                    • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>🪙 +10</strong> 지급 (하루 최대 5회)
                   </li>
                   <li>
-                    • <strong>미션 · 업적:</strong> 하단 <strong>미션 · 업적</strong>에서 일일 미션(매일 자정 초기화)과 영구 업적을 달성해 추가 코인을 받을 수 있습니다.
+                    • <strong>미션 · 업적:</strong> 하단 <strong>미션 · 업적</strong>에서 일일 미션(매일 자정 초기화)과 영구 업적을 달성해 추가 🪙을 받을 수 있습니다.
                   </li>
                   <li>
                     • <strong>상점 · 전적 · 쿠폰:</strong> <strong>상점</strong>에서 17종의 배경 테마를 구매·장착할 수 있으며, 상단 내 프로필을 눌러 상세 전적을 확인할 수 있습니다. (쿠폰은 설정에서 등록)
