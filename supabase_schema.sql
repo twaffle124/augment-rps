@@ -25,7 +25,9 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS daily_friend_reward_date date NULL,
   ADD COLUMN IF NOT EXISTS daily_friend_reward_count int4 NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS equipped_bg text NOT NULL DEFAULT 'default_cream',
-  ADD COLUMN IF NOT EXISTS owned_bgs text[] NOT NULL DEFAULT ARRAY['default_cream']::text[];
+  ADD COLUMN IF NOT EXISTS owned_bgs text[] NOT NULL DEFAULT ARRAY['default_cream']::text[],
+  ADD COLUMN IF NOT EXISTS stats jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS daily_mission_progress jsonb NOT NULL DEFAULT '{}'::jsonb;
 
 -- 2. MATCHMAKING QUEUE TABLE
 CREATE TABLE IF NOT EXISTS public.matchmaking_queue (
@@ -674,6 +676,163 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.claim_achievement(text) TO authenticated;
+
+-- ============================================================
+-- 6. SYNC PLAYER STATS & DAILY MISSION PROGRESS RPC
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.sync_player_progress(
+  p_stats_delta jsonb DEFAULT '{}'::jsonb,
+  p_mission_delta jsonb DEFAULT '{}'::jsonb,
+  p_mission_date text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_profile public.profiles%ROWTYPE;
+  v_today text := to_char((now() AT TIME ZONE 'Asia/Seoul')::date, 'YYYY-MM-DD');
+  v_cur_stats jsonb;
+  v_next_stats jsonb;
+  v_cur_augs jsonb;
+  v_delta_augs jsonb;
+  v_aug_key text;
+  v_aug_val jsonb;
+  v_cur_aug jsonb;
+  v_cur_mission jsonb;
+  v_cur_mprog jsonb;
+  v_next_mprog jsonb;
+  v_m_keys text[] := ARRAY[
+    'rock_round_wins',
+    'scissors_round_wins',
+    'paper_round_wins',
+    'play_rounds',
+    'match_wins',
+    'play_matches'
+  ];
+  v_m_key text;
+  v_delta_val int4;
+  v_cur_best_streak int4;
+  v_delta_best_streak int4;
+  v_delta_matches int4;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: login required';
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  -- 1) Merge Player Stats Delta
+  v_cur_stats := COALESCE(v_profile.stats, '{}'::jsonb);
+  IF p_stats_delta IS NOT NULL AND p_stats_delta <> '{}'::jsonb THEN
+    v_delta_matches := LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'matchesPlayed')::int4, 0)));
+    v_cur_best_streak := COALESCE((v_cur_stats->>'bestStreak')::int4, 0);
+    v_delta_best_streak := LEAST(50, GREATEST(0, COALESCE((p_stats_delta->>'bestStreak')::int4, 0)));
+
+    v_cur_augs := COALESCE(v_cur_stats->'augmentStats', '{}'::jsonb);
+    v_delta_augs := COALESCE(p_stats_delta->'augmentStats', '{}'::jsonb);
+    FOR v_aug_key, v_aug_val IN SELECT key, value FROM jsonb_each(v_delta_augs)
+    LOOP
+      v_cur_aug := COALESCE(v_cur_augs->v_aug_key, '{"picks":0,"wins":0}'::jsonb);
+      v_cur_augs := jsonb_set(
+        v_cur_augs,
+        ARRAY[v_aug_key],
+        jsonb_build_object(
+          'picks', COALESCE((v_cur_aug->>'picks')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((v_aug_val->>'picks')::int4, 0))),
+          'wins', COALESCE((v_cur_aug->>'wins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((v_aug_val->>'wins')::int4, 0)))
+        ),
+        true
+      );
+    END LOOP;
+
+    v_next_stats := jsonb_build_object(
+      'matchesPlayed', COALESCE((v_cur_stats->>'matchesPlayed')::int4, 0) + v_delta_matches,
+      'matchesWon', COALESCE((v_cur_stats->>'matchesWon')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'matchesWon')::int4, 0))),
+      'matchesLost', COALESCE((v_cur_stats->>'matchesLost')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'matchesLost')::int4, 0))),
+      'matchesDraw', COALESCE((v_cur_stats->>'matchesDraw')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'matchesDraw')::int4, 0))),
+      'currentStreak', CASE
+        WHEN v_delta_matches > 0 THEN LEAST(50, GREATEST(0, COALESCE((p_stats_delta->>'currentStreak')::int4, 0)))
+        ELSE COALESCE((v_cur_stats->>'currentStreak')::int4, 0)
+      END,
+      'bestStreak', GREATEST(v_cur_best_streak, v_delta_best_streak),
+      'roundsPlayed', COALESCE((v_cur_stats->>'roundsPlayed')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->>'roundsPlayed')::int4, 0))),
+      'roundsWon', COALESCE((v_cur_stats->>'roundsWon')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->>'roundsWon')::int4, 0))),
+      'roundsLost', COALESCE((v_cur_stats->>'roundsLost')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->>'roundsLost')::int4, 0))),
+      'roundsDraw', COALESCE((v_cur_stats->>'roundsDraw')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->>'roundsDraw')::int4, 0))),
+      'handUsed', jsonb_build_object(
+        'rock', COALESCE((v_cur_stats->'handUsed'->>'rock')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->'handUsed'->>'rock')::int4, 0))),
+        'scissors', COALESCE((v_cur_stats->'handUsed'->>'scissors')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->'handUsed'->>'scissors')::int4, 0))),
+        'paper', COALESCE((v_cur_stats->'handUsed'->>'paper')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->'handUsed'->>'paper')::int4, 0)))
+      ),
+      'handWon', jsonb_build_object(
+        'rock', COALESCE((v_cur_stats->'handWon'->>'rock')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->'handWon'->>'rock')::int4, 0))),
+        'scissors', COALESCE((v_cur_stats->'handWon'->>'scissors')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->'handWon'->>'scissors')::int4, 0))),
+        'paper', COALESCE((v_cur_stats->'handWon'->>'paper')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->'handWon'->>'paper')::int4, 0)))
+      ),
+      'augmentStats', v_cur_augs,
+      'totalDamageDealt', COALESCE((v_cur_stats->>'totalDamageDealt')::int4, 0) + LEAST(10000, GREATEST(0, COALESCE((p_stats_delta->>'totalDamageDealt')::int4, 0))),
+      'totalHeal', COALESCE((v_cur_stats->>'totalHeal')::int4, 0) + LEAST(10000, GREATEST(0, COALESCE((p_stats_delta->>'totalHeal')::int4, 0))),
+      'critCount', COALESCE((v_cur_stats->>'critCount')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->>'critCount')::int4, 0))),
+      'phoenixRevives', COALESCE((v_cur_stats->>'phoenixRevives')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'phoenixRevives')::int4, 0))),
+      'phoenixComebackWins', COALESCE((v_cur_stats->>'phoenixComebackWins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'phoenixComebackWins')::int4, 0))),
+      'flawlessWins', COALESCE((v_cur_stats->>'flawlessWins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'flawlessWins')::int4, 0)))
+    );
+  ELSE
+    v_next_stats := v_cur_stats;
+  END IF;
+
+  -- 2) Merge Daily Mission Progress Delta (only for today's KST date)
+  v_cur_mission := COALESCE(v_profile.daily_mission_progress, '{}'::jsonb);
+  IF (v_cur_mission->>'date') IS DISTINCT FROM v_today THEN
+    v_cur_mprog := '{}'::jsonb;
+  ELSE
+    v_cur_mprog := COALESCE(v_cur_mission->'progress', '{}'::jsonb);
+  END IF;
+
+  v_next_mprog := v_cur_mprog;
+  IF p_mission_date = v_today AND p_mission_delta IS NOT NULL AND p_mission_delta <> '{}'::jsonb THEN
+    FOREACH v_m_key IN ARRAY v_m_keys
+    LOOP
+      v_delta_val := LEAST(100, GREATEST(0, COALESCE((p_mission_delta->>v_m_key)::int4, 0)));
+      IF v_delta_val > 0 THEN
+        v_next_mprog := jsonb_set(
+          v_next_mprog,
+          ARRAY[v_m_key],
+          to_jsonb(COALESCE((v_next_mprog->>v_m_key)::int4, 0) + v_delta_val),
+          true
+        );
+      END IF;
+    END LOOP;
+  END IF;
+
+  v_cur_mission := jsonb_build_object(
+    'date', v_today,
+    'progress', v_next_mprog
+  );
+
+  UPDATE public.profiles
+  SET
+    stats = v_next_stats,
+    daily_mission_progress = v_cur_mission
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'stats', v_next_stats,
+    'daily_mission_progress', v_cur_mission
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.sync_player_progress(jsonb, jsonb, text) TO authenticated;
 
 -- ============================================================
 -- SECURITY RPC 3: delete_my_account (회원 탈퇴)

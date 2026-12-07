@@ -24,6 +24,12 @@ export interface DailyMissionProgressState {
 }
 
 const STORAGE_KEY = 'augrps_daily_missions_v1';
+const PENDING_MISSION_KEY = 'augrps_pending_mission_delta_v1';
+
+export interface PendingMissionDelta {
+  date: string;
+  progress: Partial<Record<DailyMissionId, number>>;
+}
 
 export const DAILY_MISSION_POOL: DailyMissionDef[] = [
   {
@@ -153,20 +159,105 @@ export function saveDailyMissionState(state: DailyMissionProgressState): void {
   }
 }
 
+export function loadPendingMissionDelta(): PendingMissionDelta {
+  const today = getKstDateString();
+  try {
+    const raw = localStorage.getItem(PENDING_MISSION_KEY);
+    if (!raw) return { date: today, progress: {} };
+    const parsed = JSON.parse(raw) as Partial<PendingMissionDelta>;
+    if (parsed.date !== today) {
+      localStorage.removeItem(PENDING_MISSION_KEY);
+      return { date: today, progress: {} };
+    }
+    return { date: today, progress: parsed.progress ?? {} };
+  } catch {
+    return { date: today, progress: {} };
+  }
+}
+
+function savePendingMissionDelta(delta: PendingMissionDelta): void {
+  try {
+    const hasValues = Object.values(delta.progress).some((v) => Number(v ?? 0) > 0);
+    if (!hasValues) {
+      localStorage.removeItem(PENDING_MISSION_KEY);
+    } else {
+      localStorage.setItem(PENDING_MISSION_KEY, JSON.stringify(delta));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearPendingMissionDelta(flushed?: PendingMissionDelta): void {
+  if (!flushed) {
+    try {
+      localStorage.removeItem(PENDING_MISSION_KEY);
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  const cur = loadPendingMissionDelta();
+  if (cur.date !== flushed.date) return;
+  const nextProgress: Partial<Record<DailyMissionId, number>> = {};
+  (Object.keys(cur.progress) as DailyMissionId[]).forEach((k) => {
+    const rem = Math.max(0, (cur.progress[k] ?? 0) - (flushed.progress[k] ?? 0));
+    if (rem > 0) nextProgress[k] = rem;
+  });
+  savePendingMissionDelta({ date: cur.date, progress: nextProgress });
+}
+
+export function applyServerMissionProgress(
+  serverPayload?: { date?: string; progress?: Record<string, number> } | null,
+): DailyMissionProgressState {
+  const today = getKstDateString();
+  const cur = loadDailyMissionState();
+  const pending = loadPendingMissionDelta();
+  const serverProgress =
+    serverPayload?.date === today && serverPayload.progress ? serverPayload.progress : {};
+
+  const nextProgress = { ...cur.progress };
+  (Object.keys(nextProgress) as DailyMissionId[]).forEach((k) => {
+    const srvVal = Number(serverProgress[k] ?? 0);
+    const pendVal = Number(pending.progress[k] ?? 0);
+    nextProgress[k] = Math.max(cur.progress[k] ?? 0, srvVal + pendVal);
+  });
+
+  const next: DailyMissionProgressState = {
+    ...cur,
+    date: today,
+    progress: nextProgress,
+  };
+  saveDailyMissionState(next);
+  return next;
+}
+
 export function recordRoundMissionProgress(
   wonRound: boolean,
   myHand: HandType,
 ): DailyMissionProgressState {
   const state = loadDailyMissionState();
   const nextProgress = { ...state.progress };
+  const pending = loadPendingMissionDelta();
+  const nextPend = { ...pending.progress };
+
   nextProgress.play_rounds += 1;
+  nextPend.play_rounds = (nextPend.play_rounds ?? 0) + 1;
   if (wonRound) {
-    if (myHand === 'rock') nextProgress.rock_round_wins += 1;
-    else if (myHand === 'scissors') nextProgress.scissors_round_wins += 1;
-    else if (myHand === 'paper') nextProgress.paper_round_wins += 1;
+    if (myHand === 'rock') {
+      nextProgress.rock_round_wins += 1;
+      nextPend.rock_round_wins = (nextPend.rock_round_wins ?? 0) + 1;
+    } else if (myHand === 'scissors') {
+      nextProgress.scissors_round_wins += 1;
+      nextPend.scissors_round_wins = (nextPend.scissors_round_wins ?? 0) + 1;
+    } else if (myHand === 'paper') {
+      nextProgress.paper_round_wins += 1;
+      nextPend.paper_round_wins = (nextPend.paper_round_wins ?? 0) + 1;
+    }
   }
   const next: DailyMissionProgressState = { ...state, progress: nextProgress };
   saveDailyMissionState(next);
+  savePendingMissionDelta({ date: state.date, progress: nextPend });
   return next;
 }
 
@@ -177,12 +268,18 @@ export function recordMatchEndMissionProgress(
   const state = loadDailyMissionState();
   if (wasForfeitLoss) return state;
   const nextProgress = { ...state.progress };
+  const pending = loadPendingMissionDelta();
+  const nextPend = { ...pending.progress };
+
   nextProgress.play_matches += 1;
+  nextPend.play_matches = (nextPend.play_matches ?? 0) + 1;
   if (wonMatch) {
     nextProgress.match_wins += 1;
+    nextPend.match_wins = (nextPend.match_wins ?? 0) + 1;
   }
   const next: DailyMissionProgressState = { ...state, progress: nextProgress };
   saveDailyMissionState(next);
+  savePendingMissionDelta({ date: state.date, progress: nextPend });
   return next;
 }
 

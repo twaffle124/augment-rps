@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase';
 import { normalizeSkinId } from '../data/skins';
 import { normalizeBgId } from '../data/backgrounds';
 import { BgId, MatchRewardResult, SkinId, UserProfile } from '../types/game';
-import { DailyMissionId, getKstDateString } from '../data/dailyMissions';
-import { AchievementId } from '../data/statsAndAchievements';
+import {
+  DailyMissionId,
+  clearPendingMissionDelta,
+  getKstDateString,
+  loadPendingMissionDelta,
+} from '../data/dailyMissions';
+import {
+  AchievementId,
+  clearPendingStatsDelta,
+  hasPendingStatsDelta,
+  loadPendingStatsDelta,
+} from '../data/statsAndAchievements';
 
 export const TERMS_CONSENT_STORAGE_KEY = 'augrps_terms_consented_v1';
 
@@ -67,6 +77,14 @@ function parseProfile(row: Record<string, unknown>): UserProfile {
     equipped_bg: normalizeBgId(String(row.equipped_bg ?? 'default_cream')),
     owned_bgs: Array.from(new Set(ownedBgs)),
     last_daily_bonus_at: row.last_daily_bonus_at ? String(row.last_daily_bonus_at) : null,
+    stats:
+      row.stats && typeof row.stats === 'object'
+        ? (row.stats as Record<string, unknown>)
+        : undefined,
+    daily_mission_progress:
+      row.daily_mission_progress && typeof row.daily_mission_progress === 'object'
+        ? (row.daily_mission_progress as { date?: string; progress?: Record<string, number> })
+        : undefined,
   };
 }
 
@@ -503,6 +521,83 @@ export function useAuth() {
     return (data as Array<{ achievement_id: string }>).map((r) => r.achievement_id);
   }, [user]);
 
+  const syncPlayerProgress = useCallback(async (): Promise<{
+    stats?: Record<string, unknown>;
+    daily_mission_progress?: { date?: string; progress?: Record<string, number> };
+  } | null> => {
+    if (!supabase || !user) return null;
+    const statsDelta = loadPendingStatsDelta();
+    const missionDelta = loadPendingMissionDelta();
+    const hasStats = hasPendingStatsDelta(statsDelta);
+    const hasMissions = Object.values(missionDelta.progress).some((v) => Number(v ?? 0) > 0);
+    if (!hasStats && !hasMissions) return null;
+
+    const { data, error } = await supabase.rpc('sync_player_progress', {
+      p_stats_delta: hasStats ? statsDelta : {},
+      p_mission_delta: hasMissions ? missionDelta.progress : {},
+      p_mission_date: missionDelta.date,
+    });
+
+    if (error || !data || typeof data !== 'object') {
+      return null;
+    }
+
+    if (hasStats) clearPendingStatsDelta(statsDelta);
+    if (hasMissions) clearPendingMissionDelta(missionDelta);
+
+    const payload = data as {
+      stats?: Record<string, unknown>;
+      daily_mission_progress?: { date?: string; progress?: Record<string, number> };
+    };
+    setProfile((prev) =>
+      prev
+        ? {
+            ...prev,
+            stats: payload.stats ?? prev.stats,
+            daily_mission_progress:
+              payload.daily_mission_progress ?? prev.daily_mission_progress,
+          }
+        : prev,
+    );
+    return payload;
+  }, [user]);
+
+  const syncPlayerProgressKeepalive = useCallback(() => {
+    if (!user || !accessToken || !supabaseUrl || !supabaseAnonKey) return;
+    const statsDelta = loadPendingStatsDelta();
+    const missionDelta = loadPendingMissionDelta();
+    const hasStats = hasPendingStatsDelta(statsDelta);
+    const hasMissions = Object.values(missionDelta.progress).some((v) => Number(v ?? 0) > 0);
+    if (!hasStats && !hasMissions) return;
+
+    try {
+      const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/sync_player_progress`;
+      void fetch(endpoint, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          p_stats_delta: hasStats ? statsDelta : {},
+          p_mission_delta: hasMissions ? missionDelta.progress : {},
+          p_mission_date: missionDelta.date,
+        }),
+      })
+        .then((res) => {
+          if (res.ok) {
+            if (hasStats) clearPendingStatsDelta(statsDelta);
+            if (hasMissions) clearPendingMissionDelta(missionDelta);
+          }
+        })
+        .catch(() => {});
+    } catch {
+      // ignore unload errors
+    }
+  }, [user, accessToken]);
+
   const deleteAccount = useCallback(async (): Promise<{ error?: string }> => {
     if (!supabase || !user) return { error: '로그인이 필요합니다.' };
 
@@ -559,6 +654,8 @@ export function useAuth() {
     fetchClaimedMissionsToday,
     claimAchievement,
     fetchClaimedAchievements,
+    syncPlayerProgress,
+    syncPlayerProgressKeepalive,
     deleteAccount,
   };
 }

@@ -34,6 +34,11 @@ export interface UserProfile {
   equipped_bg: BgId;
   owned_bgs: BgId[];
   last_daily_bonus_at: string | null;
+  stats?: Record<string, unknown>;
+  daily_mission_progress?: {
+    date?: string;
+    progress?: Record<string, number>;
+  };
 }
 
 export interface MatchRewardResult {

@@ -151,6 +151,177 @@ export interface PlayerStatsState {
 }
 
 const STATS_STORAGE_KEY = 'aug_rps_stats_v1';
+const PENDING_STATS_KEY = 'aug_rps_pending_stats_v1';
+
+export type PendingStatsDelta = Omit<PlayerStatsState, 'claimedAchievements'>;
+
+export function hasPendingStatsDelta(delta: PendingStatsDelta): boolean {
+  return (
+    delta.matchesPlayed > 0 ||
+    delta.roundsPlayed > 0 ||
+    delta.totalDamageDealt > 0 ||
+    delta.totalHeal > 0 ||
+    delta.critCount > 0 ||
+    delta.phoenixRevives > 0 ||
+    Object.keys(delta.augmentStats).length > 0
+  );
+}
+
+export function loadPendingStatsDelta(): PendingStatsDelta {
+  const empty = createEmptyPlayerStats();
+  const base: PendingStatsDelta = {
+    matchesPlayed: empty.matchesPlayed,
+    matchesWon: empty.matchesWon,
+    matchesLost: empty.matchesLost,
+    matchesDraw: empty.matchesDraw,
+    currentStreak: empty.currentStreak,
+    bestStreak: empty.bestStreak,
+    roundsPlayed: empty.roundsPlayed,
+    roundsWon: empty.roundsWon,
+    roundsLost: empty.roundsLost,
+    roundsDraw: empty.roundsDraw,
+    handUsed: empty.handUsed,
+    handWon: empty.handWon,
+    augmentStats: empty.augmentStats,
+    totalDamageDealt: empty.totalDamageDealt,
+    totalHeal: empty.totalHeal,
+    critCount: empty.critCount,
+    phoenixRevives: empty.phoenixRevives,
+    phoenixComebackWins: empty.phoenixComebackWins,
+    flawlessWins: empty.flawlessWins,
+  };
+  try {
+    const raw = localStorage.getItem(PENDING_STATS_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<PendingStatsDelta>;
+    return {
+      ...base,
+      ...parsed,
+      handUsed: {
+        rock: Number(parsed.handUsed?.rock ?? 0),
+        scissors: Number(parsed.handUsed?.scissors ?? 0),
+        paper: Number(parsed.handUsed?.paper ?? 0),
+      },
+      handWon: {
+        rock: Number(parsed.handWon?.rock ?? 0),
+        scissors: Number(parsed.handWon?.scissors ?? 0),
+        paper: Number(parsed.handWon?.paper ?? 0),
+      },
+      augmentStats:
+        parsed.augmentStats && typeof parsed.augmentStats === 'object' ? parsed.augmentStats : {},
+    };
+  } catch {
+    return base;
+  }
+}
+
+function savePendingStatsDelta(delta: PendingStatsDelta): void {
+  try {
+    if (!hasPendingStatsDelta(delta)) {
+      localStorage.removeItem(PENDING_STATS_KEY);
+    } else {
+      localStorage.setItem(PENDING_STATS_KEY, JSON.stringify(delta));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearPendingStatsDelta(flushed?: PendingStatsDelta): void {
+  if (!flushed) {
+    try {
+      localStorage.removeItem(PENDING_STATS_KEY);
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  const cur = loadPendingStatsDelta();
+  const nextAugs: Record<string, AugmentStatEntry> = {};
+  for (const [k, v] of Object.entries(cur.augmentStats)) {
+    const f = flushed.augmentStats[k];
+    const picks = Math.max(0, v.picks - (f?.picks ?? 0));
+    const wins = Math.max(0, v.wins - (f?.wins ?? 0));
+    if (picks > 0 || wins > 0) nextAugs[k] = { picks, wins };
+  }
+  savePendingStatsDelta({
+    matchesPlayed: Math.max(0, cur.matchesPlayed - flushed.matchesPlayed),
+    matchesWon: Math.max(0, cur.matchesWon - flushed.matchesWon),
+    matchesLost: Math.max(0, cur.matchesLost - flushed.matchesLost),
+    matchesDraw: Math.max(0, cur.matchesDraw - flushed.matchesDraw),
+    currentStreak: cur.matchesPlayed > flushed.matchesPlayed ? cur.currentStreak : 0,
+    bestStreak: cur.matchesPlayed > flushed.matchesPlayed ? cur.bestStreak : 0,
+    roundsPlayed: Math.max(0, cur.roundsPlayed - flushed.roundsPlayed),
+    roundsWon: Math.max(0, cur.roundsWon - flushed.roundsWon),
+    roundsLost: Math.max(0, cur.roundsLost - flushed.roundsLost),
+    roundsDraw: Math.max(0, cur.roundsDraw - flushed.roundsDraw),
+    handUsed: {
+      rock: Math.max(0, cur.handUsed.rock - flushed.handUsed.rock),
+      scissors: Math.max(0, cur.handUsed.scissors - flushed.handUsed.scissors),
+      paper: Math.max(0, cur.handUsed.paper - flushed.handUsed.paper),
+    },
+    handWon: {
+      rock: Math.max(0, cur.handWon.rock - flushed.handWon.rock),
+      scissors: Math.max(0, cur.handWon.scissors - flushed.handWon.scissors),
+      paper: Math.max(0, cur.handWon.paper - flushed.handWon.paper),
+    },
+    augmentStats: nextAugs,
+    totalDamageDealt: Math.max(0, cur.totalDamageDealt - flushed.totalDamageDealt),
+    totalHeal: Math.max(0, cur.totalHeal - flushed.totalHeal),
+    critCount: Math.max(0, cur.critCount - flushed.critCount),
+    phoenixRevives: Math.max(0, cur.phoenixRevives - flushed.phoenixRevives),
+    phoenixComebackWins: Math.max(0, cur.phoenixComebackWins - flushed.phoenixComebackWins),
+    flawlessWins: Math.max(0, cur.flawlessWins - flushed.flawlessWins),
+  });
+}
+
+export function applyServerStats(serverRaw?: Record<string, unknown> | null): PlayerStatsState {
+  const cur = loadPlayerStats();
+  if (!serverRaw || typeof serverRaw !== 'object' || Object.keys(serverRaw).length === 0) {
+    return cur;
+  }
+  const pend = loadPendingStatsDelta();
+  const s = serverRaw as Partial<PlayerStatsState>;
+  const srvAugs = s.augmentStats && typeof s.augmentStats === 'object' ? s.augmentStats : {};
+  const mergedAugs: Record<string, AugmentStatEntry> = { ...srvAugs };
+  for (const [k, v] of Object.entries(pend.augmentStats)) {
+    const prev = mergedAugs[k] ?? { picks: 0, wins: 0 };
+    mergedAugs[k] = { picks: prev.picks + v.picks, wins: prev.wins + v.wins };
+  }
+
+  const next: PlayerStatsState = {
+    matchesPlayed: Number(s.matchesPlayed ?? 0) + pend.matchesPlayed,
+    matchesWon: Number(s.matchesWon ?? 0) + pend.matchesWon,
+    matchesLost: Number(s.matchesLost ?? 0) + pend.matchesLost,
+    matchesDraw: Number(s.matchesDraw ?? 0) + pend.matchesDraw,
+    currentStreak: pend.matchesPlayed > 0 ? pend.currentStreak : Number(s.currentStreak ?? 0),
+    bestStreak: Math.max(Number(s.bestStreak ?? 0), pend.bestStreak),
+    roundsPlayed: Number(s.roundsPlayed ?? 0) + pend.roundsPlayed,
+    roundsWon: Number(s.roundsWon ?? 0) + pend.roundsWon,
+    roundsLost: Number(s.roundsLost ?? 0) + pend.roundsLost,
+    roundsDraw: Number(s.roundsDraw ?? 0) + pend.roundsDraw,
+    handUsed: {
+      rock: Number(s.handUsed?.rock ?? 0) + pend.handUsed.rock,
+      scissors: Number(s.handUsed?.scissors ?? 0) + pend.handUsed.scissors,
+      paper: Number(s.handUsed?.paper ?? 0) + pend.handUsed.paper,
+    },
+    handWon: {
+      rock: Number(s.handWon?.rock ?? 0) + pend.handWon.rock,
+      scissors: Number(s.handWon?.scissors ?? 0) + pend.handWon.scissors,
+      paper: Number(s.handWon?.paper ?? 0) + pend.handWon.paper,
+    },
+    augmentStats: mergedAugs,
+    totalDamageDealt: Number(s.totalDamageDealt ?? 0) + pend.totalDamageDealt,
+    totalHeal: Number(s.totalHeal ?? 0) + pend.totalHeal,
+    critCount: Number(s.critCount ?? 0) + pend.critCount,
+    phoenixRevives: Number(s.phoenixRevives ?? 0) + pend.phoenixRevives,
+    phoenixComebackWins: Number(s.phoenixComebackWins ?? 0) + pend.phoenixComebackWins,
+    flawlessWins: Number(s.flawlessWins ?? 0) + pend.flawlessWins,
+    claimedAchievements: cur.claimedAchievements,
+  };
+  savePlayerStats(next);
+  return next;
+}
 
 export function createEmptyPlayerStats(): PlayerStatsState {
   return {
@@ -245,6 +416,28 @@ export function recordRoundStats(params: {
     phoenixRevives: cur.phoenixRevives + (params.phoenixRevived ? 1 : 0),
   };
   savePlayerStats(next);
+
+  const pend = loadPendingStatsDelta();
+  savePendingStatsDelta({
+    ...pend,
+    roundsPlayed: pend.roundsPlayed + 1,
+    roundsWon: pend.roundsWon + (params.wonRound ? 1 : 0),
+    roundsLost: pend.roundsLost + (!params.wonRound && !params.isDraw ? 1 : 0),
+    roundsDraw: pend.roundsDraw + (params.isDraw ? 1 : 0),
+    handUsed: {
+      ...pend.handUsed,
+      [params.myHand]: (pend.handUsed[params.myHand] ?? 0) + 1,
+    },
+    handWon: {
+      ...pend.handWon,
+      [params.myHand]: (pend.handWon[params.myHand] ?? 0) + (params.wonRound ? 1 : 0),
+    },
+    totalDamageDealt: pend.totalDamageDealt + Math.max(0, params.damageDealt),
+    totalHeal: pend.totalHeal + Math.max(0, params.heal),
+    critCount: pend.critCount + (params.lucky ? 1 : 0),
+    phoenixRevives: pend.phoenixRevives + (params.phoenixRevived ? 1 : 0),
+  });
+
   return next;
 }
 
@@ -291,6 +484,31 @@ export function recordMatchEndStats(params: {
   };
 
   savePlayerStats(next);
+
+  const pend = loadPendingStatsDelta();
+  const pendAugs: Record<string, AugmentStatEntry> = { ...pend.augmentStats };
+  for (const augId of uniqueAugs) {
+    const prev = pendAugs[augId] ?? { picks: 0, wins: 0 };
+    pendAugs[augId] = {
+      picks: prev.picks + 1,
+      wins: prev.wins + (params.wonMatch ? 1 : 0),
+    };
+  }
+  savePendingStatsDelta({
+    ...pend,
+    matchesPlayed: pend.matchesPlayed + 1,
+    matchesWon: pend.matchesWon + (params.wonMatch ? 1 : 0),
+    matchesLost: pend.matchesLost + (!params.wonMatch && !params.isDraw ? 1 : 0),
+    matchesDraw: pend.matchesDraw + (params.isDraw ? 1 : 0),
+    currentStreak: nextStreak,
+    bestStreak: Math.max(pend.bestStreak, nextBestStreak),
+    augmentStats: pendAugs,
+    phoenixComebackWins:
+      pend.phoenixComebackWins + (params.wonMatch && params.phoenixUsed ? 1 : 0),
+    flawlessWins:
+      pend.flawlessWins + (params.wonMatch && !params.wasForfeitLoss && params.myFinalHp >= 80 ? 1 : 0),
+  });
+
   return next;
 }
 

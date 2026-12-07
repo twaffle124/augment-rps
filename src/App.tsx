@@ -41,6 +41,7 @@ import { BACKGROUNDS, BG_MAP } from './data/backgrounds';
 import {
   DailyMissionId,
   DailyMissionProgressState,
+  applyServerMissionProgress,
   countClaimableMissions,
   loadDailyMissionState,
   markMissionClaimedLocal,
@@ -51,6 +52,7 @@ import {
 import {
   AchievementId,
   PlayerStatsState,
+  applyServerStats,
   countClaimableAchievements,
   loadPlayerStats,
   markAchievementClaimedLocal,
@@ -327,7 +329,21 @@ export function App() {
     };
   }, [randomSearching, auth.user?.id, auth.accessToken]);
 
-  // Sync server-claimed daily missions & achievements when logged in
+  // Sync server-claimed daily missions, achievements, and cross-device progress when logged in
+  useEffect(() => {
+    if (!auth.user || !auth.profile) return;
+    setPlayerStats(applyServerStats(auth.profile.stats));
+    setMissionState(applyServerMissionProgress(auth.profile.daily_mission_progress));
+
+    // Flush any leftover deltas from a previous force-quit, then apply fresh server state
+    void auth.syncPlayerProgress().then((synced) => {
+      if (synced?.stats) setPlayerStats(applyServerStats(synced.stats));
+      if (synced?.daily_mission_progress) {
+        setMissionState(applyServerMissionProgress(synced.daily_mission_progress));
+      }
+    });
+  }, [auth.user?.id, auth.profile?.id, auth.syncPlayerProgress]);
+
   useEffect(() => {
     if (!auth.user) return;
     void auth.fetchClaimedMissionsToday().then((claimedIds) => {
@@ -341,6 +357,20 @@ export function App() {
       }
     });
   }, [auth.user, auth.fetchClaimedMissionsToday, auth.fetchClaimedAchievements]);
+
+  // Flush pending stats/missions on tab close or mobile app background/unload
+  useEffect(() => {
+    if (!auth.user) return;
+    const handleUnload = () => {
+      auth.syncPlayerProgressKeepalive();
+    };
+    window.addEventListener('beforeunload', handleUnload);
+    window.addEventListener('pagehide', handleUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleUnload);
+      window.removeEventListener('pagehide', handleUnload);
+    };
+  }, [auth.user, auth.syncPlayerProgressKeepalive]);
 
   // Track daily mission & player stats on each resolved round (works for both logged-in and guest)
   useEffect(() => {
@@ -397,7 +427,16 @@ export function App() {
         phoenixUsed: myPlayer.phoenixUsed,
       }),
     );
-  }, [matchState, mode, mySlot]);
+
+    if (auth.user) {
+      void auth.syncPlayerProgress().then((synced) => {
+        if (synced?.stats) setPlayerStats(applyServerStats(synced.stats));
+        if (synced?.daily_mission_progress) {
+          setMissionState(applyServerMissionProgress(synced.daily_mission_progress));
+        }
+      });
+    }
+  }, [matchState, mode, mySlot, auth.user, auth.syncPlayerProgress]);
 
   const handleClaimDailyMission = useCallback(
     async (missionId: DailyMissionId, reward: number): Promise<{ error?: string }> => {
