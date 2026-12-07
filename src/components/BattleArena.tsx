@@ -368,24 +368,24 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   }, []);
 
   const getHandCardBonusBadge = (player: typeof activeChooser, hand: HandType): string | null => {
-    const bonuses: string[] = [];
-    if (hand === 'rock' && player.augments.includes('stronger_rock')) bonuses.push('+10');
-    if (hand === 'scissors' && player.augments.includes('stronger_scissors')) bonuses.push('+10');
-    if (hand === 'paper' && player.augments.includes('stronger_paper')) bonuses.push('+10');
-    if (player.augments.includes('mind_games') && mySentBluff === hand) bonuses.push('예고+8');
+    let totalBonus = 0;
+    if (hand === 'rock' && player.augments.includes('stronger_rock')) totalBonus += 10;
+    if (hand === 'scissors' && player.augments.includes('stronger_scissors')) totalBonus += 10;
+    if (hand === 'paper' && player.augments.includes('stronger_paper')) totalBonus += 10;
+    if (player.augments.includes('mind_games') && mySentBluff === hand) totalBonus += 8;
     if (player.augments.includes('power_scouter')) {
       const maxCount = Math.max(oppHist.rock, oppHist.scissors, oppHist.paper);
       if (maxCount > 0) {
         const mostUsed = ALL_HANDS.filter((h) => oppHist[h] === maxCount);
         if (mostUsed.includes(HAND_META[hand].beats)) {
-          bonuses.push('+7');
+          totalBonus += 7;
         }
       }
     }
     if (player.augments.includes('play_it_again') && player.lastWonHand === hand) {
-      bonuses.push('연승+15');
+      totalBonus += 15;
     }
-    return bonuses.length > 0 ? bonuses.join(' ') : null;
+    return totalBonus > 0 ? `+${totalBonus}` : null;
   };
 
   const showDraftModal = state.phase === 'augment_draft' && !disconnectedNotice;
@@ -986,7 +986,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
                           {isSelected && (
                             <div className="absolute -bottom-2.5 rounded-md border-2 border-black bg-black px-2.5 py-0.5 text-[11px] font-black text-[#FFD60A]">
-                              LOCKED!
+                              선택됨!
                             </div>
                           )}
                         </button>

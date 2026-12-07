@@ -331,7 +331,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   className="brutal-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#22C55E] py-2.5 font-display text-lg text-white"
                 >
                   <Check className="h-5 w-5 stroke-[3]" />
-                  {isLoggedInProfile ? '현재 장착 중' : '장착됨'}
+                  선택됨
                 </button>
               ) : isOwned ? (
                 <button

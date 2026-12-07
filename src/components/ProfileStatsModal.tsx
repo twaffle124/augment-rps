@@ -37,10 +37,6 @@ export const ProfileStatsModal: React.FC<ProfileStatsModalProps> = ({
       ? Math.round((displayWins / (displayWins + displayLosses)) * 100)
       : 0;
 
-  const rankedTotal = (profile?.wins ?? 0) + (profile?.losses ?? 0);
-  const rankedWinRate =
-    rankedTotal > 0 ? Math.round(((profile?.wins ?? 0) / rankedTotal) * 100) : 0;
-
   const totalHands = stats.handUsed.rock + stats.handUsed.scissors + stats.handUsed.paper;
   const rockPct = totalHands > 0 ? (stats.handUsed.rock / totalHands) * 100 : 0;
   const scissorsPct = totalHands > 0 ? (stats.handUsed.scissors / totalHands) * 100 : 0;
@@ -111,9 +107,6 @@ export const ProfileStatsModal: React.FC<ProfileStatsModalProps> = ({
               <div className="flex items-center gap-2">
                 <span className="rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-1 font-num text-xs font-black">
                   ⭐ {profile.rating}
-                </span>
-                <span className="rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-1 font-num text-xs font-black">
-                  랭크 {profile.wins}승 {profile.losses}패 ({rankedWinRate}%)
                 </span>
               </div>
             </div>
