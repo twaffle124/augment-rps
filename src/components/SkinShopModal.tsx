@@ -150,10 +150,9 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   size={112}
                   isWinner={selectedSkin.id === 'golden_gauntlet'}
                 />
-                <div className="mt-2 flex h-6 items-center gap-1.5 text-xs font-black text-neutral-700">
-                  <span>{HAND_META[previewHand].label} 모션 미리보기</span>
+                <div className="mt-2 flex h-6 items-center justify-center">
                   {selectedSkin.id === 'golden_gauntlet' && (
-                    <span className="inline-flex items-center gap-0.5 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] text-black">
+                    <span className="inline-flex items-center gap-0.5 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] font-black text-black">
                       <Sparkles className="h-3 w-3" /> 승리 스파크
                     </span>
                   )}
