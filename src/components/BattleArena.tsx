@@ -917,27 +917,35 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             <div className="mt-4 border-t-[3px] border-black pt-4">
               {state.phase === 'choosing' && (
                 <div>
-                  {/* Mind Games Bluffing Buttons (Full-width 3-column grid) */}
+                  {/* Mind Games Bluffing Buttons (Full-width 3-column grid; locked once selected) */}
                   {hasMindGames && activeChooserChoice === null && (
                     <div className="mb-3 grid w-full grid-cols-3 gap-2 rounded-xl border-2 border-black bg-[#FFF3B0] p-2 shadow-[2px_2px_0px_#111]">
-                      {ALL_HANDS.map((h) => (
-                        <button
-                          key={h}
-                          type="button"
-                          onClick={() => {
-                            sound.playClick();
-                            onSendBluff(activeChooserSlot, h);
-                          }}
-                          className={`brutal-btn flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-black sm:text-sm ${
-                            mySentBluff === h
-                              ? 'bg-[#FF6B00] text-white'
-                              : 'bg-[#FFFDF7] text-black'
-                          }`}
-                        >
-                          <span>{HAND_META[h].emoji}</span>
-                          <span>{HAND_META[h].label} 예고</span>
-                        </button>
-                      ))}
+                      {ALL_HANDS.map((h) => {
+                        const bluffLocked = mySentBluff !== null;
+                        const isChosenBluff = mySentBluff === h;
+                        return (
+                          <button
+                            key={h}
+                            type="button"
+                            disabled={bluffLocked}
+                            onClick={() => {
+                              if (bluffLocked) return;
+                              sound.playClick();
+                              onSendBluff(activeChooserSlot, h);
+                            }}
+                            className={`brutal-btn flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-black sm:text-sm ${
+                              isChosenBluff
+                                ? 'bg-[#FF6B00] text-white !opacity-100'
+                                : bluffLocked
+                                  ? 'bg-[#FFFDF7] text-neutral-400 !opacity-50'
+                                  : 'bg-[#FFFDF7] text-black'
+                            }`}
+                          >
+                            <span>{HAND_META[h].emoji}</span>
+                            <span>{HAND_META[h].label} 예고</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
 

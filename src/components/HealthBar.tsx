@@ -71,18 +71,14 @@ export const HealthBar: React.FC<HealthBarProps> = ({
             {label}
           </span>
           <span
-            className={`font-display truncate text-sm sm:text-xl ${
+            className={`font-display hidden truncate text-sm sm:inline sm:text-xl ${
               isDarkBg ? 'text-[#FFFDF7] drop-shadow-[0_2px_0_#000]' : 'text-black'
             }`}
           >
             {player.name}
           </span>
           {player.rating !== undefined && (
-            <span
-              className={`shrink-0 rounded border border-black bg-[#FFF3B0] px-1 py-0.5 font-num text-[9px] font-black text-black sm:px-1.5 sm:text-[10px] ${
-                align === 'right' ? 'hidden sm:inline-block' : 'inline-block'
-              }`}
-            >
+            <span className="hidden shrink-0 rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[10px] font-black text-black sm:inline-block">
               ⭐ {player.rating}
             </span>
           )}

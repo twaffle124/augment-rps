@@ -992,7 +992,7 @@ export function App() {
           }
           case 'SEND_BLUFF': {
             const cur = stateRef.current;
-            if (!cur || cur.phase !== 'choosing') return;
+            if (!cur || cur.phase !== 'choosing' || cur.p2Bluff !== null) return;
             if (msg.hand !== 'rock' && msg.hand !== 'scissors' && msg.hand !== 'paper') return;
             sound.playTick(true);
             // Host only accepts bluff updates for Guest ('p2') to prevent slot spoofing
@@ -1103,7 +1103,7 @@ export function App() {
           }
           case 'SEND_BLUFF': {
             const cur = stateRef.current;
-            if (!cur || cur.phase !== 'choosing') return;
+            if (!cur || cur.phase !== 'choosing' || cur.p2Bluff !== null) return;
             sound.playTick(true);
             const updated: MatchState =
               msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
@@ -1665,6 +1665,7 @@ export function App() {
     (slot: PlayerSlot, hand: HandType) => {
       const cur = stateRef.current;
       if (!cur || cur.phase !== 'choosing') return;
+      if ((slot === 'p1' ? cur.p1Bluff : cur.p2Bluff) !== null) return;
 
       const updated: MatchState =
         slot === 'p1' ? { ...cur, p1Bluff: hand } : { ...cur, p2Bluff: hand };
