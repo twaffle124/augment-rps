@@ -730,12 +730,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           type="button"
           onClick={() => {
             sound.playClick();
-            onOpenStats(claimableAchievementCount > 0 ? 'achievements' : 'stats');
+            onOpenStats('achievements');
           }}
           className="brutal-btn relative inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
         >
           <Trophy className="h-4 w-4 stroke-[2.8]" />
-          <span>전적 · 업적</span>
+          <span>업적</span>
           {claimableAchievementCount > 0 && (
             <span
               className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white shadow-[1px_1px_0px_#111]"

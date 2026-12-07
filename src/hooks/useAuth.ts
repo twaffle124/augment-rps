@@ -38,6 +38,9 @@ function translateAuthError(message: string): string {
   if (lower.includes('access_denied')) {
     return '소셜 로그인이 취소되었습니다.';
   }
+  if (lower.includes('claim_achievement') && lower.includes('schema cache')) {
+    return '서버 DB에 업적 함수가 아직 반영되지 않았습니다. Supabase SQL Editor에서 최신 SQL을 실행해 주세요.';
+  }
   return message;
 }
 

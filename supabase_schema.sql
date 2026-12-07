@@ -726,3 +726,6 @@ GRANT SELECT ON TABLE public.daily_mission_claims TO authenticated;
 -- Achievement claims: read-only for authenticated (writes happen strictly inside SECURITY DEFINER RPC)
 REVOKE ALL ON TABLE public.achievement_claims FROM anon, authenticated;
 GRANT SELECT ON TABLE public.achievement_claims TO authenticated;
+
+-- Reload PostgREST schema cache so newly created RPCs are immediately callable
+NOTIFY pgrst, 'reload schema';
