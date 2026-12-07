@@ -1846,6 +1846,7 @@ export function App() {
           roomCode={roomCode}
           state={matchState}
           settings={settings}
+          equippedBg={equippedBg}
           opponentReadyNotice={opponentReadyNotice}
           disconnectedNotice={disconnectedNotice}
           matchReward={matchReward}

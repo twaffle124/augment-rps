@@ -12,8 +12,10 @@ import {
   Trophy,
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
+import { BG_MAP } from '../data/backgrounds';
 import { MAX_ROUNDS, ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
 import {
+  BgId,
   FlashEventBanner,
   GameMode,
   GameSettings,
@@ -36,6 +38,7 @@ interface BattleArenaProps {
   roomCode: string | null;
   state: MatchState;
   settings: GameSettings;
+  equippedBg?: BgId;
   opponentReadyNotice: boolean;
   disconnectedNotice: boolean;
   matchReward: MatchRewardResult | null;
@@ -63,6 +66,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   roomCode,
   state,
   settings,
+  equippedBg = 'default_cream',
   opponentReadyNotice,
   disconnectedNotice,
   matchReward,
@@ -83,6 +87,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 }) => {
   const isRemoteLike = mode !== 'local';
   const isRandomMatch = mode === 'random' || mode === 'ai_random';
+  const bgDef = BG_MAP[equippedBg];
+  const isDarkBg = Boolean(bgDef?.isDark);
+  const stageBgClass = equippedBg === 'default_cream' ? 'bg-[#FFFDF7]' : (bgDef?.cssClass ?? 'bg-[#FFFDF7]');
   const [confirmForfeit, setConfirmForfeit] = useState(false);
   const leftSlot: PlayerSlot = isRemoteLike ? mySlot : 'p1';
   const rightSlot: PlayerSlot = leftSlot === 'p1' ? 'p2' : 'p1';
@@ -641,7 +648,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       )}
 
       {/* Main Tabletop Duel Stage */}
-      <main className="brutal-card relative flex flex-1 flex-col justify-between rounded-2xl bg-[#FFFDF7] p-4 sm:p-6">
+      <main
+        className={`brutal-card relative flex flex-1 flex-col justify-between rounded-2xl p-4 sm:p-6 ${stageBgClass}`}
+      >
         {/* Comic Floating Damage Popups */}
         {state.phase === 'revealing' && res && (
           <ComicPopupLayer popups={res.popups} leftSlot={leftSlot} />
@@ -656,10 +665,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             <span className="rounded-lg border-2 border-black bg-[#2563EB] px-3 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
               {state.p1.name} 선택 완료!
             </span>
-            <h2 className="font-display mt-4 text-3xl sm:text-4xl">
+            <h2 className={`font-display mt-4 text-3xl sm:text-4xl ${isDarkBg ? 'text-white' : 'text-black'}`}>
               기기를 <span className="text-[#FF4D4D]">{state.p2.name}</span>에게 넘겨주세요!
             </h2>
-            <p className="mt-2 text-sm font-bold text-neutral-600">
+            <p className={`mt-2 text-sm font-bold ${isDarkBg ? 'text-neutral-300' : 'text-neutral-600'}`}>
               {state.phase === 'local_handoff_draft'
                 ? '이제 P2가 증강 카드를 선택할 차례입니다.'
                 : '이제 P2가 이번 라운드의 패를 선택할 차례입니다.'}
@@ -688,10 +697,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     <div className="flex items-center gap-1.5">
                       <Timer
                         className={`h-4 w-4 stroke-[3] ${
-                          timerUrgent ? 'animate-bounce text-[#FF4D4D]' : 'text-black'
+                          timerUrgent
+                            ? 'animate-bounce text-[#FF4D4D]'
+                            : isDarkBg
+                              ? 'text-white'
+                              : 'text-black'
                         }`}
                       />
-                      <span className="text-xs font-black sm:text-sm">
+                      <span className={`text-xs font-black sm:text-sm ${isDarkBg ? 'text-white' : 'text-black'}`}>
                         {mode === 'local'
                           ? `${activeChooser.name} 선택 시간`
                           : activeChooserChoice
@@ -1055,7 +1068,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               MATCH FINISHED · {state.round} ROUNDS
             </span>
 
-            <h2 className="font-display mt-2 text-3xl sm:mt-3 sm:text-6xl">
+            <h2
+              className={`font-display mt-2 text-3xl sm:mt-3 sm:text-6xl ${
+                isDarkBg ? 'text-[#FFFDF7] drop-shadow-[0_3px_0_#000]' : 'text-black'
+              }`}
+            >
               {state.matchWinner === 'draw'
                 ? '무승부! 동귀어진!'
                 : state.matchWinner === 'p1'
@@ -1064,7 +1081,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </h2>
 
             {state.forfeitLoser && (
-              <p className="mt-1.5 text-xs font-bold text-neutral-700 sm:mt-2 sm:text-sm">
+              <p
+                className={`mt-1.5 text-xs font-bold sm:mt-2 sm:text-sm ${
+                  isDarkBg ? 'text-neutral-300' : 'text-neutral-700'
+                }`}
+              >
                 {state.forfeitReason === 'surrender'
                   ? `${state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name}님이 기권했습니다.`
                   : `${state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name}님이 증강 선택 시간 초과 2회 누적으로 이탈 패배 처리되었습니다.`}
