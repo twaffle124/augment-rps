@@ -4,6 +4,7 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private muted = false;
+  private hapticEnabled = true;
   private volume = 0.8;
 
   private getContext(): AudioContext | null {
@@ -44,6 +45,10 @@ class SoundEngine {
     this.muted = val;
   }
 
+  public setHapticEnabled(val: boolean): void {
+    this.hapticEnabled = val;
+  }
+
   public setVolume(percent: number): void {
     const clamped = Math.max(0, Math.min(100, percent));
     this.volume = clamped / 100;
@@ -61,7 +66,7 @@ class SoundEngine {
   }
 
   private vibrate(pattern: number | number[]): void {
-    if (this.muted || typeof navigator === 'undefined') return;
+    if (!this.hapticEnabled || typeof navigator === 'undefined') return;
     try {
       navigator.vibrate?.(pattern);
     } catch {

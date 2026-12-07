@@ -59,6 +59,7 @@ export interface AugmentDef {
 
 export interface GameSettings {
   shakeEnabled: boolean;
+  hapticEnabled: boolean;
   volume: number; // 0 ~ 100
   defaultNickname: string;
 }

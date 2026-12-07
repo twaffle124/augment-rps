@@ -76,6 +76,7 @@ const SETTINGS_STORAGE_KEY = 'aug_rps_settings_v1';
 
 const DEFAULT_SETTINGS: GameSettings = {
   shakeEnabled: true,
+  hapticEnabled: true,
   volume: 80,
   defaultNickname: '도전자',
 };
@@ -188,6 +189,10 @@ export function App() {
   useEffect(() => {
     sound.setVolume(settings.volume);
   }, [settings.volume]);
+
+  useEffect(() => {
+    sound.setHapticEnabled(settings.hapticEnabled);
+  }, [settings.hapticEnabled]);
 
   const handleUpdateSettings = useCallback((partial: Partial<GameSettings>) => {
     setSettings((prev) => {

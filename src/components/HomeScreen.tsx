@@ -3,11 +3,10 @@ import {
   BookOpen,
   Copy,
   Check,
-  Wifi,
+  Lock,
   Users,
   ArrowLeft,
   Sparkles,
-  Swords,
   Share2,
   HelpCircle,
   Settings,
@@ -17,11 +16,12 @@ import {
   LogIn,
   LogOut,
   Trash2,
-  Target,
+  FileText,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
 import { CoinIcon } from './CoinIcon';
+import { LegalModal } from './LegalModal';
 import { AUGMENTS } from '../data/augments';
 import { sound } from '../utils/sound';
 
@@ -98,6 +98,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<'terms' | 'privacy' | null>(null);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
@@ -183,103 +184,98 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col justify-between px-4 py-3 sm:px-6 sm:py-4">
-      {/* Top Utility Bar: Brand + Auth/Profile + Shop + Codex */}
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 rounded-lg border-2 border-black bg-[#FFD60A] px-3 py-1.5 shadow-[3px_3px_0px_#111]">
-          <Swords className="h-4 w-4 stroke-[3]" />
-          <span className="font-num text-xs font-black tracking-wider">Augment RPS 1.0</span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          {/* Profile / Login Area */}
-          {authLoading ? (
-            <span className="rounded-lg border-2 border-black bg-[#FFFDF7] px-3 py-1.5 text-xs font-black text-neutral-500">
-              확인 중...
-            </span>
-          ) : isLoggedIn && profile ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <div className="inline-flex items-center gap-2 rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-1 text-xs font-black shadow-[2px_2px_0px_#111]">
-                <span className="max-w-[84px] truncate text-black">{profile.nickname}</span>
-                <span className="rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[11px]">
-                  ⭐ {profile.rating}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px]">
-                  <CoinIcon className="h-3.5 w-3.5 shrink-0" />
-                  {profile.coins.toLocaleString()}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  onSignOut();
-                }}
-                title="로그아웃"
-                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-black text-neutral-700"
-              >
-                <LogOut className="h-3.5 w-3.5 stroke-[2.8]" />
-                <span className="hidden sm:inline">로그아웃</span>
-              </button>
+      {/* Top Utility Bar: Auth/Profile + Codex */}
+      <header className="flex items-center justify-end gap-1.5 sm:gap-2">
+        {/* Profile / Login Area */}
+        {authLoading ? (
+          <span className="inline-flex h-9 items-center rounded-lg border-2 border-black bg-[#FFFDF7] px-3 text-xs font-black text-neutral-500">
+            확인 중...
+          </span>
+        ) : isLoggedIn && profile ? (
+          <>
+            <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 text-xs font-black shadow-[2px_2px_0px_#111] sm:gap-2 sm:px-3">
+              <span className="max-w-[68px] truncate text-black sm:max-w-[110px]">
+                {profile.nickname}
+              </span>
+              <span className="rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[11px] leading-none">
+                ⭐ {profile.rating}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px] leading-none">
+                <CoinIcon className="h-3.5 w-3.5 shrink-0" />
+                {profile.coins.toLocaleString()}
+              </span>
             </div>
-          ) : isLoggedIn ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  if (profileError) {
-                    onRetryProfile?.();
-                  } else {
-                    onOpenNickname?.();
-                  }
-                }}
-                title={profileError ?? '닉네임을 설정하고 프로필을 생성하세요.'}
-                className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-black ${
-                  profileError ? 'bg-[#FF4D4D] text-white' : 'bg-[#FFD60A] text-black'
-                }`}
-              >
-                <span>{profileError ? '프로필 재시도' : '닉네임 설정'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  onSignOut();
-                }}
-                title="로그아웃"
-                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-black text-neutral-700"
-              >
-                <LogOut className="h-3.5 w-3.5 stroke-[2.8]" />
-                <span className="hidden sm:inline">로그아웃</span>
-              </button>
-            </div>
-          ) : (
             <button
               type="button"
               onClick={() => {
                 sound.playClick();
-                onOpenAuth();
+                onSignOut();
               }}
-              className="brutal-btn flex items-center gap-1.5 rounded-lg bg-[#111111] px-3 py-1.5 text-xs font-black text-[#FFD60A] sm:text-sm"
+              title="로그아웃"
+              className="brutal-btn flex h-9 items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black text-neutral-700 sm:px-3"
             >
-              <LogIn className="h-4 w-4 stroke-[2.5]" />
-              <span>로그인</span>
+              <LogOut className="h-3.5 w-3.5 stroke-[2.8]" />
+              <span className="hidden sm:inline">로그아웃</span>
             </button>
-          )}
-
-          {/* Augment Codex Button */}
+          </>
+        ) : isLoggedIn ? (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                if (profileError) {
+                  onRetryProfile?.();
+                } else {
+                  onOpenNickname?.();
+                }
+              }}
+              title={profileError ?? '닉네임을 설정하고 프로필을 생성하세요.'}
+              className={`brutal-btn flex h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-black sm:px-3 ${
+                profileError ? 'bg-[#FF4D4D] text-white' : 'bg-[#FFD60A] text-black'
+              }`}
+            >
+              <span>{profileError ? '프로필 재시도' : '닉네임 설정'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onSignOut();
+              }}
+              title="로그아웃"
+              className="brutal-btn flex h-9 items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black text-neutral-700 sm:px-3"
+            >
+              <LogOut className="h-3.5 w-3.5 stroke-[2.8]" />
+              <span className="hidden sm:inline">로그아웃</span>
+            </button>
+          </>
+        ) : (
           <button
             type="button"
             onClick={() => {
               sound.playClick();
-              onOpenCodex();
+              onOpenAuth();
             }}
-            className="brutal-btn flex items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-3 py-1.5 text-xs font-black sm:text-sm"
+            className="brutal-btn flex h-9 items-center gap-1.5 rounded-lg bg-[#111111] px-3 text-xs font-black text-[#FFD60A]"
           >
-            <BookOpen className="h-4 w-4 stroke-[2.5]" />
-            <span>증강 도감 ({AUGMENTS.length})</span>
+            <LogIn className="h-3.5 w-3.5 stroke-[2.5]" />
+            <span>로그인</span>
           </button>
-        </div>
+        )}
+
+        {/* Augment Codex Button */}
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            onOpenCodex();
+          }}
+          className="brutal-btn flex h-9 items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:px-3"
+        >
+          <BookOpen className="h-3.5 w-3.5 stroke-[2.5]" />
+          <span>증강 도감</span>
+        </button>
       </header>
 
       {/* Center Hero & Mode Area */}
@@ -360,7 +356,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div>
                   <div className="mb-3 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-black px-2.5 py-1 text-xs font-black text-[#FFD60A] shadow-[2px_2px_0px_#111]">
-                      <Wifi className="h-3.5 w-3.5 stroke-[3]" />
+                      <Lock className="h-3.5 w-3.5 stroke-[3]" />
                       PRIVATE ROOM
                     </span>
                   </div>
@@ -426,7 +422,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 뒤로
               </button>
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                <Wifi className="h-5 w-5 shrink-0 stroke-[3] text-[#2563EB]" />
+                <Lock className="h-5 w-5 shrink-0 stroke-[3] text-[#2563EB]" />
                 <h2 className="font-display truncate text-lg sm:text-2xl">비공개 대전</h2>
               </div>
               <div className="hidden sm:block sm:w-14" />
@@ -442,7 +438,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 maxLength={12}
                 value={myName}
                 disabled={onlineStatus !== 'idle'}
-                onChange={(e) => setMyName(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMyName(val);
+                  onUpdateSettings({ defaultNickname: val });
+                }}
                 placeholder="닉네임을 입력하세요"
                 className="w-full rounded-xl border-[3px] border-black bg-[#F4F1EA] px-4 py-2.5 text-base font-black text-black shadow-[3px_3px_0px_#111] outline-none focus:bg-white"
               />
@@ -682,7 +682,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }}
           className="brutal-btn relative inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
         >
-          <Target className="h-4 w-4 stroke-[2.8]" />
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-4 w-4 shrink-0"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.4" />
+            <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="2.2" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            <path
+              d="M12 12L21 3M21 3H17.2M21 3V6.8"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span>일일 미션</span>
           {claimableMissionCount > 0 && (
             <span
@@ -700,7 +716,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenShop();
           }}
-          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 text-sm font-black text-black"
+          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
         >
           <Palette className="h-4 w-4 stroke-[2.8]" />
           <span>상점</span>
@@ -853,23 +869,58 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </button>
               </div>
 
-              {/* Default Nickname */}
-              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
-                <label className="mb-1.5 block text-xs font-black text-black">
-                  친구 대전 기본 닉네임
-                </label>
-                <input
-                  type="text"
-                  maxLength={12}
-                  value={settings.defaultNickname}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    onUpdateSettings({ defaultNickname: val });
-                    setMyName(val);
+              {/* Mobile Haptic Vibration Toggle */}
+              <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div>
+                  <div className="text-sm font-black text-black">모바일 진동 (햅틱)</div>
+                  <div className="text-xs font-bold text-neutral-600">
+                    패 선택 및 타격 시 진동 피드백 (지원 기기)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !settings.hapticEnabled;
+                    onUpdateSettings({ hapticEnabled: next });
+                    sound.setHapticEnabled(next);
+                    sound.playClick();
                   }}
-                  placeholder="도전자"
-                  className="w-full rounded-lg border-2 border-black bg-[#F4F1EA] px-3 py-1.5 text-sm font-black outline-none focus:bg-white"
-                />
+                  className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
+                    settings.hapticEnabled ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
+                  }`}
+                >
+                  {settings.hapticEnabled ? '켜짐' : '꺼짐'}
+                </button>
+              </div>
+
+              {/* Terms & Privacy Policy Replay Buttons */}
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div className="mb-2 flex items-center gap-1.5 text-sm font-black text-black">
+                  <FileText className="h-4 w-4 stroke-[2.5]" />
+                  <span>약관 및 정책</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setLegalDoc('terms');
+                    }}
+                    className="brutal-btn rounded-lg bg-[#F4F1EA] py-2 text-xs font-black text-black"
+                  >
+                    서비스 이용약관
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setLegalDoc('privacy');
+                    }}
+                    className="brutal-btn rounded-lg bg-[#F4F1EA] py-2 text-xs font-black text-black"
+                  >
+                    개인정보처리방침
+                  </button>
+                </div>
               </div>
 
               {/* Account Withdrawal (회원 탈퇴) — Bottom of Settings Modal */}
@@ -1011,6 +1062,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
       )}
+      {legalDoc && <LegalModal docType={legalDoc} onClose={() => setLegalDoc(null)} />}
     </div>
   );
 };
