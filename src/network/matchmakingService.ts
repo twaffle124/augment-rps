@@ -13,32 +13,92 @@ export function generateMatchmakingPeerId(userId: string): string {
   return `augrps-mm-${short}-${rand}`;
 }
 
-export async function upsertMatchmakingQueue(
+const QUEUE_LOCK_TTL_MS = 12_000;
+
+export type ClaimQueueResult = 'ok' | 'already_in_queue' | 'error';
+
+/**
+ * Atomically claims a matchmaking queue slot for this account + peerId.
+ * Prevents the same account from queuing concurrently on two devices/tabs.
+ */
+export async function claimMatchmakingQueue(
+  userId: string,
+  peerId: string,
+  rating: number,
+): Promise<ClaimQueueResult> {
+  if (!supabase) return 'error';
+
+  const { data: existing, error: selectError } = await supabase
+    .from('matchmaking_queue')
+    .select('peer_id, created_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (selectError) {
+    console.error('claimMatchmakingQueue select error:', selectError.message);
+    return 'error';
+  }
+
+  if (existing) {
+    const ageMs = Date.now() - new Date(existing.created_at).getTime();
+    if (existing.peer_id !== peerId && ageMs < QUEUE_LOCK_TTL_MS) {
+      return 'already_in_queue';
+    }
+    // Stale entry (e.g. crashed tab without keepalive cleanup): remove only that stale peer_id
+    await supabase
+      .from('matchmaking_queue')
+      .delete()
+      .eq('user_id', userId)
+      .eq('peer_id', existing.peer_id);
+  }
+
+  const { error: insertError } = await supabase.from('matchmaking_queue').insert({
+    user_id: userId,
+    peer_id: peerId,
+    rating,
+    created_at: new Date().toISOString(),
+  });
+
+  if (insertError) {
+    if (insertError.code === '23505') {
+      return 'already_in_queue';
+    }
+    console.error('claimMatchmakingQueue insert error:', insertError.message);
+    return 'error';
+  }
+
+  return 'ok';
+}
+
+export async function refreshMatchmakingQueue(
   userId: string,
   peerId: string,
   rating: number,
 ): Promise<boolean> {
   if (!supabase) return false;
-  const { error } = await supabase.from('matchmaking_queue').upsert(
-    {
-      user_id: userId,
-      peer_id: peerId,
+  const { error } = await supabase
+    .from('matchmaking_queue')
+    .update({
       rating,
       created_at: new Date().toISOString(),
-    },
-    { onConflict: 'user_id' },
-  );
+    })
+    .eq('user_id', userId)
+    .eq('peer_id', peerId);
   if (error) {
-    console.error('upsertMatchmakingQueue error:', error.message);
+    console.error('refreshMatchmakingQueue error:', error.message);
     return false;
   }
   return true;
 }
 
-export async function leaveMatchmakingQueue(userId: string): Promise<void> {
-  if (!supabase) return;
+export async function leaveMatchmakingQueue(userId: string, peerId: string): Promise<void> {
+  if (!supabase || !peerId) return;
   try {
-    await supabase.from('matchmaking_queue').delete().eq('user_id', userId);
+    await supabase
+      .from('matchmaking_queue')
+      .delete()
+      .eq('user_id', userId)
+      .eq('peer_id', peerId);
   } catch {
     // ignore cleanup failures
   }
@@ -46,14 +106,20 @@ export async function leaveMatchmakingQueue(userId: string): Promise<void> {
 
 /**
  * Best-effort keepalive DELETE for tab close / mobile pagehide so browser does not abort cleanup.
+ * Scoped to peerId so another device's active queue entry is never deleted.
  */
-export function leaveMatchmakingQueueKeepalive(userId: string, accessToken?: string): void {
+export function leaveMatchmakingQueueKeepalive(
+  userId: string,
+  peerId: string,
+  accessToken?: string,
+): void {
+  if (!peerId) return;
   if (!supabaseUrl || !supabaseAnonKey || !accessToken) {
-    void leaveMatchmakingQueue(userId);
+    void leaveMatchmakingQueue(userId, peerId);
     return;
   }
   try {
-    const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/matchmaking_queue?user_id=eq.${encodeURIComponent(userId)}`;
+    const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/matchmaking_queue?user_id=eq.${encodeURIComponent(userId)}&peer_id=eq.${encodeURIComponent(peerId)}`;
     void fetch(endpoint, {
       method: 'DELETE',
       keepalive: true,
@@ -63,7 +129,7 @@ export function leaveMatchmakingQueueKeepalive(userId: string, accessToken?: str
       },
     }).catch(() => {});
   } catch {
-    void leaveMatchmakingQueue(userId);
+    void leaveMatchmakingQueue(userId, peerId);
   }
 }
 

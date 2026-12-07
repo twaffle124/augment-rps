@@ -19,11 +19,12 @@ import {
 } from './data/aiBots';
 import { PeerSession } from './network/peerService';
 import {
+  claimMatchmakingQueue,
   findOpponentInQueue,
   generateMatchmakingPeerId,
   leaveMatchmakingQueue,
   leaveMatchmakingQueueKeepalive,
-  upsertMatchmakingQueue,
+  refreshMatchmakingQueue,
 } from './network/matchmakingService';
 import {
   GameMode,
@@ -146,6 +147,7 @@ export function App() {
     p1: false,
     p2: false,
   });
+  const [randomMatchNotice, setRandomMatchNotice] = useState<string | null>(null);
 
   const peerRef = useRef<PeerSession | null>(null);
   const stateRef = useRef<MatchState | null>(null);
@@ -164,6 +166,8 @@ export function App() {
     fallback: null,
   });
   const mmActiveRef = useRef<boolean>(false);
+  const mmClaimingRef = useRef<boolean>(false);
+  const activeQueuePeerIdRef = useRef<string | null>(null);
   const lastPongRef = useRef<number>(Date.now());
   const claimedTokensRef = useRef<Set<string>>(new Set());
   const rematchReadyRef = useRef<{ p1: boolean; p2: boolean }>({ p1: false, p2: false });
@@ -250,14 +254,21 @@ export function App() {
     setRandomElapsed(0);
   }, []);
 
+  const releaseMyQueueLock = useCallback(() => {
+    const pid = activeQueuePeerIdRef.current;
+    if (!pid) return;
+    activeQueuePeerIdRef.current = null;
+    if (auth.user?.id) {
+      void leaveMatchmakingQueue(auth.user.id, pid);
+    }
+  }, [auth.user?.id]);
+
   const cleanupPeer = useCallback(() => {
     clearAutoAdvance();
     clearWatchdog();
     clearAiTimers();
     clearMatchmakingTimers();
-    if (auth.user?.id) {
-      void leaveMatchmakingQueue(auth.user.id);
-    }
+    releaseMyQueueLock();
     if (peerRef.current) {
       peerRef.current.destroy();
       peerRef.current = null;
@@ -270,7 +281,7 @@ export function App() {
     setRewardLoading(false);
     updateRematchReady({ p1: false, p2: false });
   }, [
-    auth.user?.id,
+    releaseMyQueueLock,
     clearAutoAdvance,
     clearWatchdog,
     clearAiTimers,
@@ -290,7 +301,10 @@ export function App() {
     const uid = auth.user.id;
     const token = auth.accessToken ?? undefined;
     const handleUnload = () => {
-      leaveMatchmakingQueueKeepalive(uid, token);
+      const pid = activeQueuePeerIdRef.current;
+      if (!pid) return;
+      activeQueuePeerIdRef.current = null;
+      leaveMatchmakingQueueKeepalive(uid, pid, token);
     };
     window.addEventListener('beforeunload', handleUnload);
     window.addEventListener('pagehide', handleUnload);
@@ -757,7 +771,7 @@ export function App() {
               sessionScore: { p1: 0, p2: 0 },
             };
             clearMatchmakingTimers();
-            if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
+            releaseMyQueueLock();
             setOpponentReadyNotice(false);
             setMatchReward(null);
             updateRematchReady({ p1: false, p2: false });
@@ -786,7 +800,7 @@ export function App() {
               sessionScore: { p1: 0, p2: 0 },
             };
             clearMatchmakingTimers();
-            if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
+            releaseMyQueueLock();
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
             setMatchReward(null);
@@ -938,7 +952,7 @@ export function App() {
           case 'START_MATCH':
           case 'REMATCH_START': {
             clearMatchmakingTimers();
-            if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
+            releaseMyQueueLock();
             setOpponentReadyNotice(false);
             setDisconnectedNotice(false);
             setMatchReward(null);
@@ -1026,7 +1040,7 @@ export function App() {
     if (!profile) return;
 
     clearMatchmakingTimers();
-    if (auth.user?.id) void leaveMatchmakingQueue(auth.user.id);
+    releaseMyQueueLock();
     if (peerRef.current) {
       peerRef.current.destroy();
       peerRef.current = null;
@@ -1055,7 +1069,8 @@ export function App() {
     setScreen('battle');
   }, [auth.profile, auth.user?.id, clearMatchmakingTimers, updateMatchState, updateMode]);
 
-  const handleStartRandomMatch = useCallback(() => {
+  const handleStartRandomMatch = useCallback(async () => {
+    if (mmActiveRef.current || mmClaimingRef.current) return;
     if (!auth.user) {
       handleOpenAuth('온라인 랜덤 매치는 로그인 후 이용할 수 있습니다.');
       return;
@@ -1066,9 +1081,32 @@ export function App() {
       return;
     }
 
+    setRandomMatchNotice(null);
     cleanupPeer();
     const myUserId = auth.user.id;
     const myProfile = auth.profile;
+    const myPeerId = generateMatchmakingPeerId(myUserId);
+
+    mmClaimingRef.current = true;
+    const claimResult = await claimMatchmakingQueue(myUserId, myPeerId, myProfile.rating);
+    mmClaimingRef.current = false;
+
+    if (claimResult === 'already_in_queue') {
+      sound.playDraw();
+      setScreen('home');
+      setRandomMatchNotice(
+        '이미 다른 기기 또는 탭에서 같은 계정으로 랭크전 매칭을 진행 중입니다. 진행 중인 매칭이 끝난 뒤 다시 시도해 주세요.',
+      );
+      return;
+    }
+    if (claimResult === 'error') {
+      sound.playDraw();
+      setScreen('home');
+      setRandomMatchNotice('매칭 대기열 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+
+    activeQueuePeerIdRef.current = myPeerId;
 
     updateMode('random');
     setMySlot('p1');
@@ -1151,12 +1189,11 @@ export function App() {
     });
     peerRef.current = session;
 
-    const myPeerId = generateMatchmakingPeerId(myUserId);
     session.openMatchmakingPeer(
       myPeerId,
       async (openedId) => {
         if (!mmActiveRef.current) return;
-        await upsertMatchmakingQueue(myUserId, openedId, myProfile.rating);
+        await refreshMatchmakingQueue(myUserId, openedId, myProfile.rating);
 
         const tryFindMatch = async () => {
           if (!mmActiveRef.current || connectInitiated) return;
@@ -1183,7 +1220,7 @@ export function App() {
             }, 2500);
           } else {
             // Host waits for guest's incoming connection (still refreshes queue timestamp)
-            await upsertMatchmakingQueue(myUserId, openedId, myProfile.rating);
+            await refreshMatchmakingQueue(myUserId, openedId, myProfile.rating);
           }
         };
 
@@ -1775,6 +1812,36 @@ export function App() {
           onClaim={handleClaimDailyMission}
           onOpenAuth={() => handleOpenAuth('미션 보상을 수령하려면 로그인해 주세요.')}
         />
+      )}
+
+      {randomMatchNotice && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4"
+          onClick={() => {
+            sound.playClick();
+            setRandomMatchNotice(null);
+          }}
+        >
+          <div
+            className="brutal-card w-full max-w-sm rounded-2xl bg-[#F4F1EA] p-5 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 inline-flex rounded-xl border-[3px] border-black bg-[#FFD60A] px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
+              매칭 제한 안내
+            </div>
+            <p className="text-sm font-black leading-relaxed text-black">{randomMatchNotice}</p>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setRandomMatchNotice(null);
+              }}
+              className="brutal-btn mt-4 w-full rounded-xl bg-[#111111] py-2.5 text-sm font-black text-[#FFD60A]"
+            >
+              확인
+            </button>
+          </div>
+        </div>
       )}
     </>
   );
