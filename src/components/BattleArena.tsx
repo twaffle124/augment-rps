@@ -1128,11 +1128,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-2 py-0.5 font-num">
                       <CoinIcon className="h-3.5 w-3.5 shrink-0" /> +{matchReward.granted_coins} 코인
                     </span>
-                    {matchReward.daily_bonus_applied && (
-                      <span className="rounded border border-black bg-[#FF4D4D] px-2 py-0.5 text-white">
-                        🎁 일일 첫 승리 2배 보너스!
-                      </span>
-                    )}
                     {matchReward.rating_delta !== 0 && (
                       <span
                         className={`rounded border border-black px-2 py-0.5 font-num text-white ${

@@ -72,7 +72,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
               <section className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
                 <h3 className="font-display mb-1.5 text-base text-black">제2조 (유료/무료 코인 및 재화 규정)</h3>
                 <ul className="list-disc space-y-1 pl-4">
-                  <li>게임 내 코인은 매치 승리·패배 참여, 일일 첫 승리 보너스 등 플레이를 통해 무상으로 지급되는 가상 재화입니다.</li>
+                  <li>게임 내 코인은 매치 승리·참여, 일일 미션, 업적 등을 통해 무상으로 지급되는 가상 재화입니다.</li>
                   <li>무료 지급 코인은 현금으로 환급되거나 타인에게 양도·거래될 수 없습니다.</li>
                   <li>추후 유료 결제 재화가 도입되는 경우 관련 전자상거래법 기준에 따라 청약철회 및 환불 규정을 별도 고지하며, 사용 완료된 디지털 아이템(스킨 등)은 청약철회가 제한될 수 있습니다.</li>
                   <li>회원 탈퇴 시 보유 중인 모든 코인과 구매한 스킨은 즉시 소멸되며 복구되지 않습니다.</li>
@@ -102,7 +102,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
                 <h3 className="font-display mb-1.5 text-base text-black">1. 수집하는 개인정보 항목</h3>
                 <ul className="list-disc space-y-1 pl-4">
                   <li><strong>필수 수집 항목:</strong> 이메일 주소, 계정 고유 식별자(UID), 게임 닉네임</li>
-                  <li><strong>서비스 이용 중 자동 생성·저장 항목:</strong> 매치 전적(승/패), 레이팅 점수, 보유 코인, 보유/장착 스킨 목록, 일일 첫 승리 보너스 수령일, 매치 매칭 대기열(일시적 Peer ID)</li>
+                  <li><strong>서비스 이용 중 자동 생성·저장 항목:</strong> 매치 전적(승/패), 레이팅 점수, 보유 코인, 보유/장착 아이템 목록, 미션·업적 수령 기록, 매치 매칭 대기열(일시적 Peer ID)</li>
                 </ul>
               </section>
 

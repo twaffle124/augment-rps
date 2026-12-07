@@ -1157,10 +1157,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>체력 · 피해량:</strong> 양쪽 체력 100으로 시작하며, 기본 승리 피해량은 20입니다.
                   </li>
                   <li>
-                    • <strong>제한 시간:</strong> 패 선택 10초, 증강 선택 30초입니다. (온라인에서 증강 시간 초과 2회 누적 시 이탈 패배 처리)
+                    • <strong>제한 시간:</strong> 패 선택 10초, 증강 선택 30초입니다. (온라인에서 증강 시간 초과 2회 누적 또는 나가기 시 기권 패배 처리)
                   </li>
                   <li>
                     • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R, ...)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)
+                  </li>
+                  <li>
+                    • <strong>배경 점령전:</strong> 1라운드는 각자의 배경으로 시작하며, 라운드에서 승리하면 이긴 사람의 배경이 대전 스테이지 전체에 적용됩니다!
                   </li>
                   <li>
                     • <strong>최대 라운드:</strong> 30라운드까지 결판이 나지 않으면 무승부로 종료됩니다.
@@ -1186,14 +1189,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4">
                 <h3 className="font-display mb-2 flex items-center gap-1.5 text-base text-black">
                   <CoinIcon className="h-4 w-4 shrink-0" />
-                  <span>코인 보상</span>
+                  <span>코인 보상 · 상점 · 전적</span>
                 </h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>랭크전:</strong> 승리 <strong>+30 코인</strong>(일일 첫 승리 <strong>2배 → +60!</strong>) · 레이팅 +20 / 패배 또는 무승부 <strong>+10 코인</strong>(이탈 패배 0, 패배 시 레이팅 -15)
+                    • <strong>랭크전:</strong> 승리 <strong>+30 코인</strong> · 레이팅 +20 / 패배 또는 무승부 <strong>+10 코인</strong>(이탈·기권 패배 0, 패배 시 레이팅 -15)
                   </li>
                   <li>
                     • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>+10 코인</strong> 지급 (하루 최대 5회)
+                  </li>
+                  <li>
+                    • <strong>미션 · 업적:</strong> 하단 <strong>미션 · 업적</strong>에서 일일 미션(매일 자정 초기화)과 영구 업적을 달성해 추가 코인을 받을 수 있습니다.
+                  </li>
+                  <li>
+                    • <strong>상점 · 전적 · 쿠폰:</strong> <strong>상점</strong>에서 13종의 배경 테마를 구매·장착할 수 있으며, 상단 내 프로필을 눌러 상세 전적을 확인할 수 있습니다. (쿠폰은 설정에서 등록)
                   </li>
                 </ul>
               </div>

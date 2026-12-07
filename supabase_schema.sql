@@ -238,12 +238,6 @@ BEGIN
       v_coins_reward := 30;
       v_rating_delta := 20;
       v_new_wins := v_profile.wins + 1;
-      IF v_profile.last_daily_bonus_at IS DISTINCT FROM v_today THEN
-        -- Daily first win doubles the win coin reward (30 -> 60)
-        v_coins_reward := 60;
-        v_daily_bonus := true;
-        v_next_daily_date := v_today;
-      END IF;
     ELSE
       IF p_is_afk_loss THEN
         v_coins_reward := 0;
