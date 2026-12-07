@@ -328,7 +328,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </header>
 
       {/* Center Hero & Mode Area */}
-      <main className="my-2 flex flex-col items-center">
+      <main className="mt-6 mb-2 flex flex-col items-center sm:my-2">
         {/* Title Stamp Banner */}
         <div className="mb-4 flex flex-col items-center text-center">
           {/* Decorative RPS Tokens using Equipped Skin */}

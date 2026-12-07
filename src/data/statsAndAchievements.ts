@@ -132,7 +132,7 @@ export const ACHIEVEMENT_FAMILIES: AchievementFamilyDef[] = [
   buildFamily(
     'streak',
     '⚡',
-    '신의 손',
+    '파죽지세',
     (t) => `${t}연승 달성`,
     'streak',
     [

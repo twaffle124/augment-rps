@@ -309,9 +309,6 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                           <span className="truncate text-sm font-black text-black">
                             {def.title}
                           </span>
-                          <span className="rounded border border-black/30 bg-[#F4F1EA] px-1.5 py-0.5 font-num text-[10px] font-black text-neutral-700">
-                            {def.tierIndex}/{def.totalTiers}
-                          </span>
                         </div>
                         <p className="mt-0.5 text-xs font-bold text-neutral-600">
                           {def.description}
