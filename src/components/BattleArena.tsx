@@ -44,6 +44,7 @@ interface BattleArenaProps {
   onToggleMute: () => void;
   onOpenCodex: () => void;
   onExit: () => void;
+  onForfeitExit: () => void;
   onPickAugment: (slot: PlayerSlot, augmentId: string, isTimeout?: boolean) => void;
   onRerollAugment: (slot: PlayerSlot) => void;
   onSendBluff: (slot: PlayerSlot, hand: HandType) => void;
@@ -68,6 +69,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   rewardLoading,
   onOpenCodex,
   onExit,
+  onForfeitExit,
   onPickAugment,
   onRerollAugment,
   onSendBluff,
@@ -81,6 +83,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 }) => {
   const isRemoteLike = mode !== 'local';
   const isRandomMatch = mode === 'random' || mode === 'ai_random';
+  const [confirmForfeit, setConfirmForfeit] = useState(false);
   const leftSlot: PlayerSlot = isRemoteLike ? mySlot : 'p1';
   const rightSlot: PlayerSlot = leftSlot === 'p1' ? 'p2' : 'p1';
   const leftPlayer = leftSlot === 'p1' ? state.p1 : state.p2;
@@ -441,19 +444,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       {/* Top Bar (keep Augment Codex pinned top-right on mobile even when badges wrap) */}
       <header className="mb-3 flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
-          {!isRemoteLike && (
-            <button
-              type="button"
-              onClick={() => {
-                sound.playClick();
+          <button
+            type="button"
+            onClick={() => {
+              sound.playClick();
+              if (!isRemoteLike || state.phase === 'game_over') {
                 onExit();
-              }}
-              className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-3 py-1.5 text-xs font-black"
-            >
-              <ArrowLeft className="h-4 w-4 stroke-[3]" />
-              나가기
-            </button>
-          )}
+              } else {
+                setConfirmForfeit(true);
+              }
+            }}
+            className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFFDF7] px-3 py-1.5 text-xs font-black text-black"
+          >
+            <ArrowLeft className="h-4 w-4 stroke-[3]" />
+            나가기
+          </button>
 
           <div className="rounded-lg border-[3px] border-black bg-[#FFD60A] px-3 py-1 font-num text-sm font-black shadow-[3px_3px_0px_#111]">
             ROUND {state.round}
@@ -907,12 +912,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   {hasMindGames && activeChooserChoice === null && (
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFF3B0] px-3 py-2 shadow-[2px_2px_0px_#111]">
                       <div className="flex items-center gap-1.5 text-xs font-black text-black">
-                        <span>🎭 심리전 블러핑:</span>
-                        {mySentBluff && (
-                          <span className="rounded border border-black bg-white px-1.5 py-0.5 text-[11px]">
-                            [{HAND_META[mySentBluff].label}] 예고 전송됨
-                          </span>
-                        )}
+                        <span>🎭 심리전:</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         {ALL_HANDS.map((h) => (
@@ -1085,7 +1085,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
             {state.forfeitLoser && (
               <p className="mt-1.5 text-xs font-bold text-neutral-700 sm:mt-2 sm:text-sm">
-                {state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name}님이 증강 선택 시간 초과 2회 누적으로 이탈 패배 처리되었습니다.
+                {state.forfeitReason === 'surrender'
+                  ? `${state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name}님이 기권했습니다.`
+                  : `${state.forfeitLoser === 'p1' ? state.p1.name : state.p2.name}님이 증강 선택 시간 초과 2회 누적으로 이탈 패배 처리되었습니다.`}
               </p>
             )}
 
@@ -1238,6 +1240,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         <AugmentModal
           mode={mode}
           round={state.round}
+          me={draftPlayer}
+          opponent={draftSlot === 'p1' ? state.p2 : state.p1}
           pickerName={draftPlayer.name}
           pickerAccent={draftSlot === 'p1' ? 'blue' : 'red'}
           choices={draftChoices}
@@ -1248,6 +1252,59 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           onSelect={(augId, isTimeout) => onPickAugment(draftSlot, augId, isTimeout)}
           onReroll={() => onRerollAugment(draftSlot)}
         />
+      )}
+
+      {/* Forfeit / Surrender Confirmation Modal (Online / Ranked) */}
+      {confirmForfeit && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4"
+          onClick={() => {
+            sound.playClick();
+            setConfirmForfeit(false);
+          }}
+        >
+          <div
+            className="brutal-card w-full max-w-sm rounded-2xl bg-[#F4F1EA] p-5 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="inline-block rounded-lg border-2 border-black bg-[#FF4D4D] px-2.5 py-0.5 text-xs font-black text-white">
+              기권 안내
+            </span>
+            <h3 className="font-display mt-2.5 text-2xl text-black">정말 나가시겠습니까?</h3>
+            <p className="mt-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-3 text-xs font-bold leading-relaxed text-neutral-800 sm:text-sm">
+              지금 나가면 <strong className="text-[#FF4D4D]">기권 패배</strong> 처리됩니다!
+              {isRandomMatch && (
+                <>
+                  <br />
+                  (랭크전 레이팅 <strong>-15</strong> · 보상 코인 <strong>0</strong>)
+                </>
+              )}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setConfirmForfeit(false);
+                }}
+                className="brutal-btn rounded-xl bg-[#FFFDF7] py-2.5 font-display text-lg text-black"
+              >
+                계속 대결
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playDefeat();
+                  setConfirmForfeit(false);
+                  onForfeitExit();
+                }}
+                className="brutal-btn rounded-xl bg-[#FF4D4D] py-2.5 font-display text-lg text-white"
+              >
+                기권하고 나가기
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -177,7 +177,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col justify-between px-4 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col justify-between px-4 py-3 sm:px-6 sm:py-4">
       {/* Top Utility Bar: Brand + Auth/Profile + Shop + Codex */}
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2 rounded-lg border-2 border-black bg-[#FFD60A] px-3 py-1.5 shadow-[3px_3px_0px_#111]">
@@ -278,20 +278,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </header>
 
       {/* Center Hero & Mode Area */}
-      <main className="my-4 flex flex-col items-center">
+      <main className="my-2 flex flex-col items-center">
         {/* Title Stamp Banner */}
-        <div className="mb-6 flex flex-col items-center text-center">
+        <div className="mb-4 flex flex-col items-center text-center">
           {/* Decorative RPS Tokens using Equipped Skin */}
-          <div className="mb-4 flex items-center justify-center gap-3">
-            <HandIcon hand="rock" skinId={equippedSkin} size={60} className="-rotate-6" />
+          <div className="mb-2.5 flex items-center justify-center gap-3">
+            <HandIcon hand="rock" skinId={equippedSkin} size={52} className="-rotate-6" />
             <HandIcon
               hand="scissors"
               skinId={equippedSkin}
-              size={64}
+              size={56}
               isWinner={equippedSkin === 'golden_gauntlet'}
-              className="rotate-3 -translate-y-2"
+              className="rotate-3 -translate-y-1.5"
             />
-            <HandIcon hand="paper" skinId={equippedSkin} size={60} className="rotate-6" />
+            <HandIcon hand="paper" skinId={equippedSkin} size={52} className="rotate-6" />
           </div>
 
           <div className="inline-block rounded-xl border-[3px] border-black bg-[#FFD60A] px-3 py-0.5 shadow-[3px_3px_0px_#111]">
@@ -301,7 +301,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           <h1
-            className={`font-display mt-3 text-5xl leading-none tracking-tight sm:text-7xl ${
+            className={`font-display mt-2 text-4xl leading-none tracking-tight sm:text-6xl ${
               isDarkBg ? 'text-[#FFFDF7] drop-shadow-[0_4px_0_#000]' : 'text-black'
             }`}
           >
@@ -311,7 +311,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* MAIN VIEW: Online Random Match + Friend Online + Local 2P */}
         {subView === 'main' && (
-          <div className="flex w-full max-w-3xl flex-col gap-4">
+          <div className="flex w-full max-w-3xl flex-col gap-3.5">
             {/* Hero Online Random Match Card */}
             <button
               type="button"
@@ -656,7 +656,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </main>
 
       {/* Bottom Game Guide, Skin Shop & Settings Buttons */}
-      <footer className="mt-4 flex flex-wrap items-center justify-center gap-3">
+      <footer className="mt-3 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => {
@@ -709,10 +709,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               대결 상대를 실시간으로 찾고 있습니다.
             </p>
 
-            {/* 7s Progress Bar */}
+            {/* Smooth 7s Progress Bar */}
             <div className="mt-4 h-4 w-full overflow-hidden rounded-full border-[2.5px] border-black bg-[#E5E0D5]">
               <div
-                className="h-full bg-[#2563EB] transition-all duration-300"
+                className="h-full bg-[#2563EB] transition-all duration-100 ease-linear"
                 style={{ width: `${Math.min(100, (randomMatchElapsed / 7) * 100)}%` }}
               />
             </div>
@@ -942,7 +942,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>체력 · 피해량:</strong> 양쪽 체력 100으로 시작하며, 기본 승리 피해량은 20입니다.
                   </li>
                   <li>
-                    • <strong>제한 시간:</strong> 패 선택 10초, 증강 선택 20초입니다. (온라인에서 증강 시간 초과 2회 누적 시 이탈 패배 처리)
+                    • <strong>제한 시간:</strong> 패 선택 10초, 증강 선택 30초입니다. (온라인에서 증강 시간 초과 2회 누적 시 이탈 패배 처리)
                   </li>
                   <li>
                     • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R, ...)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)

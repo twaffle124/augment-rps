@@ -11,6 +11,7 @@ import { CoinIcon } from './CoinIcon';
 interface SkinShopModalProps {
   profile: UserProfile | null;
   onClose: () => void;
+  onOpenAuth?: () => void;
   onBuySkin: (skinId: SkinId, price: number) => Promise<{ error?: string }>;
   onEquipSkin: (skinId: SkinId) => Promise<{ error?: string }>;
   onBuyBg: (bgId: BgId, price: number) => Promise<{ error?: string }>;
@@ -20,6 +21,7 @@ interface SkinShopModalProps {
 export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   profile,
   onClose,
+  onOpenAuth,
   onBuySkin,
   onEquipSkin,
   onBuyBg,
@@ -170,7 +172,20 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {!isLoggedInProfile && onOpenAuth && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onClose();
+                  onOpenAuth();
+                }}
+                className="brutal-btn rounded-xl bg-black px-3 py-1.5 text-xs font-black text-[#FFD60A]"
+              >
+                로그인
+              </button>
+            )}
             <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-1 font-num text-sm font-black shadow-[2px_2px_0px_#111]">
               <CoinIcon className="h-4 w-4 shrink-0" />
               <span>{profile ? profile.coins.toLocaleString() : '-'}</span>

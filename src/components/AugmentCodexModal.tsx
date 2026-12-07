@@ -6,9 +6,15 @@ import { sound } from '../utils/sound';
 
 interface AugmentCodexModalProps {
   onClose: () => void;
+  myAugments?: string[];
+  opponentAugments?: string[];
 }
 
-export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({ onClose }) => {
+export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({
+  onClose,
+  myAugments = [],
+  opponentAugments = [],
+}) => {
   const [filter, setFilter] = useState<'all' | AugmentTier>('all');
 
   const filtered =
@@ -91,21 +97,35 @@ export const AugmentCodexModal: React.FC<AugmentCodexModalProps> = ({ onClose })
         <div className="grid flex-1 grid-cols-1 gap-3 overflow-y-auto p-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((aug) => {
             const tier = TIER_META[aug.tier];
+            const isMine = myAugments.includes(aug.id);
+            const isOpp = opponentAugments.includes(aug.id);
             return (
               <div
                 key={aug.id}
                 className={`rounded-xl border-[3px] border-black p-1.5 shadow-[4px_4px_0px_#111] ${tier.cardClass}`}
               >
                 <div className="flex h-full flex-col rounded-lg border-2 border-black bg-[#FFFDF7] p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="inline-flex h-9 w-9 items-center justify-center overflow-hidden whitespace-nowrap rounded-lg border-2 border-black bg-[#F4F1EA] text-2xl leading-none">
+                  <div className="mb-2 flex items-center justify-between gap-1">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-lg border-2 border-black bg-[#F4F1EA] text-2xl leading-none">
                       {aug.icon}
                     </span>
-                    <span
-                      className={`rounded border-2 border-black px-2 py-0.5 text-[10px] font-black ${tier.badgeBg} ${tier.badgeText}`}
-                    >
-                      {tier.label}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      {isMine && (
+                        <span className="rounded border border-black bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-black text-white">
+                          내 보유
+                        </span>
+                      )}
+                      {isOpp && (
+                        <span className="rounded border border-black bg-[#FF4D4D] px-1.5 py-0.5 text-[10px] font-black text-white">
+                          상대 보유
+                        </span>
+                      )}
+                      <span
+                        className={`rounded border-2 border-black px-2 py-0.5 text-[10px] font-black ${tier.badgeBg} ${tier.badgeText}`}
+                      >
+                        {tier.label}
+                      </span>
+                    </div>
                   </div>
                   <h3 className="font-display text-lg text-black">{aug.name}</h3>
                   <div className="mt-1 inline-block w-fit rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 text-[11px] font-black">

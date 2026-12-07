@@ -178,6 +178,7 @@ export interface MatchState {
   lastResolution: RoundResolution | null;
   matchWinner: PlayerSlot | 'draw' | null;
   forfeitLoser?: PlayerSlot | null;
+  forfeitReason?: 'timeout' | 'surrender';
   sessionScore?: { p1: number; p2: number };
   localTurn: PlayerSlot;
 }
@@ -189,6 +190,7 @@ export type NetMessage =
   | { type: 'PING' }
   | { type: 'PONG' }
   | { type: 'START_MATCH'; state: MatchState }
+  | { type: 'FORFEIT'; slot: PlayerSlot }
   | { type: 'SYNC_STATE'; state: MatchState }
   | { type: 'REQUEST_SYNC' }
   | { type: 'GUEST_PICK_AUGMENT'; augmentId: string; isTimeout?: boolean }

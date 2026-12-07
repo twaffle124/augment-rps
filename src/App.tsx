@@ -802,6 +802,28 @@ export function App() {
             }
             break;
           }
+          case 'FORFEIT': {
+            const cur = stateRef.current;
+            if (!cur || cur.phase === 'game_over') return;
+            const winnerSlot: PlayerSlot = msg.slot === 'p1' ? 'p2' : 'p1';
+            const forfeited: MatchState = withMatchWinScore(
+              {
+                ...cur,
+                phase: 'game_over',
+                matchWinner: winnerSlot,
+                forfeitLoser: msg.slot,
+                forfeitReason: 'surrender',
+              },
+              cur.sessionScore,
+            );
+            setOpponentReadyNotice(false);
+            updateMatchState(forfeited);
+            peerRef.current?.send({
+              type: 'SYNC_STATE',
+              state: sanitizeStateForGuest(forfeited),
+            });
+            break;
+          }
           case 'REMATCH_READY': {
             const cur = stateRef.current;
             if (!cur) return;
@@ -876,6 +898,24 @@ export function App() {
           }
           case 'OPPONENT_READY': {
             setOpponentReadyNotice(true);
+            break;
+          }
+          case 'FORFEIT': {
+            const cur = stateRef.current;
+            if (!cur || cur.phase === 'game_over') return;
+            const winnerSlot: PlayerSlot = msg.slot === 'p1' ? 'p2' : 'p1';
+            const forfeited: MatchState = withMatchWinScore(
+              {
+                ...cur,
+                phase: 'game_over',
+                matchWinner: winnerSlot,
+                forfeitLoser: msg.slot,
+                forfeitReason: 'surrender',
+              },
+              cur.sessionScore,
+            );
+            setOpponentReadyNotice(false);
+            updateMatchState(forfeited);
             break;
           }
           case 'ROUND_RESOLVED': {
@@ -1088,12 +1128,12 @@ export function App() {
       },
     );
 
-    // 1-second UI progress ticker
+    // Smooth 100ms UI progress ticker
     mmIntervalsRef.current.tick = window.setInterval(() => {
       if (!mmActiveRef.current) return;
-      const elapsed = Math.min(7, Math.floor((Date.now() - startTime) / 1000));
+      const elapsed = Math.min(7, (Date.now() - startTime) / 1000);
       setRandomElapsed(elapsed);
-    }, 250);
+    }, 100);
 
     // 7-second timeout -> smart AI bot match (with 1.5s grace if P2P handshake already started)
     mmIntervalsRef.current.fallback = window.setTimeout(() => {
@@ -1225,6 +1265,39 @@ export function App() {
 
   const handleExitBattle = () => {
     cleanupPeer();
+    updateMatchState(null);
+    setScreen('home');
+  };
+
+  const handleForfeitExit = () => {
+    const cur = stateRef.current;
+    const curMode = modeRef.current;
+    const slot = mySlotRef.current;
+
+    if (cur && cur.phase !== 'game_over') {
+      if (curMode === 'online' || curMode === 'random') {
+        peerRef.current?.send({ type: 'FORFEIT', slot });
+      }
+      if (
+        (curMode === 'random' || curMode === 'ai_random') &&
+        auth.user &&
+        auth.profile &&
+        cur.roomToken &&
+        !claimedTokensRef.current.has(cur.roomToken)
+      ) {
+        claimedTokensRef.current.add(cur.roomToken);
+        void claimMatchReward(cur.roomToken, false, true, 'random', false);
+      }
+    }
+
+    // Small delay on P2P so FORFEIT message flushes before destroying DataConnection
+    if (curMode === 'online' || curMode === 'random') {
+      window.setTimeout(() => {
+        cleanupPeer();
+      }, 150);
+    } else {
+      cleanupPeer();
+    }
     updateMatchState(null);
     setScreen('home');
   };
@@ -1558,6 +1631,7 @@ export function App() {
           onToggleMute={handleToggleMute}
           onOpenCodex={() => setCodexOpen(true)}
           onExit={handleExitBattle}
+          onForfeitExit={handleForfeitExit}
           onPickAugment={handlePickAugment}
           onRerollAugment={handleRerollAugment}
           onSendBluff={handleSendBluff}
@@ -1571,7 +1645,21 @@ export function App() {
         />
       )}
 
-      {codexOpen && <AugmentCodexModal onClose={() => setCodexOpen(false)} />}
+      {codexOpen && (
+        <AugmentCodexModal
+          onClose={() => setCodexOpen(false)}
+          myAugments={
+            screen === 'battle' && matchState
+              ? (mySlot === 'p1' ? matchState.p1.augments : matchState.p2.augments)
+              : []
+          }
+          opponentAugments={
+            screen === 'battle' && matchState
+              ? (mySlot === 'p1' ? matchState.p2.augments : matchState.p1.augments)
+              : []
+          }
+        />
+      )}
 
       {authModalOpen && (
         <AuthModal
@@ -1597,6 +1685,7 @@ export function App() {
         <SkinShopModal
           profile={auth.profile}
           onClose={() => setShopOpen(false)}
+          onOpenAuth={() => handleOpenAuth()}
           onBuySkin={auth.buySkin}
           onEquipSkin={auth.equipSkin}
           onBuyBg={auth.buyBg}

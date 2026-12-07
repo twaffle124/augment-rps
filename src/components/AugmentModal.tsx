@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Dices, Timer } from 'lucide-react';
 import { AUGMENT_MAP, TIER_META } from '../data/augments';
 import { DRAFT_TIMER_SECONDS } from '../engine/gameLogic';
-import { GameMode } from '../types/game';
+import { GameMode, PlayerState } from '../types/game';
 import { sound } from '../utils/sound';
 
 interface AugmentModalProps {
   mode: GameMode;
   round: number;
+  me: PlayerState;
+  opponent: PlayerState;
   pickerName: string;
   pickerAccent: 'blue' | 'red';
   choices: string[];
@@ -22,6 +24,8 @@ interface AugmentModalProps {
 export const AugmentModal: React.FC<AugmentModalProps> = ({
   mode,
   round,
+  me,
+  opponent,
   pickerName,
   pickerAccent,
   choices,
@@ -199,6 +203,67 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
               {rerollsLeft > 0 ? `리롤 (${rerollsLeft}회 남음)` : '리롤 (소진됨)'}
             </button>
           </div>
+
+          {/* Compact Current HP & Equipped Augments Summary Bar */}
+          {round > 1 && (
+            <div className="mt-3 grid w-full grid-cols-2 gap-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-2.5 text-left shadow-[2px_2px_0px_#111]">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-1 text-[11px] font-black">
+                  <span className="truncate text-[#2563EB]">{me.name}</span>
+                  <span className="font-num shrink-0 rounded border border-black bg-[#EFF6FF] px-1.5 py-0.5 text-[10px]">
+                    ♥ {me.hp}/{me.maxHp}
+                  </span>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {me.augments.length === 0 ? (
+                    <span className="text-[10px] font-bold text-neutral-400">증강 없음</span>
+                  ) : (
+                    me.augments.map((id) => {
+                      const def = AUGMENT_MAP[id];
+                      return (
+                        <span
+                          key={id}
+                          title={def?.name ?? id}
+                          className="inline-flex items-center gap-0.5 rounded border border-black bg-[#F4F1EA] px-1.5 py-0.5 text-[10px] font-black text-black"
+                        >
+                          <span>{def?.icon}</span>
+                          <span className="hidden sm:inline">{def?.name}</span>
+                        </span>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <div className="min-w-0 border-l-2 border-dashed border-black/20 pl-2">
+                <div className="flex items-center justify-between gap-1 text-[11px] font-black">
+                  <span className="truncate text-[#FF4D4D]">{opponent.name}</span>
+                  <span className="font-num shrink-0 rounded border border-black bg-[#FEF2F2] px-1.5 py-0.5 text-[10px]">
+                    ♥ {opponent.hp}/{opponent.maxHp}
+                  </span>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {opponent.augments.length === 0 ? (
+                    <span className="text-[10px] font-bold text-neutral-400">증강 없음</span>
+                  ) : (
+                    opponent.augments.map((id) => {
+                      const def = AUGMENT_MAP[id];
+                      return (
+                        <span
+                          key={id}
+                          title={def?.name ?? id}
+                          className="inline-flex items-center gap-0.5 rounded border border-black bg-[#F4F1EA] px-1.5 py-0.5 text-[10px] font-black text-black"
+                        >
+                          <span>{def?.icon}</span>
+                          <span className="hidden sm:inline">{def?.name}</span>
+                        </span>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* 3 Augment Cards (Horizontal swipe scroll on mobile centered on card #2, 3-col grid on md+) */}
