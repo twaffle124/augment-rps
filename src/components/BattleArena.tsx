@@ -99,8 +99,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       ? (state.p1.bgId ?? 'default_cream')
       : (state.p2.bgId ?? 'default_cream')
     : null;
-  const leftBgId: BgId = winnerBgId ?? leftPlayer.bgId ?? equippedBg;
-  const rightBgId: BgId = winnerBgId ?? rightPlayer.bgId ?? 'default_cream';
+  const leftBgId: BgId = leftPlayer.bgId ?? equippedBg;
+  const rightBgId: BgId = rightPlayer.bgId ?? 'default_cream';
   const stageBgId: BgId = winnerBgId ?? leftPlayer.bgId ?? equippedBg;
   const bgDef = BG_MAP[stageBgId];
   const isDarkBg = Boolean(bgDef?.isDark);

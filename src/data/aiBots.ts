@@ -1,5 +1,4 @@
 import { ALL_HANDS, HAND_META } from './augments';
-import { PURCHASABLE_SKIN_IDS } from './skins';
 import { BACKGROUNDS } from './backgrounds';
 import { BgId, HandType, MjpState, PlayerState, SkinId } from '../types/game';
 
@@ -55,11 +54,7 @@ export function createAiOpponent(myRating = 0): AiOpponentProfile {
   const name = AI_BOT_NICKNAMES[Math.floor(Math.random() * AI_BOT_NICKNAMES.length)];
   const delta = Math.floor(Math.random() * 101) - 50; // -50 ~ +50
   const rating = Math.max(0, myRating + delta);
-  // 30% chance to equip a purchased store skin
-  const skinId: SkinId =
-    Math.random() < 0.3
-      ? PURCHASABLE_SKIN_IDS[Math.floor(Math.random() * PURCHASABLE_SKIN_IDS.length)]
-      : 'default';
+  const skinId: SkinId = 'default';
   const bgId: BgId =
     Math.random() < 0.35
       ? PURCHASABLE_BG_IDS[Math.floor(Math.random() * PURCHASABLE_BG_IDS.length)]
