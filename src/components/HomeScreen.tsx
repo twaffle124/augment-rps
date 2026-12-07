@@ -25,6 +25,8 @@ import { HandIcon } from './HandIcon';
 import { CoinIcon } from './CoinIcon';
 import { LegalModal } from './LegalModal';
 import { AUGMENTS } from '../data/augments';
+import { BACKGROUNDS } from '../data/backgrounds';
+import { SKINS } from '../data/skins';
 import { sound } from '../utils/sound';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
@@ -1163,9 +1165,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R, ...)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)
                   </li>
                   <li>
-                    • <strong>배경 점령전:</strong> 1라운드는 각자의 배경으로 시작하며, 라운드에서 승리하면 이긴 사람의 배경이 대전 스테이지 전체에 적용됩니다!
-                  </li>
-                  <li>
                     • <strong>최대 라운드:</strong> 30라운드까지 결판이 나지 않으면 무승부로 종료됩니다.
                   </li>
                 </ul>
@@ -1202,7 +1201,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>미션 · 업적:</strong> 하단 <strong>미션 · 업적</strong>에서 일일 미션(매일 자정 초기화)과 영구 업적을 달성해 추가 🪙을 받을 수 있습니다.
                   </li>
                   <li>
-                    • <strong>상점 · 전적 · 쿠폰:</strong> <strong>상점</strong>에서 17종의 배경 테마를 구매·장착할 수 있으며, 상단 내 프로필을 눌러 상세 전적을 확인할 수 있습니다. (쿠폰은 설정에서 등록)
+                    • <strong>상점 · 전적 · 쿠폰:</strong> <strong>상점</strong>에서 손 스킨({SKINS.length}종)과 배경 테마({BACKGROUNDS.length}종)를 구매·장착할 수 있으며, 상단 내 프로필을 눌러 상세 전적을 확인할 수 있습니다. (쿠폰은 설정에서 등록)
                   </li>
                 </ul>
               </div>

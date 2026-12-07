@@ -500,6 +500,17 @@
   background-size: 26px 26px, 26px 26px, 100% 100%;
 }
 
+.bg-theme-indigo_wave {
+  background-color: #1E1B4B;
+  background-image:
+    radial-gradient(circle at 100% 150%, #1E1B4B 24%, rgba(56, 189, 248, 0.36) 25%, rgba(56, 189, 248, 0.36) 28%, #1E1B4B 29%, #1E1B4B 36%, rgba(129, 140, 248, 0.28) 36%, rgba(129, 140, 248, 0.28) 40%, transparent 40%, transparent),
+    radial-gradient(circle at 0 150%, #1E1B4B 24%, rgba(56, 189, 248, 0.36) 25%, rgba(56, 189, 248, 0.36) 28%, #1E1B4B 29%, #1E1B4B 36%, rgba(129, 140, 248, 0.28) 36%, rgba(129, 140, 248, 0.28) 40%, transparent 40%, transparent),
+    radial-gradient(circle at 50% 100%, #312E81 10%, rgba(56, 189, 248, 0.36) 11%, rgba(56, 189, 248, 0.36) 14%, #1E1B4B 15%, #1E1B4B 24%, rgba(129, 140, 248, 0.28) 25%, rgba(129, 140, 248, 0.28) 28%, #1E1B4B 29%, #1E1B4B 36%, rgba(56, 189, 248, 0.22) 37%, rgba(56, 189, 248, 0.22) 40%, transparent 40%, transparent),
+    radial-gradient(circle at 100% 50%, #312E81 5%, rgba(56, 189, 248, 0.36) 6%, rgba(56, 189, 248, 0.36) 9%, #1E1B4B 10%, #1E1B4B 15%, rgba(129, 140, 248, 0.28) 16%, rgba(129, 140, 248, 0.28) 19%, #1E1B4B 20%, #1E1B4B 29%, transparent 30%, transparent),
+    radial-gradient(circle at 0 50%, #312E81 5%, rgba(56, 189, 248, 0.36) 6%, rgba(56, 189, 248, 0.36) 9%, #1E1B4B 10%, #1E1B4B 15%, rgba(129, 140, 248, 0.28) 16%, rgba(129, 140, 248, 0.28) 19%, #1E1B4B 20%, #1E1B4B 29%, transparent 30%, transparent);
+  background-size: 64px 32px;
+}
+
 .bg-theme-volcanic_ember {
   background-color: #1C1917;
   background-image:

@@ -402,11 +402,12 @@ BEGIN
     WHEN 'retro_stripe' THEN 300
     WHEN 'checker_duel' THEN 300
     WHEN 'comic_halftone' THEN 300
+    WHEN 'mint_breeze' THEN 300
     WHEN 'casino_felt' THEN 600
     WHEN 'arctic_frost' THEN 600
-    WHEN 'mint_breeze' THEN 600
     WHEN 'sunset_coral' THEN 600
     WHEN 'botanical_sage' THEN 600
+    WHEN 'indigo_wave' THEN 600
     WHEN 'volcanic_ember' THEN 1000
     WHEN 'golden_luxury' THEN 1000
     WHEN 'matrix_code' THEN 1000

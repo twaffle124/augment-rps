@@ -21,6 +21,7 @@ export type BgId =
   | 'mint_breeze'
   | 'sunset_coral'
   | 'botanical_sage'
+  | 'indigo_wave'
   | 'volcanic_ember'
   | 'golden_luxury'
   | 'matrix_code'

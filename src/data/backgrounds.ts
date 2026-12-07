@@ -58,6 +58,15 @@ export const BACKGROUNDS: BgDef[] = [
     cssClass: 'bg-theme-comic_halftone',
   },
   {
+    id: 'mint_breeze',
+    name: '민트 브리즈',
+    enName: 'MINT BREEZE',
+    tier: 'common',
+    price: 300,
+    description: '청량한 민트 에메랄드 그라데이션 위로 산뜻한 도트가 어우러지는 배경입니다.',
+    cssClass: 'bg-theme-mint_breeze',
+  },
+  {
     id: 'casino_felt',
     name: '카지노 펠트',
     enName: 'CASINO FELT',
@@ -77,15 +86,6 @@ export const BACKGROUNDS: BgDef[] = [
     cssClass: 'bg-theme-arctic_frost',
   },
   {
-    id: 'mint_breeze',
-    name: '민트 브리즈',
-    enName: 'MINT BREEZE',
-    tier: 'rare',
-    price: 600,
-    description: '청량한 민트 에메랄드 그라데이션 위로 산뜻한 도트가 어우러지는 배경입니다.',
-    cssClass: 'bg-theme-mint_breeze',
-  },
-  {
     id: 'sunset_coral',
     name: '선셋 코랄',
     enName: 'SUNSET CORAL',
@@ -102,6 +102,16 @@ export const BACKGROUNDS: BgDef[] = [
     price: 600,
     description: '차분한 올리브 세이지 톤과 은은한 정원 격자 패턴이 돋보이는 배경입니다.',
     cssClass: 'bg-theme-botanical_sage',
+  },
+  {
+    id: 'indigo_wave',
+    name: '인디고 웨이브',
+    enName: 'INDIGO WAVE',
+    tier: 'rare',
+    price: 600,
+    description: '깊은 인디고 바탕 위로 청량한 기하학 물결 아치가 겹쳐 흐르는 다크 배경입니다.',
+    cssClass: 'bg-theme-indigo_wave',
+    isDark: true,
   },
   {
     id: 'volcanic_ember',
