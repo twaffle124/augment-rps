@@ -853,7 +853,7 @@ export function resolveRound(
         defenderSlot,
         `-${dmg}`,
         isLucky || dmg >= 35 ? 'crit' : 'damage',
-        isLucky ? 'LUCKY PUNCH!!' : dmg >= 35 ? '강타!!' : '적중!',
+        isLucky ? 'LUCKY PUNCH!!' : dmg >= 35 ? '강타!!' : '피격!',
       );
     }
 

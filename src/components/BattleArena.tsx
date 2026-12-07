@@ -753,7 +753,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   <span>상대방:</span>
                 </div>
                 {oppTotalHands === 0 ? (
-                  <span className="text-xs font-bold text-neutral-500">아직 기록 없음 (0회)</span>
+                  <span className="text-xs font-bold text-neutral-500">아직 기록 없음</span>
                 ) : (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs font-black">
                     <span className="rounded border border-black bg-[#FF4D4D] px-2 py-0.5 text-white">
@@ -821,34 +821,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
               {/* Center VS Medallion */}
               <div className="flex flex-col items-center gap-1.5 sm:gap-2">
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  {isMjpActive && state.mjpState?.attacker === leftSlot && (
-                    <span
-                      aria-label="왼쪽 공격권"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-[2.5px] border-black bg-[#FFD60A] font-display text-base text-black shadow-[2px_2px_0px_#111] sm:h-10 sm:w-10 sm:text-xl"
-                    >
-                      ◀
-                    </span>
-                  )}
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-full border-[3px] border-black font-display text-xl shadow-[4px_4px_0px_#111] sm:h-16 sm:w-16 sm:text-3xl ${
-                      isMjpActive ? 'bg-[#9333EA] text-white' : 'bg-[#FFD60A] text-black'
-                    }`}
-                  >
-                    VS
-                  </div>
-                  {isMjpActive && state.mjpState?.attacker === rightSlot && (
-                    <span
-                      aria-label="오른쪽 공격권"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-[2.5px] border-black bg-[#FFD60A] font-display text-base text-black shadow-[2px_2px_0px_#111] sm:h-10 sm:w-10 sm:text-xl"
-                    >
-                      ▶
-                    </span>
-                  )}
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-full border-[3px] border-black font-display text-xl shadow-[4px_4px_0px_#111] sm:h-16 sm:w-16 sm:text-3xl ${
+                    isMjpActive ? 'bg-[#9333EA] text-white' : 'bg-[#FFD60A] text-black'
+                  }`}
+                >
+                  VS
                 </div>
-                {isMjpActive && (
-                  <span className="rounded border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 text-[9px] font-black text-neutral-700 sm:px-2 sm:text-[10px]">
-                    같은 패=승리
+                {isMjpActive && state.mjpState?.attacker && (
+                  <span
+                    aria-label={
+                      state.mjpState.attacker === leftSlot ? '왼쪽 공격권' : '오른쪽 공격권'
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-[2.5px] border-black bg-[#FFD60A] font-display text-base text-black shadow-[2px_2px_0px_#111] sm:h-10 sm:w-10 sm:text-xl"
+                  >
+                    {state.mjpState.attacker === leftSlot ? '◀' : '▶'}
                   </span>
                 )}
               </div>
