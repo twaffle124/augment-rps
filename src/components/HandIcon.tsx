@@ -22,9 +22,9 @@ const SKIN_IMAGE_ASSETS: Record<Exclude<SkinId, 'default'>, Record<HandType, str
     paper: '/skins/neon_cyber_paper.jpg',
   },
   retro_pixel: {
-    rock: '/skins/retro_pixel_rock.jpg',
-    scissors: '/skins/retro_pixel_scissors.jpg',
-    paper: '/skins/retro_pixel_paper.jpg',
+    rock: '/skins/retro_pixel_rock.png',
+    scissors: '/skins/retro_pixel_scissors.png',
+    paper: '/skins/retro_pixel_paper.png',
   },
   crystal_ice: {
     rock: '/skins/crystal_ice_rock.jpg',

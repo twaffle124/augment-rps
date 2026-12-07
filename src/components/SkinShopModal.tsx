@@ -138,19 +138,19 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
               </div>
 
               <h3 className="font-display text-2xl text-black">{selectedSkin.name}</h3>
-              <p className="mt-1 text-xs font-bold leading-relaxed text-neutral-700">
+              <p className="mt-1 h-[3.6rem] overflow-hidden text-xs font-bold leading-relaxed text-neutral-700">
                 {selectedSkin.description}
               </p>
 
               {/* Big Preview Stage */}
-              <div className="mt-4 flex flex-col items-center rounded-xl border-2 border-black bg-[#F4F1EA] p-4">
+              <div className="mt-3 flex flex-col items-center rounded-xl border-2 border-black bg-[#F4F1EA] p-4">
                 <HandIcon
                   hand={previewHand}
                   skinId={selectedSkin.id}
                   size={112}
                   isWinner={selectedSkin.id === 'golden_gauntlet'}
                 />
-                <div className="mt-2 flex items-center gap-1.5 text-xs font-black text-neutral-700">
+                <div className="mt-2 flex h-6 items-center gap-1.5 text-xs font-black text-neutral-700">
                   <span>{HAND_META[previewHand].label} 모션 미리보기</span>
                   {selectedSkin.id === 'golden_gauntlet' && (
                     <span className="inline-flex items-center gap-0.5 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] text-black">
