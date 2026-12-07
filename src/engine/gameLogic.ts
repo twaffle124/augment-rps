@@ -75,27 +75,26 @@ export function shouldDraftAugmentBeforeRound(round: number): boolean {
 function pickTierForRound(round: number, rng: () => number): AugmentTier {
   const r = rng();
   if (round <= 1) {
-    if (r < 0.55) return 'common';
-    if (r < 0.85) return 'rare';
-    if (r < 0.97) return 'epic';
-    return 'legendary';
+    if (r < 0.6) return 'common';
+    if (r < 0.9) return 'rare';
+    return 'epic';
   }
   if (round <= 3) {
     if (r < 0.35) return 'common';
     if (r < 0.7) return 'rare';
-    if (r < 0.9) return 'epic';
+    if (r < 0.95) return 'epic';
     return 'legendary';
   }
   if (round <= 5) {
-    if (r < 0.15) return 'common';
-    if (r < 0.45) return 'rare';
-    if (r < 0.8) return 'epic';
+    if (r < 0.2) return 'common';
+    if (r < 0.6) return 'rare';
+    if (r < 0.9) return 'epic';
     return 'legendary';
   }
   // 7라운드 이후
-  if (r < 0.05) return 'common';
-  if (r < 0.25) return 'rare';
-  if (r < 0.65) return 'epic';
+  if (r < 0.15) return 'common';
+  if (r < 0.45) return 'rare';
+  if (r < 0.8) return 'epic';
   return 'legendary';
 }
 
