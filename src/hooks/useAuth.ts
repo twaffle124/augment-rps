@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { normalizeSkinId } from '../data/skins';
-import { MatchRewardResult, SkinId, UserProfile } from '../types/game';
+import { normalizeBgId } from '../data/backgrounds';
+import { BgId, MatchRewardResult, SkinId, UserProfile } from '../types/game';
 
 export const TERMS_CONSENT_STORAGE_KEY = 'augrps_terms_consented_v1';
 
@@ -43,6 +44,12 @@ function parseProfile(row: Record<string, unknown>): UserProfile {
   const ownedSkins = ownedRaw.map((id) => normalizeSkinId(id));
   if (!ownedSkins.includes('default')) ownedSkins.unshift('default');
 
+  const ownedBgsRaw = Array.isArray(row.owned_bgs)
+    ? (row.owned_bgs as string[])
+    : ['default_cream'];
+  const ownedBgs = ownedBgsRaw.map((id) => normalizeBgId(id));
+  if (!ownedBgs.includes('default_cream')) ownedBgs.unshift('default_cream');
+
   return {
     id: String(row.id),
     nickname: String(row.nickname ?? '도전자'),
@@ -52,6 +59,8 @@ function parseProfile(row: Record<string, unknown>): UserProfile {
     losses: Number(row.losses ?? 0),
     equipped_skin: normalizeSkinId(String(row.equipped_skin ?? 'default')),
     owned_skins: Array.from(new Set(ownedSkins)),
+    equipped_bg: normalizeBgId(String(row.equipped_bg ?? 'default_cream')),
+    owned_bgs: Array.from(new Set(ownedBgs)),
     last_daily_bonus_at: row.last_daily_bonus_at ? String(row.last_daily_bonus_at) : null,
   };
 }
@@ -242,6 +251,8 @@ export function useAuth() {
           losses: 0,
           equipped_skin: 'default',
           owned_skins: ['default'],
+          equipped_bg: 'default_cream',
+          owned_bgs: ['default_cream'],
         })
         .select('*')
         .single();
@@ -313,6 +324,59 @@ export function useAuth() {
 
       if (error) return { error: translateAuthError(error.message) };
       setProfile((prev) => (prev ? { ...prev, equipped_skin: skinId } : prev));
+      return {};
+    },
+    [user, profile],
+  );
+
+  const buyBg = useCallback(
+    async (bgId: BgId, price: number): Promise<{ error?: string }> => {
+      if (!supabase || !user) return { error: '로그인이 필요합니다.' };
+      const { data, error } = await supabase.rpc('buy_bg', {
+        p_bg_id: bgId,
+        p_price: price,
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      if (data && typeof data === 'object') {
+        const res = data as { coins?: number; owned_bgs?: string[] };
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                coins: Number(res.coins ?? prev.coins),
+                owned_bgs: Array.isArray(res.owned_bgs)
+                  ? res.owned_bgs.map((b) => normalizeBgId(b))
+                  : Array.from(new Set([...prev.owned_bgs, bgId])),
+              }
+            : prev,
+        );
+      } else {
+        await fetchProfile(user.id);
+      }
+
+      return {};
+    },
+    [user, fetchProfile],
+  );
+
+  const equipBg = useCallback(
+    async (bgId: BgId): Promise<{ error?: string }> => {
+      if (!supabase || !user || !profile) return { error: '로그인이 필요합니다.' };
+      if (!profile.owned_bgs.includes(bgId)) {
+        return { error: '보유하지 않은 배경입니다.' };
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ equipped_bg: bgId })
+        .eq('id', user.id);
+
+      if (error) return { error: translateAuthError(error.message) };
+      setProfile((prev) => (prev ? { ...prev, equipped_bg: bgId } : prev));
       return {};
     },
     [user, profile],
@@ -409,6 +473,8 @@ export function useAuth() {
     clearOAuthError,
     buySkin,
     equipSkin,
+    buyBg,
+    equipBg,
     claimMatchReward,
     deleteAccount,
   };

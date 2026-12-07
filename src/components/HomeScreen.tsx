@@ -30,6 +30,7 @@ interface HomeScreenProps {
   profile: UserProfile | null;
   authLoading: boolean;
   isLoggedIn: boolean;
+  isDarkBg?: boolean;
   profileError?: string | null;
   onOpenNickname?: () => void;
   onRetryProfile?: () => void;
@@ -60,6 +61,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   profile,
   authLoading,
   isLoggedIn,
+  isDarkBg = false,
   profileError,
   onOpenNickname,
   onRetryProfile,
@@ -298,7 +300,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </span>
           </div>
 
-          <h1 className="font-display mt-3 text-5xl leading-none tracking-tight text-black sm:text-7xl">
+          <h1
+            className={`font-display mt-3 text-5xl leading-none tracking-tight sm:text-7xl ${
+              isDarkBg ? 'text-[#FFFDF7] drop-shadow-[0_4px_0_#000]' : 'text-black'
+            }`}
+          >
             증강 가위바위보
           </h1>
         </div>
@@ -672,7 +678,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFD60A] px-5 py-2.5 text-sm font-black text-black"
         >
           <Palette className="h-4 w-4 stroke-[2.8]" />
-          <span>스킨 상점</span>
+          <span>상점</span>
         </button>
 
         <button

@@ -10,6 +10,14 @@ export type SkinId =
   | 'lava_magma'
   | 'golden_gauntlet';
 
+export type BgId =
+  | 'default_cream'
+  | 'blueprint_grid'
+  | 'retro_stripe'
+  | 'sakura_peach'
+  | 'golden_luxury'
+  | 'midnight_neon';
+
 export type GameMode = 'online' | 'local' | 'random' | 'ai_random';
 
 export type PlayerSlot = 'p1' | 'p2';
@@ -23,6 +31,8 @@ export interface UserProfile {
   losses: number;
   equipped_skin: SkinId;
   owned_skins: SkinId[];
+  equipped_bg: BgId;
+  owned_bgs: BgId[];
   last_daily_bonus_at: string | null;
 }
 

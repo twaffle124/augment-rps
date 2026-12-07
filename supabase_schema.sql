@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   losses int4 NOT NULL DEFAULT 0 CHECK (losses >= 0),
   equipped_skin text NOT NULL DEFAULT 'default',
   owned_skins text[] NOT NULL DEFAULT ARRAY['default']::text[],
+  equipped_bg text NOT NULL DEFAULT 'default_cream',
+  owned_bgs text[] NOT NULL DEFAULT ARRAY['default_cream']::text[],
   last_daily_bonus_at date NULL,
   daily_friend_reward_date date NULL,
   daily_friend_reward_count int4 NOT NULL DEFAULT 0 CHECK (daily_friend_reward_count >= 0),
@@ -21,7 +23,9 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS daily_friend_reward_date date NULL,
-  ADD COLUMN IF NOT EXISTS daily_friend_reward_count int4 NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS daily_friend_reward_count int4 NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS equipped_bg text NOT NULL DEFAULT 'default_cream',
+  ADD COLUMN IF NOT EXISTS owned_bgs text[] NOT NULL DEFAULT ARRAY['default_cream']::text[];
 
 -- 2. MATCHMAKING QUEUE TABLE
 CREATE TABLE IF NOT EXISTS public.matchmaking_queue (
@@ -78,13 +82,15 @@ CREATE POLICY "profiles_insert_own"
     AND losses = 0
     AND equipped_skin = 'default'
     AND owned_skins = ARRAY['default']::text[]
+    AND equipped_bg = 'default_cream'
+    AND owned_bgs = ARRAY['default_cream']::text[]
     AND last_daily_bonus_at IS NULL
     AND daily_friend_reward_date IS NULL
     AND daily_friend_reward_count = 0
   );
 
--- Allow authenticated users to update ONLY equipped_skin (enforced by column-level GRANT below)
--- and only to a skin they already own.
+-- Allow authenticated users to update ONLY equipped_skin / equipped_bg (enforced by column-level GRANT below)
+-- and only to items they already own.
 DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own"
   ON public.profiles FOR UPDATE
@@ -93,6 +99,7 @@ CREATE POLICY "profiles_update_own"
   WITH CHECK (
     auth.uid() = id
     AND equipped_skin = ANY(owned_skins)
+    AND equipped_bg = ANY(owned_bgs)
   );
 
 -- Matchmaking queue policies
@@ -370,6 +377,82 @@ $$;
 GRANT EXECUTE ON FUNCTION public.buy_skin(text, int4) TO authenticated;
 
 -- ============================================================
+-- SECURITY RPC 2b: buy_bg (배경 테마 구매)
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.buy_bg(
+  p_bg_id text,
+  p_price int4
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_profile public.profiles%ROWTYPE;
+  v_expected_price int4;
+  v_new_coins int4;
+  v_new_bgs text[];
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: login required';
+  END IF;
+
+  -- Server-side background catalog price validation
+  v_expected_price := CASE p_bg_id
+    WHEN 'blueprint_grid' THEN 300
+    WHEN 'retro_stripe' THEN 300
+    WHEN 'sakura_peach' THEN 600
+    WHEN 'golden_luxury' THEN 1000
+    WHEN 'midnight_neon' THEN 1200
+    ELSE NULL
+  END;
+
+  IF v_expected_price IS NULL THEN
+    RAISE EXCEPTION 'Invalid background id: %', p_bg_id;
+  END IF;
+
+  IF p_price IS NULL OR p_price <> v_expected_price THEN
+    RAISE EXCEPTION 'Background price mismatch';
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  IF p_bg_id = ANY(v_profile.owned_bgs) THEN
+    RAISE EXCEPTION '이미 보유 중인 배경입니다.';
+  END IF;
+
+  IF v_profile.coins < v_expected_price THEN
+    RAISE EXCEPTION '보유 코인이 부족합니다.';
+  END IF;
+
+  v_new_coins := v_profile.coins - v_expected_price;
+  v_new_bgs := array_append(v_profile.owned_bgs, p_bg_id);
+
+  UPDATE public.profiles
+  SET
+    coins = v_new_coins,
+    owned_bgs = v_new_bgs
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'coins', v_new_coins,
+    'owned_bgs', v_new_bgs
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.buy_bg(text, int4) TO authenticated;
+
+-- ============================================================
 -- SECURITY RPC 3: delete_my_account (회원 탈퇴)
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.delete_my_account()
@@ -403,9 +486,9 @@ REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
 REVOKE ALL ON TABLE public.matchmaking_queue FROM anon, authenticated;
 REVOKE ALL ON TABLE public.match_history FROM anon, authenticated;
 
--- Profiles: authenticated can read profiles, insert initial profile, and update ONLY equipped_skin
+-- Profiles: authenticated can read profiles, insert initial profile, and update ONLY equipped_skin / equipped_bg
 GRANT SELECT, INSERT ON TABLE public.profiles TO authenticated;
-GRANT UPDATE (equipped_skin) ON TABLE public.profiles TO authenticated;
+GRANT UPDATE (equipped_skin, equipped_bg) ON TABLE public.profiles TO authenticated;
 
 -- Matchmaking queue: authenticated manages own row (protected by RLS)
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.matchmaking_queue TO authenticated;

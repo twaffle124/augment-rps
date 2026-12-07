@@ -396,3 +396,64 @@
 .animate-golden-spark {
   animation: golden-spark-twinkle 0.65s ease-in-out infinite;
 }
+
+/* ================= SHOP BACKGROUND THEMES ================= */
+.bg-theme-default_cream {
+  background-color: #F4F1EA;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.13) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+}
+
+.bg-theme-blueprint_grid {
+  background-color: #EAF4FF;
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.06) 1px, transparent 1px);
+  background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
+}
+
+.bg-theme-retro_stripe {
+  background-color: #F3EEFF;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(147, 51, 234, 0.085) 0px,
+    rgba(147, 51, 234, 0.085) 14px,
+    transparent 14px,
+    transparent 28px
+  );
+}
+
+.bg-theme-sakura_peach {
+  background-color: #FFF0F3;
+  background-image:
+    radial-gradient(rgba(244, 63, 94, 0.18) 2px, transparent 2px),
+    radial-gradient(rgba(251, 113, 133, 0.14) 1.5px, transparent 1.5px),
+    linear-gradient(160deg, #FFF5F7 0%, #FFE4E6 100%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+  background-position: 0 0, 14px 14px, 0 0;
+}
+
+.bg-theme-golden_luxury {
+  background-color: #FEF9C3;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(245, 158, 11, 0.12) 0px,
+      rgba(245, 158, 11, 0.12) 18px,
+      rgba(255, 255, 255, 0.25) 18px,
+      rgba(255, 255, 255, 0.25) 36px
+    ),
+    linear-gradient(180deg, #FEFCE8 0%, #FDE68A 100%);
+}
+
+.bg-theme-midnight_neon {
+  background-color: #0B1120;
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 85, 247, 0.16) 1px, transparent 1px),
+    radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.22), transparent 45%),
+    radial-gradient(circle at 80% 85%, rgba(217, 70, 239, 0.2), transparent 45%);
+  background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+}

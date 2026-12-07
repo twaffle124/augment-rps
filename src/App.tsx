@@ -36,6 +36,7 @@ import {
   SkinId,
 } from './types/game';
 import { useAuth } from './hooks/useAuth';
+import { BACKGROUNDS, BG_MAP } from './data/backgrounds';
 import { sound } from './utils/sound';
 import { HomeScreen } from './components/HomeScreen';
 import { BattleArena } from './components/BattleArena';
@@ -153,6 +154,19 @@ export function App() {
     mySkinRef.current = auth.profile?.equipped_skin ?? 'default';
     myRatingRef.current = auth.profile?.rating;
   }, [auth.profile?.equipped_skin, auth.profile?.rating]);
+
+  // Apply equipped background theme globally to document.body
+  const equippedBg = auth.profile?.equipped_bg ?? 'default_cream';
+  const isDarkBg = Boolean(BG_MAP[equippedBg]?.isDark);
+  useEffect(() => {
+    const allBgClasses = BACKGROUNDS.map((b) => b.cssClass);
+    document.body.classList.remove(...allBgClasses);
+    const activeClass = BG_MAP[equippedBg]?.cssClass ?? 'bg-theme-default_cream';
+    document.body.classList.add(activeClass);
+    return () => {
+      document.body.classList.remove(...allBgClasses);
+    };
+  }, [equippedBg]);
 
   useEffect(() => {
     sound.setVolume(settings.volume);
@@ -1505,6 +1519,7 @@ export function App() {
           profile={auth.profile}
           authLoading={auth.loading}
           isLoggedIn={Boolean(auth.user)}
+          isDarkBg={isDarkBg}
           profileError={auth.profileError}
           onOpenNickname={auth.openNicknameSetup}
           onRetryProfile={() => void auth.refreshProfile()}
@@ -1584,6 +1599,8 @@ export function App() {
           onClose={() => setShopOpen(false)}
           onBuySkin={auth.buySkin}
           onEquipSkin={auth.equipSkin}
+          onBuyBg={auth.buyBg}
+          onEquipBg={auth.equipBg}
         />
       )}
     </>
