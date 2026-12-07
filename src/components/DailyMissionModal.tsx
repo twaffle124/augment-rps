@@ -8,11 +8,13 @@ import {
 } from '../data/dailyMissions';
 import {
   ACHIEVEMENTS,
+  ACHIEVEMENT_FAMILIES,
   AchievementDef,
   AchievementId,
   PlayerStatsState,
   countClaimableAchievements,
   getAchievementProgress,
+  getActiveTierForFamily,
 } from '../data/statsAndAchievements';
 import { UserProfile } from '../types/game';
 import { sound } from '../utils/sound';
@@ -62,26 +64,23 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
 
   const missions = getDailyMissionsForDate(missionState.date);
 
-  const sortedAchievements = useMemo(() => {
-    const rankOf = (def: AchievementDef) => {
-      const claimed = stats.claimedAchievements.includes(def.id);
-      const progress = getAchievementProgress(def, stats, profile);
-      const completed = progress >= def.target;
-      if (completed && !claimed) return 0;
-      if (!claimed) return 1;
-      return 2;
-    };
-    return [...ACHIEVEMENTS].sort((a, b) => rankOf(a) - rankOf(b));
-  }, [stats, profile]);
+  const sortedFamilyCards = useMemo(() => {
+    const cards = ACHIEVEMENT_FAMILIES.map((family) => {
+      const { def, allClaimed } = getActiveTierForFamily(family, stats, isLoggedIn);
+      const rawProgress = getAchievementProgress(def, stats, profile);
+      const completed = rawProgress >= def.target;
+      const rank = completed && !allClaimed ? 0 : !allClaimed ? 1 : 2;
+      return { family, def, allClaimed, rawProgress, completed, rank };
+    });
+    return cards.sort((a, b) => a.rank - b.rank);
+  }, [stats, profile, isLoggedIn]);
 
-  const unlockedCount = useMemo(
+  const claimedTotalCount = useMemo(
     () =>
-      ACHIEVEMENTS.filter(
-        (def) =>
-          stats.claimedAchievements.includes(def.id) ||
-          getAchievementProgress(def, stats, profile) >= def.target,
-      ).length,
-    [stats, profile],
+      isLoggedIn
+        ? ACHIEVEMENTS.filter((def) => stats.claimedAchievements.includes(def.id)).length
+        : 0,
+    [stats.claimedAchievements, isLoggedIn],
   );
 
   const handleClaimMission = async (missionId: DailyMissionId, reward: number, title: string) => {
@@ -164,7 +163,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
               }`}
             >
               <Trophy className="h-3.5 w-3.5 stroke-[2.8]" />
-              <span>업적 ({unlockedCount}/{ACHIEVEMENTS.length})</span>
+              <span>업적 ({claimedTotalCount}/{ACHIEVEMENTS.length})</span>
               {claimableAchievements > 0 && (
                 <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full border border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white">
                   {claimableAchievements}
@@ -287,19 +286,16 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
             </>
           ) : (
             <div className="space-y-2.5">
-              {sortedAchievements.map((def) => {
-                const rawProgress = getAchievementProgress(def, stats, profile);
+              {sortedFamilyCards.map(({ def, allClaimed, rawProgress, completed }) => {
                 const displayProgress = Math.min(rawProgress, def.target);
                 const pct = Math.min(100, Math.round((displayProgress / def.target) * 100));
-                const completed = rawProgress >= def.target;
-                const claimed = isLoggedIn && stats.claimedAchievements.includes(def.id);
-                const canClaim = completed && !claimed && isLoggedIn && claimingAchId === null;
+                const canClaim = completed && !allClaimed && isLoggedIn && claimingAchId === null;
 
                 return (
                   <div
-                    key={def.id}
+                    key={def.category}
                     className={`rounded-xl border-2 border-black p-3.5 shadow-[2px_2px_0px_#111] ${
-                      claimed
+                      allClaimed
                         ? 'bg-[#F0FDF4]'
                         : completed
                           ? 'bg-[#FFFBEB]'
@@ -313,6 +309,9 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                           <span className="truncate text-sm font-black text-black">
                             {def.title}
                           </span>
+                          <span className="rounded border border-black/30 bg-[#F4F1EA] px-1.5 py-0.5 font-num text-[10px] font-black text-neutral-700">
+                            {def.tierIndex}/{def.totalTiers}
+                          </span>
                         </div>
                         <p className="mt-0.5 text-xs font-bold text-neutral-600">
                           {def.description}
@@ -320,10 +319,10 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                       </div>
 
                       <div className="shrink-0">
-                        {claimed ? (
+                        {allClaimed ? (
                           <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#22C55E] px-2.5 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
                             <Check className="h-3.5 w-3.5 stroke-[3]" />
-                            완료
+                            달성 완료
                           </span>
                         ) : canClaim ? (
                           <button
@@ -354,13 +353,13 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                       <div className="h-2.5 flex-1 overflow-hidden rounded-full border-2 border-black bg-[#E5E0D5]">
                         <div
                           className={`h-full transition-all duration-300 ${
-                            claimed || completed ? 'bg-[#22C55E]' : 'bg-[#2563EB]'
+                            allClaimed || completed ? 'bg-[#22C55E]' : 'bg-[#2563EB]'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="font-num w-12 text-right text-[11px] font-black text-neutral-700">
-                        {displayProgress}/{def.target}
+                      <span className="font-num w-20 text-right text-[11px] font-black text-neutral-700">
+                        {displayProgress.toLocaleString()}/{def.target.toLocaleString()}
                       </span>
                     </div>
                   </div>

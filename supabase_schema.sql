@@ -612,20 +612,41 @@ BEGIN
     RAISE EXCEPTION 'Unauthorized: login required';
   END IF;
 
-  -- Server-side achievement catalog validation
+  -- Server-side achievement catalog validation (tiered families)
   v_expected_reward := CASE p_achievement_id
-    WHEN 'first_win' THEN 30
-    WHEN 'wins_5' THEN 50
-    WHEN 'wins_20' THEN 100
+    WHEN 'wins_5' THEN 40
+    WHEN 'wins_20' THEN 70
+    WHEN 'wins_50' THEN 100
+    WHEN 'wins_100' THEN 150
+    WHEN 'wins_200' THEN 220
+    WHEN 'wins_500' THEN 350
+    WHEN 'wins_1000' THEN 600
+    WHEN 'rounds_50' THEN 40
+    WHEN 'rounds_100' THEN 60
+    WHEN 'rounds_500' THEN 120
+    WHEN 'rounds_1000' THEN 200
+    WHEN 'rounds_2000' THEN 320
+    WHEN 'rounds_5000' THEN 500
     WHEN 'streak_3' THEN 40
     WHEN 'streak_5' THEN 80
-    WHEN 'rounds_50' THEN 50
-    WHEN 'rock_master' THEN 40
-    WHEN 'scissors_master' THEN 40
-    WHEN 'paper_master' THEN 40
-    WHEN 'phoenix_comeback' THEN 60
-    WHEN 'flawless_win' THEN 60
-    WHEN 'collector_3' THEN 50
+    WHEN 'streak_10' THEN 200
+    WHEN 'rock_30' THEN 40
+    WHEN 'rock_100' THEN 90
+    WHEN 'rock_200' THEN 160
+    WHEN 'rock_500' THEN 300
+    WHEN 'scissors_30' THEN 40
+    WHEN 'scissors_100' THEN 90
+    WHEN 'scissors_200' THEN 160
+    WHEN 'scissors_500' THEN 300
+    WHEN 'paper_30' THEN 40
+    WHEN 'paper_100' THEN 90
+    WHEN 'paper_200' THEN 160
+    WHEN 'paper_500' THEN 300
+    WHEN 'spent_300' THEN 30
+    WHEN 'spent_1000' THEN 70
+    WHEN 'spent_2000' THEN 120
+    WHEN 'spent_5000' THEN 250
+    WHEN 'spent_10000' THEN 450
     ELSE NULL
   END;
 
@@ -640,12 +661,6 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Profile not found';
-  END IF;
-
-  -- Cross-check server-authoritative thresholds where available
-  IF p_achievement_id = 'collector_3'
-     AND (COALESCE(array_length(v_profile.owned_skins, 1), 0) + COALESCE(array_length(v_profile.owned_bgs, 1), 0)) < 3 THEN
-    RAISE EXCEPTION '업적 달성 조건을 아직 충족하지 않았습니다.';
   END IF;
 
   IF EXISTS (
@@ -785,7 +800,8 @@ BEGIN
       'critCount', COALESCE((v_cur_stats->>'critCount')::int4, 0) + LEAST(200, GREATEST(0, COALESCE((p_stats_delta->>'critCount')::int4, 0))),
       'phoenixRevives', COALESCE((v_cur_stats->>'phoenixRevives')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'phoenixRevives')::int4, 0))),
       'phoenixComebackWins', COALESCE((v_cur_stats->>'phoenixComebackWins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'phoenixComebackWins')::int4, 0))),
-      'flawlessWins', COALESCE((v_cur_stats->>'flawlessWins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'flawlessWins')::int4, 0)))
+      'flawlessWins', COALESCE((v_cur_stats->>'flawlessWins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'flawlessWins')::int4, 0))),
+      'coinsSpent', COALESCE((v_cur_stats->>'coinsSpent')::int4, 0) + LEAST(10000, GREATEST(0, COALESCE((p_stats_delta->>'coinsSpent')::int4, 0)))
     );
   ELSE
     v_next_stats := v_cur_stats;

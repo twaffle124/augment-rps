@@ -58,6 +58,7 @@ import {
   loadPlayerStats,
   markAchievementClaimedLocal,
   mergeServerClaimedAchievements,
+  recordCoinsSpentStats,
   recordMatchEndStats,
   recordRoundStats,
 } from './data/statsAndAchievements';
@@ -2007,9 +2008,23 @@ export function App() {
           profile={auth.profile}
           onClose={() => setShopOpen(false)}
           onOpenAuth={() => handleOpenAuth()}
-          onBuySkin={auth.buySkin}
+          onBuySkin={async (skinId, price) => {
+            const res = await auth.buySkin(skinId, price);
+            if (!res.error) {
+              setPlayerStats(recordCoinsSpentStats(price));
+              void auth.syncPlayerProgress();
+            }
+            return res;
+          }}
           onEquipSkin={auth.equipSkin}
-          onBuyBg={auth.buyBg}
+          onBuyBg={async (bgId, price) => {
+            const res = await auth.buyBg(bgId, price);
+            if (!res.error) {
+              setPlayerStats(recordCoinsSpentStats(price));
+              void auth.syncPlayerProgress();
+            }
+            return res;
+          }}
           onEquipBg={auth.equipBg}
         />
       )}

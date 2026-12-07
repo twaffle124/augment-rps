@@ -1,21 +1,56 @@
 import { HandType, UserProfile } from '../types/game';
+import { BACKGROUNDS } from './backgrounds';
+import { SKINS } from './skins';
 
 export type AchievementId =
-  | 'first_win'
   | 'wins_5'
   | 'wins_20'
+  | 'wins_50'
+  | 'wins_100'
+  | 'wins_200'
+  | 'wins_500'
+  | 'wins_1000'
+  | 'rounds_50'
+  | 'rounds_100'
+  | 'rounds_500'
+  | 'rounds_1000'
+  | 'rounds_2000'
+  | 'rounds_5000'
+  | 'rock_30'
+  | 'rock_100'
+  | 'rock_200'
+  | 'rock_500'
+  | 'scissors_30'
+  | 'scissors_100'
+  | 'scissors_200'
+  | 'scissors_500'
+  | 'paper_30'
+  | 'paper_100'
+  | 'paper_200'
+  | 'paper_500'
   | 'streak_3'
   | 'streak_5'
-  | 'rounds_50'
-  | 'rock_master'
-  | 'scissors_master'
-  | 'paper_master'
-  | 'phoenix_comeback'
-  | 'flawless_win'
-  | 'collector_3';
+  | 'streak_10'
+  | 'spent_300'
+  | 'spent_1000'
+  | 'spent_2000'
+  | 'spent_5000'
+  | 'spent_10000';
+
+export type AchievementCategory =
+  | 'wins'
+  | 'rounds'
+  | 'rock'
+  | 'scissors'
+  | 'paper'
+  | 'streak'
+  | 'spent';
 
 export interface AchievementDef {
   id: AchievementId;
+  category: AchievementCategory;
+  tierIndex: number;
+  totalTiers: number;
   icon: string;
   title: string;
   description: string;
@@ -23,104 +58,145 @@ export interface AchievementDef {
   reward: number;
 }
 
-export const ACHIEVEMENTS: AchievementDef[] = [
-  {
-    id: 'first_win',
-    icon: '🏅',
-    title: '첫 승리의 맛',
-    description: '대전에서 첫 승리 달성',
-    target: 1,
-    reward: 30,
-  },
-  {
-    id: 'wins_5',
-    icon: '⚔️',
-    title: '연습은 끝났다',
-    description: '누적 5승 달성',
-    target: 5,
-    reward: 50,
-  },
-  {
-    id: 'wins_20',
-    icon: '👑',
-    title: '가위바위보 고수',
-    description: '누적 20승 달성',
-    target: 20,
-    reward: 100,
-  },
-  {
-    id: 'streak_3',
-    icon: '🔥',
-    title: '3연승 질주',
-    description: '3연승 달성',
-    target: 3,
-    reward: 40,
-  },
-  {
-    id: 'streak_5',
-    icon: '⚡',
-    title: '무적의 손',
-    description: '5연승 달성',
-    target: 5,
-    reward: 80,
-  },
-  {
-    id: 'rounds_50',
-    icon: '🛡️',
-    title: '백전노장',
-    description: '누적 50라운드 플레이',
-    target: 50,
-    reward: 50,
-  },
-  {
-    id: 'rock_master',
-    icon: '✊',
-    title: '바위 장인',
-    description: '바위로 라운드 20회 승리',
-    target: 20,
-    reward: 40,
-  },
-  {
-    id: 'scissors_master',
-    icon: '✌️',
-    title: '가위 장인',
-    description: '가위로 라운드 20회 승리',
-    target: 20,
-    reward: 40,
-  },
-  {
-    id: 'paper_master',
-    icon: '🖐️',
-    title: '보 장인',
-    description: '보로 라운드 20회 승리',
-    target: 20,
-    reward: 40,
-  },
-  {
-    id: 'phoenix_comeback',
-    icon: '🔥',
-    title: '불사조의 귀환',
-    description: '피닉스 부활 발동 후 경기 승리',
-    target: 1,
-    reward: 60,
-  },
-  {
-    id: 'flawless_win',
-    icon: '💎',
-    title: '퍼펙트 게임',
-    description: '체력 80 이상 남기고 경기 승리',
-    target: 1,
-    reward: 60,
-  },
-  {
-    id: 'collector_3',
-    icon: '🎨',
-    title: '첫 쇼핑 성공',
-    description: '상점에서 스킨 또는 배경 1개 이상 구매',
-    target: 3,
-    reward: 50,
-  },
+export interface AchievementFamilyDef {
+  category: AchievementCategory;
+  icon: string;
+  baseTitle: string;
+  unit: string;
+  tiers: AchievementDef[];
+}
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+
+function buildFamily(
+  category: AchievementCategory,
+  icon: string,
+  baseTitle: string,
+  descTemplate: (target: number) => string,
+  idPrefix: string,
+  steps: Array<{ target: number; reward: number }>,
+): AchievementFamilyDef {
+  const totalTiers = steps.length;
+  const tiers: AchievementDef[] = steps.map((s, idx) => ({
+    id: `${idPrefix}_${s.target}` as AchievementId,
+    category,
+    tierIndex: idx + 1,
+    totalTiers,
+    icon,
+    title: `${baseTitle} ${ROMAN[idx] ?? idx + 1}`,
+    description: descTemplate(s.target),
+    target: s.target,
+    reward: s.reward,
+  }));
+  return {
+    category,
+    icon,
+    baseTitle,
+    unit: '',
+    tiers,
+  };
+}
+
+export const ACHIEVEMENT_FAMILIES: AchievementFamilyDef[] = [
+  buildFamily(
+    'wins',
+    '👑',
+    '고수의 손',
+    (t) => `대전 누적 ${t.toLocaleString()}승 달성`,
+    'wins',
+    [
+      { target: 5, reward: 40 },
+      { target: 20, reward: 70 },
+      { target: 50, reward: 100 },
+      { target: 100, reward: 150 },
+      { target: 200, reward: 220 },
+      { target: 500, reward: 350 },
+      { target: 1000, reward: 600 },
+    ],
+  ),
+  buildFamily(
+    'rounds',
+    '🛡️',
+    '백전노장',
+    (t) => `누적 ${t.toLocaleString()}라운드 플레이`,
+    'rounds',
+    [
+      { target: 50, reward: 40 },
+      { target: 100, reward: 60 },
+      { target: 500, reward: 120 },
+      { target: 1000, reward: 200 },
+      { target: 2000, reward: 320 },
+      { target: 5000, reward: 500 },
+    ],
+  ),
+  buildFamily(
+    'streak',
+    '⚡',
+    '신의 손',
+    (t) => `${t}연승 달성`,
+    'streak',
+    [
+      { target: 3, reward: 40 },
+      { target: 5, reward: 80 },
+      { target: 10, reward: 200 },
+    ],
+  ),
+  buildFamily(
+    'rock',
+    '✊',
+    '바위 장인',
+    (t) => `바위로 라운드 ${t.toLocaleString()}회 승리`,
+    'rock',
+    [
+      { target: 30, reward: 40 },
+      { target: 100, reward: 90 },
+      { target: 200, reward: 160 },
+      { target: 500, reward: 300 },
+    ],
+  ),
+  buildFamily(
+    'scissors',
+    '✌️',
+    '가위 장인',
+    (t) => `가위로 라운드 ${t.toLocaleString()}회 승리`,
+    'scissors',
+    [
+      { target: 30, reward: 40 },
+      { target: 100, reward: 90 },
+      { target: 200, reward: 160 },
+      { target: 500, reward: 300 },
+    ],
+  ),
+  buildFamily(
+    'paper',
+    '🖐️',
+    '보 장인',
+    (t) => `보로 라운드 ${t.toLocaleString()}회 승리`,
+    'paper',
+    [
+      { target: 30, reward: 40 },
+      { target: 100, reward: 90 },
+      { target: 200, reward: 160 },
+      { target: 500, reward: 300 },
+    ],
+  ),
+  buildFamily(
+    'spent',
+    '🛍️',
+    '쇼핑의 달인',
+    (t) => `상점에서 누적 ${t.toLocaleString()} 코인 사용`,
+    'spent',
+    [
+      { target: 300, reward: 30 },
+      { target: 1000, reward: 70 },
+      { target: 2000, reward: 120 },
+      { target: 5000, reward: 250 },
+      { target: 10000, reward: 450 },
+    ],
+  ),
 ];
+
+export const ACHIEVEMENTS: AchievementDef[] = ACHIEVEMENT_FAMILIES.flatMap((f) => f.tiers);
 
 export interface AugmentStatEntry {
   picks: number;
@@ -147,6 +223,7 @@ export interface PlayerStatsState {
   phoenixRevives: number;
   phoenixComebackWins: number;
   flawlessWins: number;
+  coinsSpent: number;
   claimedAchievements: AchievementId[];
 }
 
@@ -154,6 +231,32 @@ const STATS_STORAGE_KEY = 'aug_rps_stats_v1';
 const PENDING_STATS_KEY = 'aug_rps_pending_stats_v1';
 
 export type PendingStatsDelta = Omit<PlayerStatsState, 'claimedAchievements'>;
+
+export function createEmptyPlayerStats(): PlayerStatsState {
+  return {
+    matchesPlayed: 0,
+    matchesWon: 0,
+    matchesLost: 0,
+    matchesDraw: 0,
+    currentStreak: 0,
+    bestStreak: 0,
+    roundsPlayed: 0,
+    roundsWon: 0,
+    roundsLost: 0,
+    roundsDraw: 0,
+    handUsed: { rock: 0, scissors: 0, paper: 0 },
+    handWon: { rock: 0, scissors: 0, paper: 0 },
+    augmentStats: {},
+    totalDamageDealt: 0,
+    totalHeal: 0,
+    critCount: 0,
+    phoenixRevives: 0,
+    phoenixComebackWins: 0,
+    flawlessWins: 0,
+    coinsSpent: 0,
+    claimedAchievements: [],
+  };
+}
 
 export function hasPendingStatsDelta(delta: PendingStatsDelta): boolean {
   return (
@@ -163,6 +266,7 @@ export function hasPendingStatsDelta(delta: PendingStatsDelta): boolean {
     delta.totalHeal > 0 ||
     delta.critCount > 0 ||
     delta.phoenixRevives > 0 ||
+    delta.coinsSpent > 0 ||
     Object.keys(delta.augmentStats).length > 0
   );
 }
@@ -189,6 +293,7 @@ export function loadPendingStatsDelta(): PendingStatsDelta {
     phoenixRevives: empty.phoenixRevives,
     phoenixComebackWins: empty.phoenixComebackWins,
     flawlessWins: empty.flawlessWins,
+    coinsSpent: empty.coinsSpent,
   };
   try {
     const raw = localStorage.getItem(PENDING_STATS_KEY);
@@ -209,6 +314,7 @@ export function loadPendingStatsDelta(): PendingStatsDelta {
       },
       augmentStats:
         parsed.augmentStats && typeof parsed.augmentStats === 'object' ? parsed.augmentStats : {},
+      coinsSpent: Number(parsed.coinsSpent ?? 0),
     };
   } catch {
     return base;
@@ -272,7 +378,47 @@ export function clearPendingStatsDelta(flushed?: PendingStatsDelta): void {
     phoenixRevives: Math.max(0, cur.phoenixRevives - flushed.phoenixRevives),
     phoenixComebackWins: Math.max(0, cur.phoenixComebackWins - flushed.phoenixComebackWins),
     flawlessWins: Math.max(0, cur.flawlessWins - flushed.flawlessWins),
+    coinsSpent: Math.max(0, cur.coinsSpent - flushed.coinsSpent),
   });
+}
+
+export function loadPlayerStats(): PlayerStatsState {
+  const base = createEmptyPlayerStats();
+  try {
+    const raw = localStorage.getItem(STATS_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<PlayerStatsState>;
+    return {
+      ...base,
+      ...parsed,
+      handUsed: {
+        rock: Number(parsed.handUsed?.rock ?? 0),
+        scissors: Number(parsed.handUsed?.scissors ?? 0),
+        paper: Number(parsed.handUsed?.paper ?? 0),
+      },
+      handWon: {
+        rock: Number(parsed.handWon?.rock ?? 0),
+        scissors: Number(parsed.handWon?.scissors ?? 0),
+        paper: Number(parsed.handWon?.paper ?? 0),
+      },
+      augmentStats:
+        parsed.augmentStats && typeof parsed.augmentStats === 'object' ? parsed.augmentStats : {},
+      coinsSpent: Number(parsed.coinsSpent ?? 0),
+      claimedAchievements: Array.isArray(parsed.claimedAchievements)
+        ? (parsed.claimedAchievements as AchievementId[])
+        : [],
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function savePlayerStats(state: PlayerStatsState): void {
+  try {
+    localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function applyServerStats(serverRaw?: Record<string, unknown> | null): PlayerStatsState {
@@ -317,73 +463,11 @@ export function applyServerStats(serverRaw?: Record<string, unknown> | null): Pl
     phoenixRevives: Number(s.phoenixRevives ?? 0) + pend.phoenixRevives,
     phoenixComebackWins: Number(s.phoenixComebackWins ?? 0) + pend.phoenixComebackWins,
     flawlessWins: Number(s.flawlessWins ?? 0) + pend.flawlessWins,
+    coinsSpent: Number(s.coinsSpent ?? 0) + pend.coinsSpent,
     claimedAchievements: cur.claimedAchievements,
   };
   savePlayerStats(next);
   return next;
-}
-
-export function createEmptyPlayerStats(): PlayerStatsState {
-  return {
-    matchesPlayed: 0,
-    matchesWon: 0,
-    matchesLost: 0,
-    matchesDraw: 0,
-    currentStreak: 0,
-    bestStreak: 0,
-    roundsPlayed: 0,
-    roundsWon: 0,
-    roundsLost: 0,
-    roundsDraw: 0,
-    handUsed: { rock: 0, scissors: 0, paper: 0 },
-    handWon: { rock: 0, scissors: 0, paper: 0 },
-    augmentStats: {},
-    totalDamageDealt: 0,
-    totalHeal: 0,
-    critCount: 0,
-    phoenixRevives: 0,
-    phoenixComebackWins: 0,
-    flawlessWins: 0,
-    claimedAchievements: [],
-  };
-}
-
-export function loadPlayerStats(): PlayerStatsState {
-  const base = createEmptyPlayerStats();
-  try {
-    const raw = localStorage.getItem(STATS_STORAGE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<PlayerStatsState>;
-    return {
-      ...base,
-      ...parsed,
-      handUsed: {
-        rock: Number(parsed.handUsed?.rock ?? 0),
-        scissors: Number(parsed.handUsed?.scissors ?? 0),
-        paper: Number(parsed.handUsed?.paper ?? 0),
-      },
-      handWon: {
-        rock: Number(parsed.handWon?.rock ?? 0),
-        scissors: Number(parsed.handWon?.scissors ?? 0),
-        paper: Number(parsed.handWon?.paper ?? 0),
-      },
-      augmentStats:
-        parsed.augmentStats && typeof parsed.augmentStats === 'object' ? parsed.augmentStats : {},
-      claimedAchievements: Array.isArray(parsed.claimedAchievements)
-        ? (parsed.claimedAchievements as AchievementId[])
-        : [],
-    };
-  } catch {
-    return base;
-  }
-}
-
-export function savePlayerStats(state: PlayerStatsState): void {
-  try {
-    localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // ignore storage errors
-  }
 }
 
 export function recordRoundStats(params: {
@@ -512,6 +596,26 @@ export function recordMatchEndStats(params: {
   return next;
 }
 
+export function recordCoinsSpentStats(amount: number): PlayerStatsState {
+  const spent = Math.max(0, Math.round(amount));
+  const cur = loadPlayerStats();
+  if (spent <= 0) return cur;
+
+  const next: PlayerStatsState = {
+    ...cur,
+    coinsSpent: cur.coinsSpent + spent,
+  };
+  savePlayerStats(next);
+
+  const pend = loadPendingStatsDelta();
+  savePendingStatsDelta({
+    ...pend,
+    coinsSpent: pend.coinsSpent + spent,
+  });
+
+  return next;
+}
+
 export function mergeServerClaimedAchievements(claimedIds: string[]): PlayerStatsState {
   const cur = loadPlayerStats();
   const validSet = new Set<string>(ACHIEVEMENTS.map((a) => a.id));
@@ -537,39 +641,58 @@ export function markAchievementClaimedLocal(achievementId: AchievementId): Playe
   return next;
 }
 
+function estimateOwnedValue(profile: UserProfile | null): number {
+  if (!profile) return 0;
+  const bgTotal = profile.owned_bgs.reduce((acc, id) => {
+    const found = BACKGROUNDS.find((b) => b.id === id);
+    return acc + (found?.price ?? 0);
+  }, 0);
+  const skinTotal = profile.owned_skins.reduce((acc, id) => {
+    const found = SKINS.find((s) => s.id === id);
+    return acc + (found?.price ?? 0);
+  }, 0);
+  return bgTotal + skinTotal;
+}
+
 export function getAchievementProgress(
   def: AchievementDef,
   stats: PlayerStatsState,
   profile: UserProfile | null,
 ): number {
   const totalWins = Math.max(stats.matchesWon, profile?.wins ?? 0);
-  const ownedTotal = profile
-    ? profile.owned_skins.length + profile.owned_bgs.length
-    : 2;
+  const totalSpent = Math.max(stats.coinsSpent, estimateOwnedValue(profile));
 
-  switch (def.id) {
-    case 'first_win':
-    case 'wins_5':
-    case 'wins_20':
+  switch (def.category) {
+    case 'wins':
       return totalWins;
-    case 'streak_3':
-    case 'streak_5':
-      return stats.bestStreak;
-    case 'rounds_50':
+    case 'rounds':
       return stats.roundsPlayed;
-    case 'rock_master':
+    case 'streak':
+      return stats.bestStreak;
+    case 'rock':
       return stats.handWon.rock;
-    case 'scissors_master':
+    case 'scissors':
       return stats.handWon.scissors;
-    case 'paper_master':
+    case 'paper':
       return stats.handWon.paper;
-    case 'phoenix_comeback':
-      return stats.phoenixComebackWins;
-    case 'flawless_win':
-      return stats.flawlessWins;
-    case 'collector_3':
-      return ownedTotal;
+    case 'spent':
+      return totalSpent;
   }
+}
+
+export function getActiveTierForFamily(
+  family: AchievementFamilyDef,
+  stats: PlayerStatsState,
+  isLoggedIn: boolean,
+): { def: AchievementDef; allClaimed: boolean } {
+  if (!isLoggedIn) {
+    return { def: family.tiers[0], allClaimed: false };
+  }
+  const nextUnclaimed = family.tiers.find((t) => !stats.claimedAchievements.includes(t.id));
+  if (nextUnclaimed) {
+    return { def: nextUnclaimed, allClaimed: false };
+  }
+  return { def: family.tiers[family.tiers.length - 1], allClaimed: true };
 }
 
 export function countClaimableAchievements(
