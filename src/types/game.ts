@@ -73,6 +73,7 @@ export interface PlayerState {
   slot: PlayerSlot;
   name: string;
   skinId: SkinId;
+  bgId?: BgId;
   rating?: number;
   hp: number;
   maxHp: number;
@@ -183,6 +184,7 @@ export interface MatchState {
   p2Choice: HandType | null;
   lastResolution: RoundResolution | null;
   matchWinner: PlayerSlot | 'draw' | null;
+  stageBgOwner?: PlayerSlot | null;
   forfeitLoser?: PlayerSlot | null;
   forfeitReason?: 'timeout' | 'surrender';
   sessionScore?: { p1: number; p2: number };
@@ -191,8 +193,8 @@ export interface MatchState {
 
 // PeerJS wire protocol messages (Host = p1, Guest = p2)
 export type NetMessage =
-  | { type: 'HELLO'; name: string; skinId: SkinId; rating?: number }
-  | { type: 'REJOIN'; name: string; skinId: SkinId; rating?: number }
+  | { type: 'HELLO'; name: string; skinId: SkinId; bgId?: BgId; rating?: number }
+  | { type: 'REJOIN'; name: string; skinId: SkinId; bgId?: BgId; rating?: number }
   | { type: 'PING' }
   | { type: 'PONG' }
   | { type: 'START_MATCH'; state: MatchState }

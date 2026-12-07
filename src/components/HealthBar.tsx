@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HAND_META } from '../data/augments';
-import { PlayerState } from '../types/game';
+import { BG_MAP } from '../data/backgrounds';
+import { BgId, PlayerState } from '../types/game';
 import { AugmentBadge } from './AugmentBadge';
 
 interface HealthBarProps {
@@ -8,6 +9,7 @@ interface HealthBarProps {
   label: string;
   accentColor: 'blue' | 'red';
   align: 'left' | 'right';
+  bgId?: BgId;
   isActiveTurn?: boolean;
   highlightedAugments?: string[];
 }
@@ -17,9 +19,14 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   label,
   accentColor,
   align,
+  bgId,
   isActiveTurn = false,
   highlightedAugments = [],
 }) => {
+  const resolvedBgId: BgId = bgId ?? player.bgId ?? 'default_cream';
+  const bgDef = BG_MAP[resolvedBgId];
+  const isDarkBg = Boolean(bgDef?.isDark);
+  const bgThemeClass = bgDef?.cssClass ?? 'bg-theme-default_cream';
   const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
   const [trailPct, setTrailPct] = useState(hpPct);
 
@@ -43,7 +50,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
 
   return (
     <div
-      className={`brutal-panel relative rounded-xl bg-[#FFFDF7] p-2.5 sm:p-4 ${
+      className={`brutal-panel relative rounded-xl p-2.5 sm:p-4 ${bgThemeClass} ${
         isActiveTurn ? 'ring-4 ring-[#FFD60A]' : ''
       }`}
     >
@@ -63,7 +70,11 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           >
             {label}
           </span>
-          <span className="font-display truncate text-sm sm:text-xl">
+          <span
+            className={`font-display truncate text-sm sm:text-xl ${
+              isDarkBg ? 'text-[#FFFDF7] drop-shadow-[0_2px_0_#000]' : 'text-black'
+            }`}
+          >
             {player.name}
           </span>
           {player.rating !== undefined && (
@@ -119,7 +130,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
         }`}
       >
         {player.shieldReady && (
-          <span className="rounded border-2 border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] font-black">
+          <span className="rounded border-2 border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] font-black text-black">
             💎 방패 충전됨 (상한 10)
           </span>
         )}
@@ -153,7 +164,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           </span>
         )}
         {player.augments.includes('last_spark') && !player.phoenixUsed && (
-          <span className="rounded border-2 border-black bg-[#FED7AA] px-1.5 py-0.5 text-[10px] font-black">
+          <span className="rounded border-2 border-black bg-[#FED7AA] px-1.5 py-0.5 text-[10px] font-black text-black">
             🦅 마지막 불꽃 대기
           </span>
         )}
@@ -161,9 +172,9 @@ export const HealthBar: React.FC<HealthBarProps> = ({
 
       {/* Equipped Augment Badges */}
       <div
-        className={`mt-2.5 flex flex-wrap items-center gap-1.5 border-t-2 border-dashed border-black/20 pt-2 ${
-          align === 'right' ? 'justify-end' : 'justify-start'
-        }`}
+        className={`mt-2.5 flex flex-wrap items-center gap-1.5 border-t-2 border-dashed pt-2 ${
+          isDarkBg ? 'border-white/25' : 'border-black/20'
+        } ${align === 'right' ? 'justify-end' : 'justify-start'}`}
       >
         {player.augments.length === 0 ? (
           <span className="text-[11px] font-bold text-neutral-400">없음</span>

@@ -1,6 +1,7 @@
 import { ALL_HANDS, HAND_META } from './augments';
 import { PURCHASABLE_SKIN_IDS } from './skins';
-import { HandType, MjpState, PlayerState, SkinId } from '../types/game';
+import { BACKGROUNDS } from './backgrounds';
+import { BgId, HandType, MjpState, PlayerState, SkinId } from '../types/game';
 
 export const AI_BOT_NICKNAMES: string[] = [
   '민초단장',
@@ -41,10 +42,13 @@ export const AI_BOT_NICKNAMES: string[] = [
   '럭키가이',
 ];
 
+const PURCHASABLE_BG_IDS: BgId[] = BACKGROUNDS.filter((b) => b.price > 0).map((b) => b.id);
+
 export interface AiOpponentProfile {
   name: string;
   rating: number;
   skinId: SkinId;
+  bgId: BgId;
 }
 
 export function createAiOpponent(myRating = 0): AiOpponentProfile {
@@ -56,8 +60,12 @@ export function createAiOpponent(myRating = 0): AiOpponentProfile {
     Math.random() < 0.3
       ? PURCHASABLE_SKIN_IDS[Math.floor(Math.random() * PURCHASABLE_SKIN_IDS.length)]
       : 'default';
+  const bgId: BgId =
+    Math.random() < 0.35
+      ? PURCHASABLE_BG_IDS[Math.floor(Math.random() * PURCHASABLE_BG_IDS.length)]
+      : 'default_cream';
 
-  return { name, rating, skinId };
+  return { name, rating, skinId, bgId };
 }
 
 /** Natural thinking delay between 1.5s and 4.0s */

@@ -87,14 +87,24 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 }) => {
   const isRemoteLike = mode !== 'local';
   const isRandomMatch = mode === 'random' || mode === 'ai_random';
-  const bgDef = BG_MAP[equippedBg];
-  const isDarkBg = Boolean(bgDef?.isDark);
-  const stageBgClass = equippedBg === 'default_cream' ? 'bg-[#FFFDF7]' : (bgDef?.cssClass ?? 'bg-[#FFFDF7]');
   const [confirmForfeit, setConfirmForfeit] = useState(false);
   const leftSlot: PlayerSlot = isRemoteLike ? mySlot : 'p1';
   const rightSlot: PlayerSlot = leftSlot === 'p1' ? 'p2' : 'p1';
   const leftPlayer = leftSlot === 'p1' ? state.p1 : state.p2;
   const rightPlayer = rightSlot === 'p1' ? state.p1 : state.p2;
+
+  const stageBgOwner = state.stageBgOwner ?? null;
+  const winnerBgId: BgId | null = stageBgOwner
+    ? stageBgOwner === 'p1'
+      ? (state.p1.bgId ?? 'default_cream')
+      : (state.p2.bgId ?? 'default_cream')
+    : null;
+  const leftBgId: BgId = winnerBgId ?? leftPlayer.bgId ?? equippedBg;
+  const rightBgId: BgId = winnerBgId ?? rightPlayer.bgId ?? 'default_cream';
+  const stageBgId: BgId = winnerBgId ?? leftPlayer.bgId ?? equippedBg;
+  const bgDef = BG_MAP[stageBgId];
+  const isDarkBg = Boolean(bgDef?.isDark);
+  const stageBgClass = bgDef?.cssClass ?? 'bg-theme-default_cream';
 
   const activeChooserSlot: PlayerSlot = isRemoteLike ? mySlot : state.localTurn;
   const activeChooser = activeChooserSlot === 'p1' ? state.p1 : state.p2;
@@ -591,6 +601,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           label={isRemoteLike ? 'YOU' : 'P1'}
           accentColor="blue"
           align="left"
+          bgId={leftBgId}
           isActiveTurn={
             mode === 'local' &&
             state.phase === 'choosing' &&
@@ -605,6 +616,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           label={isRemoteLike ? 'OPPONENT' : 'P2'}
           accentColor="red"
           align="right"
+          bgId={rightBgId}
           isActiveTurn={
             mode === 'local' &&
             state.phase === 'choosing' &&

@@ -27,6 +27,7 @@ import {
   refreshMatchmakingQueue,
 } from './network/matchmakingService';
 import {
+  BgId,
   GameMode,
   GameSettings,
   HandType,
@@ -170,6 +171,7 @@ export function App() {
   const hostNameRef = useRef<string>('호스트');
   const guestNameRef = useRef<string>('게스트');
   const mySkinRef = useRef<SkinId>('default');
+  const myBgRef = useRef<BgId>('default_cream');
   const myRatingRef = useRef<number | undefined>(undefined);
   const mySlotRef = useRef<PlayerSlot>('p1');
   const autoAdvanceTimerRef = useRef<number | null>(null);
@@ -189,8 +191,9 @@ export function App() {
 
   useEffect(() => {
     mySkinRef.current = auth.profile?.equipped_skin ?? 'default';
+    myBgRef.current = auth.profile?.equipped_bg ?? 'default_cream';
     myRatingRef.current = auth.profile?.rating;
-  }, [auth.profile?.equipped_skin, auth.profile?.rating]);
+  }, [auth.profile?.equipped_skin, auth.profile?.equipped_bg, auth.profile?.rating]);
 
   // Apply equipped background theme to body on home screen; keep outer battle background clean white
   const equippedBg = auth.profile?.equipped_bg ?? 'default_cream';
@@ -560,6 +563,8 @@ export function App() {
         consecutiveDraws: resolution.nextConsecutiveDraws,
         mjpState: resolution.nextMjpState,
         lastResolution: resolution,
+        stageBgOwner:
+          resolution.winner !== 'draw' ? resolution.winner : (cur.stageBgOwner ?? null),
         phase: 'revealing',
       };
       setOpponentReadyNotice(false);
@@ -871,6 +876,8 @@ export function App() {
                 {
                   p1Skin: mySkinRef.current,
                   p2Skin: msg.skinId ?? 'default',
+                  p1Bg: myBgRef.current,
+                  p2Bg: msg.bgId ?? 'default_cream',
                   p1Rating: myRatingRef.current,
                   p2Rating: msg.rating,
                 },
@@ -900,6 +907,8 @@ export function App() {
                 {
                   p1Skin: mySkinRef.current,
                   p2Skin: msg.skinId ?? 'default',
+                  p1Bg: myBgRef.current,
+                  p2Bg: msg.bgId ?? 'default_cream',
                   p1Rating: myRatingRef.current,
                   p2Rating: msg.rating,
                 },
@@ -1037,6 +1046,8 @@ export function App() {
                 ...createInitialMatchState(cur.p1.name, cur.p2.name, curMode, Math.random, {
                   p1Skin: cur.p1.skinId,
                   p2Skin: cur.p2.skinId,
+                  p1Bg: cur.p1.bgId ?? 'default_cream',
+                  p2Bg: cur.p2.bgId ?? 'default_cream',
                   p1Rating: cur.p1.rating,
                   p2Rating: cur.p2.rating,
                 }),
@@ -1172,6 +1183,8 @@ export function App() {
       ...createInitialMatchState(profile.nickname, ai.name, 'ai_random', Math.random, {
         p1Skin: profile.equipped_skin,
         p2Skin: ai.skinId,
+        p1Bg: profile.equipped_bg,
+        p2Bg: ai.bgId,
         p1Rating: profile.rating,
         p2Rating: ai.rating,
       }),
@@ -1228,6 +1241,7 @@ export function App() {
     hostNameRef.current = myProfile.nickname;
     guestNameRef.current = myProfile.nickname;
     mySkinRef.current = myProfile.equipped_skin;
+    myBgRef.current = myProfile.equipped_bg;
     myRatingRef.current = myProfile.rating;
 
     mmActiveRef.current = true;
@@ -1266,6 +1280,7 @@ export function App() {
             type: 'HELLO',
             name: myProfile.nickname,
             skinId: myProfile.equipped_skin,
+            bgId: myProfile.equipped_bg,
             rating: myProfile.rating,
           });
         }
@@ -1278,6 +1293,7 @@ export function App() {
             type: 'REJOIN',
             name: myProfile.nickname,
             skinId: myProfile.equipped_skin,
+            bgId: myProfile.equipped_bg,
             rating: myProfile.rating,
           });
         } else {
@@ -1385,6 +1401,8 @@ export function App() {
       ...createInitialMatchState(p1Name, p2Name, 'local', Math.random, {
         p1Skin: auth.profile?.equipped_skin ?? 'default',
         p2Skin: 'default',
+        p1Bg: auth.profile?.equipped_bg ?? 'default_cream',
+        p2Bg: 'default_cream',
       }),
       sessionScore: { p1: 0, p2: 0 },
     };
@@ -1455,6 +1473,7 @@ export function App() {
           type: 'HELLO',
           name: myName,
           skinId: mySkinRef.current,
+          bgId: myBgRef.current,
           rating: myRatingRef.current,
         });
       },
@@ -1465,6 +1484,7 @@ export function App() {
           type: 'REJOIN',
           name: guestNameRef.current,
           skinId: mySkinRef.current,
+          bgId: myBgRef.current,
           rating: myRatingRef.current,
         });
       },
@@ -1690,6 +1710,8 @@ export function App() {
             consecutiveDraws: resolution.nextConsecutiveDraws,
             mjpState: resolution.nextMjpState,
             lastResolution: resolution,
+            stageBgOwner:
+              resolution.winner !== 'draw' ? resolution.winner : (cur.stageBgOwner ?? null),
             phase: 'revealing',
           });
         }
@@ -1754,6 +1776,8 @@ export function App() {
         ...createInitialMatchState(cur.p1.name, cur.p2.name, 'local', Math.random, {
           p1Skin: cur.p1.skinId,
           p2Skin: cur.p2.skinId,
+          p1Bg: cur.p1.bgId ?? 'default_cream',
+          p2Bg: cur.p2.bgId ?? 'default_cream',
         }),
         sessionScore: cur.sessionScore ?? { p1: 0, p2: 0 },
       });
@@ -1773,6 +1797,8 @@ export function App() {
         ...createInitialMatchState(cur.p1.name, cur.p2.name, curMode, Math.random, {
           p1Skin: cur.p1.skinId,
           p2Skin: cur.p2.skinId,
+          p1Bg: cur.p1.bgId ?? 'default_cream',
+          p2Bg: cur.p2.bgId ?? 'default_cream',
           p1Rating: cur.p1.rating,
           p2Rating: cur.p2.rating,
         }),

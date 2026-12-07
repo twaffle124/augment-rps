@@ -1,6 +1,7 @@
 import { ALL_HANDS, AUGMENTS, AUGMENT_MAP, HAND_META } from '../data/augments';
 import {
   AugmentTier,
+  BgId,
   CombatPopup,
   DamageBreakdownItem,
   FlashEventBanner,
@@ -32,11 +33,13 @@ export function createInitialPlayer(
   name: string,
   skinId: SkinId = 'default',
   rating?: number,
+  bgId: BgId = 'default_cream',
 ): PlayerState {
   return {
     slot,
     name,
     skinId,
+    bgId,
     rating,
     hp: BASE_HP,
     maxHp: BASE_HP,
@@ -173,13 +176,27 @@ export function createInitialMatchState(
   options?: {
     p1Skin?: SkinId;
     p2Skin?: SkinId;
+    p1Bg?: BgId;
+    p2Bg?: BgId;
     p1Rating?: number;
     p2Rating?: number;
     roomToken?: string;
   },
 ): MatchState {
-  const p1 = createInitialPlayer('p1', p1Name, options?.p1Skin ?? 'default', options?.p1Rating);
-  const p2 = createInitialPlayer('p2', p2Name, options?.p2Skin ?? 'default', options?.p2Rating);
+  const p1 = createInitialPlayer(
+    'p1',
+    p1Name,
+    options?.p1Skin ?? 'default',
+    options?.p1Rating,
+    options?.p1Bg ?? 'default_cream',
+  );
+  const p2 = createInitialPlayer(
+    'p2',
+    p2Name,
+    options?.p2Skin ?? 'default',
+    options?.p2Rating,
+    options?.p2Bg ?? 'default_cream',
+  );
   const sharedTierSlots = rollTierSlots(1, rng);
 
   return {
@@ -201,6 +218,7 @@ export function createInitialMatchState(
     p2Choice: null,
     lastResolution: null,
     matchWinner: null,
+    stageBgOwner: null,
     localTurn: 'p1',
   };
 }
