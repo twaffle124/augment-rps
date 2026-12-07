@@ -143,11 +143,6 @@ export const HealthBar: React.FC<HealthBarProps> = ({
             🔥 지금부터가 진짜 1.75x!
           </span>
         )}
-        {player.winStreak >= 2 && (
-          <span className="rounded border-2 border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] font-black">
-            🚀 {player.winStreak}연승
-          </span>
-        )}
         {player.augments.includes('play_it_again') && player.lastWonHand && (
           <span className="rounded border-2 border-black bg-[#E9D5FF] px-1.5 py-0.5 text-[10px] font-black text-black">
             🔁 직전승: {HAND_META[player.lastWonHand].label}

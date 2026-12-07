@@ -186,24 +186,6 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             </div>
           )}
 
-          {/* Reroll Button (1 per match per player) */}
-          <div className="mt-3">
-            <button
-              type="button"
-              disabled={!canReroll}
-              onClick={() => {
-                sound.playCardFlip();
-                onReroll();
-              }}
-              className={`brutal-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black sm:text-sm ${
-                canReroll ? 'bg-[#FFD60A] text-black' : 'bg-[#E5E0D5] text-neutral-600'
-              }`}
-            >
-              <Dices className="h-4 w-4 stroke-[2.8]" />
-              {rerollsLeft > 0 ? `리롤 (${rerollsLeft}회 남음)` : '리롤 (소진됨)'}
-            </button>
-          </div>
-
           {/* Compact Current HP & Equipped Augments Summary Bar */}
           {round > 1 && (
             <div className="mt-3 grid w-full grid-cols-2 gap-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-2.5 text-left shadow-[2px_2px_0px_#111]">
@@ -264,6 +246,24 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
               </div>
             </div>
           )}
+
+          {/* Reroll Button (1 per match per player) */}
+          <div className="mt-3">
+            <button
+              type="button"
+              disabled={!canReroll}
+              onClick={() => {
+                sound.playCardFlip();
+                onReroll();
+              }}
+              className={`brutal-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black sm:text-sm ${
+                canReroll ? 'bg-[#FFD60A] text-black' : 'bg-[#E5E0D5] text-neutral-600'
+              }`}
+            >
+              <Dices className="h-4 w-4 stroke-[2.8]" />
+              {rerollsLeft > 0 ? `리롤 (${rerollsLeft}회 남음)` : '리롤 (소진됨)'}
+            </button>
+          </div>
         </div>
 
         {/* 3 Augment Cards (Horizontal swipe scroll on mobile centered on card #2, 3-col grid on md+) */}

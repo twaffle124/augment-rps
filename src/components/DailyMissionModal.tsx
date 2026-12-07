@@ -114,9 +114,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
             return (
               <div
                 key={m.id}
-                className={`rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-3.5 shadow-[4px_4px_0px_#111] ${
-                  isClaimed ? 'opacity-75' : ''
-                }`}
+                className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-3.5 shadow-[4px_4px_0px_#111]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-2.5">
@@ -136,14 +134,10 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
 
                   {/* Action Button */}
                   {isClaimed ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="brutal-btn flex shrink-0 items-center gap-1 rounded-xl bg-[#22C55E] px-3 py-2 text-xs font-black text-white"
-                    >
+                    <div className="flex shrink-0 items-center gap-1 rounded-xl border-[3px] border-black bg-[#22C55E] px-3 py-2 text-xs font-black text-white shadow-[3px_3px_0px_#111] select-none">
                       <Check className="h-3.5 w-3.5 stroke-[3]" />
                       완료
-                    </button>
+                    </div>
                   ) : !isLoggedIn ? (
                     <button
                       type="button"
