@@ -101,17 +101,27 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
       shopTab === 'skin'
         ? await onBuySkin(selectedSkin.id, selectedSkin.price)
         : await onBuyBg(selectedBg.id, selectedBg.price);
-    setBusy(false);
     if (res.error) {
+      setBusy(false);
       sound.playDefeat();
       setFeedback({ type: 'err', text: res.error });
-    } else {
-      sound.playAugmentPick(activeItem.tier);
-      setFeedback({
-        type: 'ok',
-        text: `[${activeItem.name}] ${shopTab === 'skin' ? '스킨을' : '배경을'} 구매했습니다!`,
-      });
+      return;
     }
+
+    // Auto-equip immediately after purchase for 1-click convenience
+    const equipRes =
+      shopTab === 'skin'
+        ? await onEquipSkin(selectedSkin.id)
+        : await onEquipBg(selectedBg.id);
+    setBusy(false);
+
+    sound.playAugmentPick(activeItem.tier);
+    setFeedback({
+      type: 'ok',
+      text: equipRes.error
+        ? `[${activeItem.name}] ${shopTab === 'skin' ? '스킨을' : '배경을'} 구매했습니다!`
+        : `[${activeItem.name}] ${shopTab === 'skin' ? '스킨을' : '배경을'} 구매하고 바로 적용했습니다!`,
+    });
   };
 
   const handleEquip = async () => {
@@ -178,7 +188,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 className="flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-lg border-2 border-black/40 bg-[#E5E0D5]/80 px-2 py-1 text-[10px] font-black text-neutral-500 opacity-75 sm:px-3 sm:text-xs"
               >
                 <Hand className="h-3 w-3 shrink-0 stroke-[2.5] sm:h-3.5 sm:w-3.5" />
-                <span>스킨(업데이트 예정)</span>
+                <span>스킨(준비중)</span>
               </button>
             </div>
           </div>

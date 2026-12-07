@@ -661,7 +661,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
       {/* Main Tabletop Duel Stage */}
       <main
-        className={`brutal-card relative flex flex-1 flex-col justify-between rounded-2xl p-4 sm:p-6 ${stageBgClass}`}
+        className={`brutal-card relative flex flex-1 flex-col justify-between rounded-2xl p-4 transition-colors duration-500 sm:p-6 ${stageBgClass}`}
       >
         {/* Comic Floating Damage Popups */}
         {state.phase === 'revealing' && res && (

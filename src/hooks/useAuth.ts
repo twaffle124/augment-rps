@@ -124,6 +124,7 @@ export function useAuth() {
   const [needsNickname, setNeedsNickname] = useState<boolean>(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [oauthError, setOauthError] = useState<string | null>(() => consumeOAuthUrlError());
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState<boolean>(false);
 
   const fetchProfile = useCallback(async (uid: string) => {
     if (!supabase) return null;
@@ -167,10 +168,13 @@ export function useAuth() {
       setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       setUser(session?.user ?? null);
       setAccessToken(session?.access_token ?? null);
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecoveryOpen(true);
+      }
       setLoading(false);
     });
 
@@ -338,10 +342,7 @@ export function useAuth() {
 
   const equipSkin = useCallback(
     async (skinId: SkinId): Promise<{ error?: string }> => {
-      if (!supabase || !user || !profile) return { error: '로그인이 필요합니다.' };
-      if (!profile.owned_skins.includes(skinId)) {
-        return { error: '보유하지 않은 스킨입니다.' };
-      }
+      if (!supabase || !user) return { error: '로그인이 필요합니다.' };
 
       const { error } = await supabase
         .from('profiles')
@@ -352,7 +353,7 @@ export function useAuth() {
       setProfile((prev) => (prev ? { ...prev, equipped_skin: skinId } : prev));
       return {};
     },
-    [user, profile],
+    [user],
   );
 
   const buyBg = useCallback(
@@ -391,10 +392,7 @@ export function useAuth() {
 
   const equipBg = useCallback(
     async (bgId: BgId): Promise<{ error?: string }> => {
-      if (!supabase || !user || !profile) return { error: '로그인이 필요합니다.' };
-      if (!profile.owned_bgs.includes(bgId)) {
-        return { error: '보유하지 않은 배경입니다.' };
-      }
+      if (!supabase || !user) return { error: '로그인이 필요합니다.' };
 
       const { error } = await supabase
         .from('profiles')
@@ -405,7 +403,7 @@ export function useAuth() {
       setProfile((prev) => (prev ? { ...prev, equipped_bg: bgId } : prev));
       return {};
     },
-    [user, profile],
+    [user],
   );
 
   const claimMatchReward = useCallback(
@@ -656,6 +654,28 @@ export function useAuth() {
     [user, fetchProfile],
   );
 
+  const resetPassword = useCallback(async (email: string): Promise<{ error?: string }> => {
+    if (!supabase) return { error: 'Supabase가 설정되지 않았습니다.' };
+    const trimmed = email.trim();
+    if (!trimmed) return { error: '이메일 주소를 입력해 주세요.' };
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
+      redirectTo: window.location.origin,
+    });
+    if (error) return { error: translateAuthError(error.message) };
+    return {};
+  }, []);
+
+  const updatePassword = useCallback(async (newPassword: string): Promise<{ error?: string }> => {
+    if (!supabase) return { error: 'Supabase가 설정되지 않았습니다.' };
+    if (newPassword.length < 6) return { error: '비밀번호는 최소 6자 이상이어야 합니다.' };
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) return { error: translateAuthError(error.message) };
+    setPasswordRecoveryOpen(false);
+    return {};
+  }, []);
+
+  const closePasswordRecovery = useCallback(() => setPasswordRecoveryOpen(false), []);
+
   const openNicknameSetup = useCallback(() => setNeedsNickname(true), []);
   const clearOAuthError = useCallback(() => setOauthError(null), []);
 
@@ -667,10 +687,14 @@ export function useAuth() {
     needsNickname,
     profileError,
     oauthError,
+    passwordRecoveryOpen,
     isSupabaseConfigured,
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
+    resetPassword,
+    updatePassword,
+    closePasswordRecovery,
     signOut,
     createProfile,
     refreshProfile,

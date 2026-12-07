@@ -710,14 +710,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </main>
 
       {/* Bottom Game Guide, Skin Shop & Settings Buttons */}
-      <footer className="mt-3 flex flex-wrap items-center justify-center gap-3">
+      <footer className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => {
             sound.playClick();
             setGuideOpen(true);
           }}
-          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
+          className="brutal-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
         >
           <HelpCircle className="h-4 w-4 stroke-[2.8]" />
           <span>게임 설명</span>
@@ -729,7 +729,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenMissions();
           }}
-          className="brutal-btn relative inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
+          className="brutal-btn relative inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
         >
           <svg
             viewBox="0 0 24 24"
@@ -765,7 +765,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenShop();
           }}
-          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
+          className="brutal-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
         >
           <Palette className="h-4 w-4 stroke-[2.8]" />
           <span>상점</span>
@@ -781,7 +781,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             setCouponFeedback(null);
             setSettingsOpen(true);
           }}
-          className="brutal-btn inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
+          className="brutal-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
         >
           <Settings className="h-4 w-4 stroke-[2.8]" />
           <span>설정</span>

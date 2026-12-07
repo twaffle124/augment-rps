@@ -15,6 +15,7 @@ interface AuthModalProps {
     email: string,
     password: string,
   ) => Promise<{ error?: string; needsEmailConfirm?: boolean }>;
+  onResetPassword: (email: string) => Promise<{ error?: string }>;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -25,8 +26,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onGoogleLogin,
   onEmailLogin,
   onEmailSignUp,
+  onResetPassword,
 }) => {
-  const [tab, setTab] = useState<'login' | 'signup'>('login');
+  const [tab, setTab] = useState<'login' | 'signup' | 'reset'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(false);
@@ -75,6 +77,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+
+    if (tab === 'reset') {
+      if (!email.trim()) {
+        setErrorMsg('비밀번호를 재설정할 이메일 주소를 입력해 주세요.');
+        return;
+      }
+      sound.playTokenPlace();
+      setSubmitting(true);
+      const res = await onResetPassword(email.trim());
+      setSubmitting(false);
+      if (res.error) {
+        setErrorMsg(res.error);
+      } else {
+        sound.playVictory();
+        setInfoMsg('비밀번호 재설정 링크를 이메일로 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요!');
+      }
+      return;
+    }
 
     if (!email.trim() || password.length < 6) {
       setErrorMsg('올바른 이메일과 6자 이상의 비밀번호를 입력해 주세요.');
@@ -267,23 +287,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-black text-neutral-700">
-                  비밀번호 (6자 이상)
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••"
-                    className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] py-2.5 pl-9 pr-3 text-sm font-bold outline-none focus:bg-white"
-                  />
+              {tab !== 'reset' && (
+                <div>
+                  <label className="mb-1 block text-xs font-black text-neutral-700">
+                    비밀번호 (6자 이상)
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••"
+                      className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] py-2.5 pl-9 pr-3 text-sm font-bold outline-none focus:bg-white"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Mandatory Terms & Privacy Consent for Sign Up */}
               {tab === 'signup' && (
@@ -331,8 +353,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   ? '처리 중...'
                   : tab === 'login'
                     ? '이메일로 로그인'
-                    : '동의하고 회원가입'}
+                    : tab === 'reset'
+                      ? '재설정 메일 보내기'
+                      : '동의하고 회원가입'}
               </button>
+
+              {tab === 'login' && (
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setTab('reset');
+                      setErrorMsg(null);
+                      setInfoMsg(null);
+                    }}
+                    className="text-xs font-black text-neutral-600 underline underline-offset-2 hover:text-black"
+                  >
+                    비밀번호를 잊으셨나요?
+                  </button>
+                </div>
+              )}
+              {tab === 'reset' && (
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setTab('login');
+                      setErrorMsg(null);
+                      setInfoMsg(null);
+                    }}
+                    className="text-xs font-black text-neutral-600 underline underline-offset-2 hover:text-black"
+                  >
+                    로그인으로 돌아가기
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

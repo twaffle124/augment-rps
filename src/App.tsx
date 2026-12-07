@@ -164,6 +164,9 @@ export function App() {
     p2: false,
   });
   const [randomMatchNotice, setRandomMatchNotice] = useState<string | null>(null);
+  const [newPasswordInput, setNewPasswordInput] = useState<string>('');
+  const [passwordUpdateBusy, setPasswordUpdateBusy] = useState<boolean>(false);
+  const [passwordUpdateError, setPasswordUpdateError] = useState<string | null>(null);
 
   const peerRef = useRef<PeerSession | null>(null);
   const stateRef = useRef<MatchState | null>(null);
@@ -1928,7 +1931,70 @@ export function App() {
           onGoogleLogin={auth.signInWithGoogle}
           onEmailLogin={auth.signInWithEmail}
           onEmailSignUp={auth.signUpWithEmail}
+          onResetPassword={auth.resetPassword}
         />
+      )}
+
+      {auth.passwordRecoveryOpen && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/65 p-4">
+          <div className="brutal-card w-full max-w-sm rounded-2xl bg-[#F4F1EA] p-5">
+            <h2 className="font-display text-2xl text-black">새 비밀번호 설정</h2>
+            <p className="mt-1 text-xs font-bold text-neutral-600">
+              사용할 새 비밀번호(6자 이상)를 입력해 주세요.
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (passwordUpdateBusy) return;
+                setPasswordUpdateError(null);
+                setPasswordUpdateBusy(true);
+                const res = await auth.updatePassword(newPasswordInput);
+                setPasswordUpdateBusy(false);
+                if (res.error) {
+                  setPasswordUpdateError(res.error);
+                } else {
+                  sound.playVictory();
+                  setNewPasswordInput('');
+                }
+              }}
+              className="mt-4 space-y-3"
+            >
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={newPasswordInput}
+                onChange={(e) => setNewPasswordInput(e.target.value)}
+                placeholder="새 비밀번호 (6자 이상)"
+                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2.5 text-sm font-bold outline-none focus:bg-white"
+              />
+              {passwordUpdateError && (
+                <p className="text-xs font-black text-[#DC2626]">{passwordUpdateError}</p>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setNewPasswordInput('');
+                    setPasswordUpdateError(null);
+                    auth.closePasswordRecovery();
+                  }}
+                  className="brutal-btn rounded-xl bg-[#FFFDF7] py-2.5 text-sm font-black text-black"
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  disabled={passwordUpdateBusy}
+                  className="brutal-btn rounded-xl bg-[#FFD60A] py-2.5 text-sm font-black text-black disabled:opacity-50"
+                >
+                  {passwordUpdateBusy ? '저장 중...' : '변경 완료'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {auth.user && auth.needsNickname && (
