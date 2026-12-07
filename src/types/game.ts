@@ -14,9 +14,16 @@ export type BgId =
   | 'default_cream'
   | 'blueprint_grid'
   | 'retro_stripe'
-  | 'sakura_peach'
+  | 'checker_duel'
+  | 'comic_halftone'
+  | 'casino_felt'
+  | 'arctic_frost'
+  | 'volcanic_ember'
   | 'golden_luxury'
-  | 'midnight_neon';
+  | 'matrix_code'
+  | 'midnight_neon'
+  | 'cosmic_aurora'
+  | 'prism_holo';
 
 export type GameMode = 'online' | 'local' | 'random' | 'ai_random';
 
