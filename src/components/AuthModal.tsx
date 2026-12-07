@@ -246,7 +246,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             <div className="mb-4 flex items-center gap-2 text-xs font-black text-neutral-500">
               <div className="h-[2px] flex-1 bg-black/15" />
-              <span>또는 이메일</span>
+              <span>또는</span>
               <div className="h-[2px] flex-1 bg-black/15" />
             </div>
 
