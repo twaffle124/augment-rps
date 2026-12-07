@@ -17,7 +17,6 @@ import {
   LogOut,
   Trash2,
   FileText,
-  Trophy,
   Download,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
@@ -50,8 +49,7 @@ interface HomeScreenProps {
   onOpenShop: () => void;
   onOpenMissions: () => void;
   claimableMissionCount?: number;
-  onOpenStats: (tab: 'stats' | 'achievements') => void;
-  claimableAchievementCount?: number;
+  onOpenStats: () => void;
   onStartRandomMatch: () => void;
   onCancelRandomMatch: () => void;
   onStartLocal: (p1Name: string, p2Name: string) => void;
@@ -86,7 +84,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenMissions,
   claimableMissionCount = 0,
   onOpenStats,
-  claimableAchievementCount = 0,
   onStartRandomMatch,
   onCancelRandomMatch,
   onStartLocal,
@@ -205,20 +202,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               onClick={() => {
                 sound.playClick();
-                onOpenStats('stats');
+                onOpenStats();
               }}
-              title="내 전적 · 업적 보기"
+              title="내 전적 보기"
               className="brutal-btn inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:gap-2 sm:px-3"
             >
               <span className="max-w-[68px] truncate text-black sm:max-w-[110px]">
                 {profile.nickname}
               </span>
-              <span className="rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[11px] leading-none">
-                ⭐ {profile.rating}
+              <span className="inline-flex h-6 items-center gap-1 rounded border border-black bg-[#FFF3B0] px-1.5 font-num text-[11px] leading-none">
+                <span>⭐</span>
+                <span>{profile.rating}</span>
               </span>
-              <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px] leading-none">
+              <span className="inline-flex h-6 items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 font-num text-[11px] leading-none">
                 <CoinIcon className="h-3.5 w-3.5 shrink-0" />
-                {profile.coins.toLocaleString()}
+                <span>{profile.coins.toLocaleString()}</span>
               </span>
             </button>
             <button
@@ -715,33 +713,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               strokeLinejoin="round"
             />
           </svg>
-          <span>일일 미션</span>
+          <span>미션 · 업적</span>
           {claimableMissionCount > 0 && (
             <span
               className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white shadow-[1px_1px_0px_#111]"
-              aria-label={`수령 가능한 미션 ${claimableMissionCount}개`}
+              aria-label={`수령 가능한 미션 및 업적 ${claimableMissionCount}개`}
             >
               {claimableMissionCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            sound.playClick();
-            onOpenStats('achievements');
-          }}
-          className="brutal-btn relative inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
-        >
-          <Trophy className="h-4 w-4 stroke-[2.8]" />
-          <span>업적</span>
-          {claimableAchievementCount > 0 && (
-            <span
-              className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white shadow-[1px_1px_0px_#111]"
-              aria-label={`수령 가능한 업적 ${claimableAchievementCount}개`}
-            >
-              {claimableAchievementCount}
             </span>
           )}
         </button>

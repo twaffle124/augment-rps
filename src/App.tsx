@@ -133,7 +133,7 @@ export function App() {
   const [authReason, setAuthReason] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState<boolean>(false);
   const [missionsOpen, setMissionsOpen] = useState<boolean>(false);
-  const [statsModalTab, setStatsModalTab] = useState<'stats' | 'achievements' | null>(null);
+  const [statsOpen, setStatsOpen] = useState<boolean>(false);
   const [missionState, setMissionState] = useState<DailyMissionProgressState>(() =>
     loadDailyMissionState(),
   );
@@ -1787,9 +1787,8 @@ export function App() {
           onDeleteAccount={handleDeleteAccount}
           onOpenShop={handleOpenShop}
           onOpenMissions={() => setMissionsOpen(true)}
-          claimableMissionCount={claimableMissionCount}
-          onOpenStats={(tab) => setStatsModalTab(tab)}
-          claimableAchievementCount={claimableAchievementCount}
+          claimableMissionCount={claimableMissionCount + claimableAchievementCount}
+          onOpenStats={() => setStatsOpen(true)}
           onStartRandomMatch={handleStartRandomMatch}
           onCancelRandomMatch={handleCancelRandomMatch}
           onStartLocal={handleStartLocal}
@@ -1880,22 +1879,21 @@ export function App() {
       {missionsOpen && (
         <DailyMissionModal
           missionState={missionState}
-          isLoggedIn={Boolean(auth.user)}
-          onClose={() => setMissionsOpen(false)}
-          onClaim={handleClaimDailyMission}
-          onOpenAuth={() => handleOpenAuth('미션 보상을 수령하려면 로그인해 주세요.')}
-        />
-      )}
-
-      {statsModalTab && (
-        <ProfileStatsModal
-          initialTab={statsModalTab}
           stats={playerStats}
           profile={auth.profile}
           isLoggedIn={Boolean(auth.user)}
-          onClose={() => setStatsModalTab(null)}
+          onClose={() => setMissionsOpen(false)}
+          onClaim={handleClaimDailyMission}
           onClaimAchievement={handleClaimAchievement}
-          onOpenAuth={() => handleOpenAuth('업적 보상을 수령하려면 로그인해 주세요.')}
+          onOpenAuth={() => handleOpenAuth('미션·업적 보상을 수령하려면 로그인해 주세요.')}
+        />
+      )}
+
+      {statsOpen && (
+        <ProfileStatsModal
+          stats={playerStats}
+          profile={auth.profile}
+          onClose={() => setStatsOpen(false)}
         />
       )}
 

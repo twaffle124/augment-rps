@@ -1,29 +1,52 @@
-import React, { useEffect, useState } from 'react';
-import { X, Target, Check, LogIn } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { X, Target, Check, LogIn, Trophy } from 'lucide-react';
 import {
   DailyMissionId,
   DailyMissionProgressState,
+  countClaimableMissions,
   getDailyMissionsForDate,
 } from '../data/dailyMissions';
+import {
+  ACHIEVEMENTS,
+  AchievementDef,
+  AchievementId,
+  PlayerStatsState,
+  countClaimableAchievements,
+  getAchievementProgress,
+} from '../data/statsAndAchievements';
+import { UserProfile } from '../types/game';
 import { sound } from '../utils/sound';
 import { CoinIcon } from './CoinIcon';
 
 interface DailyMissionModalProps {
   missionState: DailyMissionProgressState;
+  stats: PlayerStatsState;
+  profile: UserProfile | null;
   isLoggedIn: boolean;
   onClose: () => void;
   onClaim: (missionId: DailyMissionId, reward: number) => Promise<{ error?: string }>;
+  onClaimAchievement: (achievementId: AchievementId) => Promise<{ error?: string }>;
   onOpenAuth: () => void;
 }
 
 export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
   missionState,
+  stats,
+  profile,
   isLoggedIn,
   onClose,
   onClaim,
+  onClaimAchievement,
   onOpenAuth,
 }) => {
-  const [claimingId, setClaimingId] = useState<DailyMissionId | null>(null);
+  const claimableMissions = countClaimableMissions(missionState, isLoggedIn);
+  const claimableAchievements = countClaimableAchievements(stats, profile, isLoggedIn);
+
+  const [tab, setTab] = useState<'daily' | 'achievements'>(() =>
+    claimableMissions === 0 && claimableAchievements > 0 ? 'achievements' : 'daily',
+  );
+  const [claimingMissionId, setClaimingMissionId] = useState<DailyMissionId | null>(null);
+  const [claimingAchId, setClaimingAchId] = useState<AchievementId | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -39,12 +62,34 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
 
   const missions = getDailyMissionsForDate(missionState.date);
 
-  const handleClaim = async (missionId: DailyMissionId, reward: number, title: string) => {
-    if (!isLoggedIn || claimingId) return;
+  const sortedAchievements = useMemo(() => {
+    const rankOf = (def: AchievementDef) => {
+      const claimed = stats.claimedAchievements.includes(def.id);
+      const progress = getAchievementProgress(def, stats, profile);
+      const completed = progress >= def.target;
+      if (completed && !claimed) return 0;
+      if (!claimed) return 1;
+      return 2;
+    };
+    return [...ACHIEVEMENTS].sort((a, b) => rankOf(a) - rankOf(b));
+  }, [stats, profile]);
+
+  const unlockedCount = useMemo(
+    () =>
+      ACHIEVEMENTS.filter(
+        (def) =>
+          stats.claimedAchievements.includes(def.id) ||
+          getAchievementProgress(def, stats, profile) >= def.target,
+      ).length,
+    [stats, profile],
+  );
+
+  const handleClaimMission = async (missionId: DailyMissionId, reward: number, title: string) => {
+    if (!isLoggedIn || claimingMissionId) return;
     setFeedback(null);
-    setClaimingId(missionId);
+    setClaimingMissionId(missionId);
     const res = await onClaim(missionId, reward);
-    setClaimingId(null);
+    setClaimingMissionId(null);
     if (res.error) {
       sound.playDefeat();
       setFeedback({ type: 'err', text: res.error });
@@ -54,9 +99,27 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
     }
   };
 
+  const handleClaimAchievement = async (def: AchievementDef) => {
+    if (!isLoggedIn || claimingAchId) return;
+    setFeedback(null);
+    setClaimingAchId(def.id);
+    const res = await onClaimAchievement(def.id);
+    setClaimingAchId(null);
+    if (res.error) {
+      sound.playDefeat();
+      setFeedback({ type: 'err', text: res.error });
+    } else {
+      sound.playAugmentPick('rare');
+      setFeedback({
+        type: 'ok',
+        text: `[${def.title}] 업적 달성 보상 +${def.reward} 코인을 수령했습니다!`,
+      });
+    }
+  };
+
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onClick={() => {
         sound.playClick();
         onClose();
@@ -66,16 +129,48 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
         className="brutal-card flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-[#F4F1EA]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b-[3px] border-black bg-[#FFD60A] px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <Target className="h-5 w-5 stroke-[2.8]" />
-            <div>
-              <h2 className="font-display text-2xl leading-none text-black">일일 미션</h2>
-              <p className="mt-0.5 font-num text-[11px] font-black text-black/75">
-                {missionState.date} · 매일 자정(00:00) 초기화
-              </p>
-            </div>
+        {/* Header with Tabs */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b-[3px] border-black bg-[#FFD60A] px-3.5 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setTab('daily');
+                setFeedback(null);
+              }}
+              className={`brutal-btn relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-black sm:px-3.5 sm:text-sm ${
+                tab === 'daily' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
+              }`}
+            >
+              <Target className="h-3.5 w-3.5 stroke-[2.8]" />
+              <span>일일 미션</span>
+              {claimableMissions > 0 && (
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full border border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white">
+                  {claimableMissions}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setTab('achievements');
+                setFeedback(null);
+              }}
+              className={`brutal-btn relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-black sm:px-3.5 sm:text-sm ${
+                tab === 'achievements' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
+              }`}
+            >
+              <Trophy className="h-3.5 w-3.5 stroke-[2.8]" />
+              <span>업적 ({unlockedCount}/{ACHIEVEMENTS.length})</span>
+              {claimableAchievements > 0 && (
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full border border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white">
+                  {claimableAchievements}
+                </span>
+              )}
+            </button>
           </div>
 
           <button
@@ -84,15 +179,21 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
               sound.playClick();
               onClose();
             }}
-            className="brutal-btn flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFFDF7]"
+            className="brutal-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFFDF7] sm:h-9 sm:w-9"
             aria-label="닫기"
           >
-            <X className="h-5 w-5 stroke-[3]" />
+            <X className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
           </button>
         </div>
 
-        {/* Missions List */}
+        {/* Body */}
         <div className="space-y-3 overflow-y-auto p-4 sm:p-5">
+          {tab === 'daily' && (
+            <p className="font-num text-center text-[11px] font-black text-neutral-600">
+              {missionState.date} · 매일 자정(00:00 KST) 초기화
+            </p>
+          )}
+
           {feedback && (
             <div
               className={`rounded-xl border-2 border-black px-3.5 py-2 text-center text-xs font-black ${
@@ -103,91 +204,178 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
             </div>
           )}
 
-          {missions.map((m) => {
-            const rawProgress = missionState.progress[m.id] ?? 0;
-            const cappedProgress = Math.min(m.target, rawProgress);
-            const pct = Math.min(100, Math.round((cappedProgress / m.target) * 100));
-            const isCompleted = rawProgress >= m.target;
-            const isClaimed = isLoggedIn && missionState.claimed.includes(m.id);
-            const canClaim = isLoggedIn && isCompleted && !isClaimed && claimingId === null;
+          {tab === 'daily' ? (
+            <>
+              {missions.map((m) => {
+                const rawProgress = missionState.progress[m.id] ?? 0;
+                const cappedProgress = Math.min(m.target, rawProgress);
+                const pct = Math.min(100, Math.round((cappedProgress / m.target) * 100));
+                const isCompleted = rawProgress >= m.target;
+                const isClaimed = isLoggedIn && missionState.claimed.includes(m.id);
+                const canClaim = isLoggedIn && isCompleted && !isClaimed && claimingMissionId === null;
 
-            return (
-              <div
-                key={m.id}
-                className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-3.5 shadow-[4px_4px_0px_#111]"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#F4F1EA] text-2xl">
-                      {m.icon}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="font-display text-lg leading-tight text-black">{m.title}</h3>
-                        <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px] font-black text-black">
-                          <CoinIcon className="h-3 w-3 shrink-0" />+{m.reward}
-                        </span>
+                return (
+                  <div
+                    key={m.id}
+                    className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-3.5 shadow-[4px_4px_0px_#111]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#F4F1EA] text-2xl">
+                          {m.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h3 className="font-display text-lg leading-tight text-black">{m.title}</h3>
+                            <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px] font-black text-black">
+                              <CoinIcon className="h-3 w-3 shrink-0" />+{m.reward}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs font-bold text-neutral-700">{m.description}</p>
+                        </div>
                       </div>
-                      <p className="mt-0.5 text-xs font-bold text-neutral-700">{m.description}</p>
+
+                      {isClaimed ? (
+                        <div className="flex shrink-0 items-center gap-1 rounded-xl border-[3px] border-black bg-[#22C55E] px-3 py-2 text-xs font-black text-white shadow-[3px_3px_0px_#111] select-none">
+                          <Check className="h-3.5 w-3.5 stroke-[3]" />
+                          완료
+                        </div>
+                      ) : !isLoggedIn ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="brutal-btn shrink-0 rounded-xl bg-[#E5E0D5] px-3 py-2 text-xs font-black text-neutral-500 opacity-50"
+                        >
+                          보상 받기
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canClaim}
+                          onClick={() => handleClaimMission(m.id, m.reward, m.title)}
+                          className={`brutal-btn shrink-0 rounded-xl px-3 py-2 text-xs font-black ${
+                            isCompleted
+                              ? 'bg-[#FFD60A] text-black'
+                              : 'bg-[#E5E0D5] text-neutral-500'
+                          }`}
+                        >
+                          {claimingMissionId === m.id
+                            ? '수령 중...'
+                            : isCompleted
+                              ? '보상 받기'
+                              : '진행 중'}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-black bg-[#E5E0D5]">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            isCompleted ? 'bg-[#22C55E]' : 'bg-[#2563EB]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="font-num w-12 text-right text-xs font-black text-black">
+                        {cappedProgress}/{m.target}
+                      </span>
                     </div>
                   </div>
+                );
+              })}
+            </>
+          ) : (
+            <div className="space-y-2.5">
+              {sortedAchievements.map((def) => {
+                const rawProgress = getAchievementProgress(def, stats, profile);
+                const displayProgress = Math.min(rawProgress, def.target);
+                const pct = Math.min(100, Math.round((displayProgress / def.target) * 100));
+                const completed = rawProgress >= def.target;
+                const claimed = isLoggedIn && stats.claimedAchievements.includes(def.id);
+                const canClaim = completed && !claimed && isLoggedIn && claimingAchId === null;
 
-                  {/* Action Button */}
-                  {isClaimed ? (
-                    <div className="flex shrink-0 items-center gap-1 rounded-xl border-[3px] border-black bg-[#22C55E] px-3 py-2 text-xs font-black text-white shadow-[3px_3px_0px_#111] select-none">
-                      <Check className="h-3.5 w-3.5 stroke-[3]" />
-                      완료
+                return (
+                  <div
+                    key={def.id}
+                    className={`rounded-xl border-2 border-black p-3.5 shadow-[2px_2px_0px_#111] ${
+                      claimed
+                        ? 'bg-[#F0FDF4]'
+                        : completed
+                          ? 'bg-[#FFFBEB]'
+                          : 'bg-[#FFFDF7]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-base">{def.icon}</span>
+                          <span className="truncate text-sm font-black text-black">
+                            {def.title}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs font-bold text-neutral-600">
+                          {def.description}
+                        </p>
+                      </div>
+
+                      <div className="shrink-0">
+                        {claimed ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#22C55E] px-2.5 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
+                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                            완료
+                          </span>
+                        ) : canClaim ? (
+                          <button
+                            type="button"
+                            disabled={claimingAchId !== null}
+                            onClick={() => void handleClaimAchievement(def)}
+                            className="brutal-btn inline-flex items-center gap-1 rounded-lg bg-[#FFD60A] px-2.5 py-1.5 text-xs font-black text-black"
+                          >
+                            <CoinIcon className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              {claimingAchId === def.id ? '수령 중...' : `+${def.reward} 수령`}
+                            </span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border-2 border-black/40 bg-[#E5E0D5]/70 px-2.5 py-1.5 font-num text-xs font-black text-neutral-500"
+                          >
+                            <CoinIcon className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                            <span>+{def.reward}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  ) : !isLoggedIn ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="brutal-btn shrink-0 rounded-xl bg-[#E5E0D5] px-3 py-2 text-xs font-black text-neutral-500 opacity-50"
-                    >
-                      보상 받기
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!canClaim}
-                      onClick={() => handleClaim(m.id, m.reward, m.title)}
-                      className={`brutal-btn shrink-0 rounded-xl px-3 py-2 text-xs font-black ${
-                        isCompleted
-                          ? 'bg-[#FFD60A] text-black'
-                          : 'bg-[#E5E0D5] text-neutral-500'
-                      }`}
-                    >
-                      {claimingId === m.id
-                        ? '수령 중...'
-                        : isCompleted
-                          ? '보상 받기'
-                          : '진행 중'}
-                    </button>
-                  )}
-                </div>
 
-                {/* Progress Bar */}
-                <div className="mt-2.5 flex items-center gap-2">
-                  <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-black bg-[#E5E0D5]">
-                    <div
-                      className={`h-full transition-all duration-300 ${
-                        isCompleted ? 'bg-[#22C55E]' : 'bg-[#2563EB]'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-full border-2 border-black bg-[#E5E0D5]">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            claimed || completed ? 'bg-[#22C55E]' : 'bg-[#2563EB]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="font-num w-12 text-right text-[11px] font-black text-neutral-700">
+                        {displayProgress}/{def.target}
+                      </span>
+                    </div>
                   </div>
-                  <span className="font-num w-12 text-right text-xs font-black text-black">
-                    {cappedProgress}/{m.target}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
 
-          {/* Logged-out Login Prompt Banner at Bottom */}
           {!isLoggedIn && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFF3B0] px-3.5 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#111]">
-              <span>미션 보상을 수령하려면 로그인해 주세요!</span>
+              <span>
+                {tab === 'daily'
+                  ? '미션 보상을 수령하려면 로그인해 주세요!'
+                  : '업적 보상을 수령하려면 로그인해 주세요!'}
+              </span>
               <button
                 type="button"
                 onClick={() => {
