@@ -147,15 +147,15 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#FFD60A] px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1.5">
-              <ShoppingBag className="h-5 w-5 stroke-[2.8]" />
-              <h2 className="font-display text-2xl text-black sm:text-3xl">상점</h2>
+        <div className="flex shrink-0 items-center justify-between gap-1.5 border-b-[3px] border-black bg-[#FFD60A] px-3 py-2.5 sm:gap-2 sm:px-5 sm:py-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              <ShoppingBag className="h-4 w-4 stroke-[2.8] sm:h-5 sm:w-5" />
+              <h2 className="font-display text-xl text-black sm:text-3xl">상점</h2>
             </div>
 
             {/* Category Tabs: 스킨 / 배경 */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -164,7 +164,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   setFeedback(null);
                   carouselRef.current?.scrollTo({ left: 0, behavior: 'auto' });
                 }}
-                className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black sm:px-3 sm:text-sm ${
+                className={`brutal-btn flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-black sm:px-3 sm:text-sm ${
                   shopTab === 'skin' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
                 }`}
               >
@@ -179,7 +179,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   setFeedback(null);
                   carouselRef.current?.scrollTo({ left: 0, behavior: 'auto' });
                 }}
-                className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black sm:px-3 sm:text-sm ${
+                className={`brutal-btn flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-black sm:px-3 sm:text-sm ${
                   shopTab === 'bg' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
                 }`}
               >
@@ -189,7 +189,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {!isLoggedInProfile && onOpenAuth && (
               <button
                 type="button"
@@ -198,15 +198,15 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   onClose();
                   onOpenAuth();
                 }}
-                className="brutal-btn rounded-xl bg-black px-3 py-1.5 text-xs font-black text-[#FFD60A]"
+                className="brutal-btn rounded-lg bg-black px-2 py-1 text-[11px] font-black text-[#FFD60A] sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs"
               >
                 로그인
               </button>
             )}
-            <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-1 font-num text-sm font-black shadow-[2px_2px_0px_#111]">
-              <CoinIcon className="h-4 w-4 shrink-0" />
+            <div className="inline-flex h-8 items-center gap-1 rounded-lg border-2 border-black bg-[#FFFDF7] px-2 font-num text-xs font-black shadow-[2px_2px_0px_#111] sm:h-9 sm:gap-1.5 sm:rounded-xl sm:px-3 sm:text-sm">
+              <CoinIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span>{profile ? profile.coins.toLocaleString() : '-'}</span>
-              <span className="text-xs text-neutral-600">코인</span>
+              <span className="hidden text-xs text-neutral-600 sm:inline">코인</span>
             </div>
 
             <button
@@ -215,10 +215,10 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 sound.playClick();
                 onClose();
               }}
-              className="brutal-btn flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFFDF7]"
+              className="brutal-btn flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFFDF7] sm:h-9 sm:w-9"
               aria-label="닫기"
             >
-              <X className="h-5 w-5 stroke-[3]" />
+              <X className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
             </button>
           </div>
         </div>
