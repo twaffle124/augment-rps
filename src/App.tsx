@@ -192,18 +192,22 @@ export function App() {
     myRatingRef.current = auth.profile?.rating;
   }, [auth.profile?.equipped_skin, auth.profile?.rating]);
 
-  // Apply equipped background theme globally to document.body
+  // Apply equipped background theme to body on home screen; keep outer battle background clean white
   const equippedBg = auth.profile?.equipped_bg ?? 'default_cream';
   const isDarkBg = Boolean(BG_MAP[equippedBg]?.isDark);
   useEffect(() => {
     const allBgClasses = BACKGROUNDS.map((b) => b.cssClass);
-    document.body.classList.remove(...allBgClasses);
-    const activeClass = BG_MAP[equippedBg]?.cssClass ?? 'bg-theme-default_cream';
-    document.body.classList.add(activeClass);
+    document.body.classList.remove(...allBgClasses, 'bg-white');
+    if (screen === 'battle' && matchState) {
+      document.body.classList.add('bg-white');
+    } else {
+      const activeClass = BG_MAP[equippedBg]?.cssClass ?? 'bg-theme-default_cream';
+      document.body.classList.add(activeClass);
+    }
     return () => {
-      document.body.classList.remove(...allBgClasses);
+      document.body.classList.remove(...allBgClasses, 'bg-white');
     };
-  }, [equippedBg]);
+  }, [equippedBg, screen, matchState]);
 
   useEffect(() => {
     sound.setVolume(settings.volume);
