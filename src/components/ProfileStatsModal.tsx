@@ -78,6 +78,9 @@ export const ProfileStatsModal: React.FC<ProfileStatsModalProps> = ({
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 stroke-[2.8]" />
             <h2 className="font-display text-2xl text-black">내 전적</h2>
+            <span className="rounded-md border-2 border-black bg-[#FFFDF7] px-2 py-0.5 text-[11px] font-black text-black">
+              랭크전 기준
+            </span>
           </div>
 
           <button

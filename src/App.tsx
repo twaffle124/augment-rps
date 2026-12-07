@@ -383,15 +383,16 @@ export function App() {
     };
   }, [auth.user, auth.syncPlayerProgressKeepalive]);
 
-  // Track daily mission & player stats on each resolved round (works for both logged-in and guest)
+  // Track daily mission & player stats on each resolved round (Ranked mode only)
   useEffect(() => {
+    if (mode !== 'random' && mode !== 'ai_random') return;
     if (!matchState || matchState.phase !== 'revealing' || !matchState.lastResolution) return;
     const res = matchState.lastResolution;
     const roundKey = `${matchState.roomToken}:${res.round}:${matchState.mjpState?.step ?? 0}:${res.p1Hand}:${res.p2Hand}`;
     if (recordedRoundsRef.current.has(roundKey)) return;
     recordedRoundsRef.current.add(roundKey);
 
-    const activeSlot: PlayerSlot = mode === 'local' ? 'p1' : mySlot;
+    const activeSlot: PlayerSlot = mySlot;
     const myHand = activeSlot === 'p1' ? res.p1Hand : res.p2Hand;
     const wonRound = res.winner === activeSlot;
     const isDraw = res.winner === 'draw';
@@ -414,14 +415,15 @@ export function App() {
     );
   }, [matchState, mode, mySlot]);
 
-  // Track daily mission & player stats on match completion (excluding forfeit losses for missions)
+  // Track daily mission & player stats on match completion (Ranked mode only; excluding forfeit losses for missions)
   useEffect(() => {
+    if (mode !== 'random' && mode !== 'ai_random') return;
     if (!matchState || matchState.phase !== 'game_over') return;
     const token = matchState.roomToken;
     if (!token || recordedMatchMissionsRef.current.has(token)) return;
     recordedMatchMissionsRef.current.add(token);
 
-    const activeSlot: PlayerSlot = mode === 'local' ? 'p1' : mySlot;
+    const activeSlot: PlayerSlot = mySlot;
     const myPlayer = activeSlot === 'p1' ? matchState.p1 : matchState.p2;
     const wonMatch = matchState.matchWinner === activeSlot;
     const isDraw = matchState.matchWinner === 'draw';

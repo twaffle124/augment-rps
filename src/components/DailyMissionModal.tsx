@@ -187,11 +187,11 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
 
         {/* Body */}
         <div className="space-y-3 overflow-y-auto p-4 sm:p-5">
-          {tab === 'daily' && (
-            <p className="font-num text-center text-[11px] font-black text-neutral-600">
-              {missionState.date} · 매일 자정(00:00 KST) 초기화
-            </p>
-          )}
+          <p className="font-num text-center text-[11px] font-black text-neutral-600">
+            {tab === 'daily'
+              ? `${missionState.date} · 랭크전 기준 · 매일 자정(00:00 KST) 초기화`
+              : '랭크전 기록 기준 (상점 사용 코인은 상점 구매 기준)'}
+          </p>
 
           {feedback && (
             <div
