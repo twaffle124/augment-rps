@@ -37,6 +37,16 @@ import {
 } from './types/game';
 import { useAuth } from './hooks/useAuth';
 import { BACKGROUNDS, BG_MAP } from './data/backgrounds';
+import {
+  DailyMissionId,
+  DailyMissionProgressState,
+  countClaimableMissions,
+  loadDailyMissionState,
+  markMissionClaimedLocal,
+  mergeServerClaimedMissions,
+  recordMatchEndMissionProgress,
+  recordRoundMissionProgress,
+} from './data/dailyMissions';
 import { sound } from './utils/sound';
 import { HomeScreen } from './components/HomeScreen';
 import { BattleArena } from './components/BattleArena';
@@ -44,6 +54,7 @@ import { AugmentCodexModal } from './components/AugmentCodexModal';
 import { AuthModal } from './components/AuthModal';
 import { NicknameModal } from './components/NicknameModal';
 import { SkinShopModal } from './components/SkinShopModal';
+import { DailyMissionModal } from './components/DailyMissionModal';
 
 function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'choosing') {
@@ -108,6 +119,12 @@ export function App() {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authReason, setAuthReason] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState<boolean>(false);
+  const [missionsOpen, setMissionsOpen] = useState<boolean>(false);
+  const [missionState, setMissionState] = useState<DailyMissionProgressState>(() =>
+    loadDailyMissionState(),
+  );
+  const recordedRoundsRef = useRef<Set<string>>(new Set());
+  const recordedMatchMissionsRef = useRef<Set<string>>(new Set());
   const [settings, setSettings] = useState<GameSettings>(loadSettings);
 
   // Reward settlement state
@@ -277,6 +294,56 @@ export function App() {
       window.removeEventListener('pagehide', handleUnload);
     };
   }, [randomSearching, auth.user?.id, auth.accessToken]);
+
+  // Sync server-claimed daily missions when logged in
+  useEffect(() => {
+    if (!auth.user) return;
+    void auth.fetchClaimedMissionsToday().then((claimedIds) => {
+      if (claimedIds.length > 0) {
+        setMissionState(mergeServerClaimedMissions(claimedIds));
+      }
+    });
+  }, [auth.user, auth.fetchClaimedMissionsToday]);
+
+  // Track daily mission progress on each resolved round (works for both logged-in and guest)
+  useEffect(() => {
+    if (!matchState || matchState.phase !== 'revealing' || !matchState.lastResolution) return;
+    const res = matchState.lastResolution;
+    const roundKey = `${matchState.roomToken}:${res.round}:${matchState.mjpState?.step ?? 0}:${res.p1Hand}:${res.p2Hand}`;
+    if (recordedRoundsRef.current.has(roundKey)) return;
+    recordedRoundsRef.current.add(roundKey);
+
+    const activeSlot: PlayerSlot = mode === 'local' ? 'p1' : mySlot;
+    const myHand = activeSlot === 'p1' ? res.p1Hand : res.p2Hand;
+    const wonRound = res.winner === activeSlot;
+    setMissionState(recordRoundMissionProgress(wonRound, myHand));
+  }, [matchState, mode, mySlot]);
+
+  // Track daily mission progress on match completion (excluding forfeit losses)
+  useEffect(() => {
+    if (!matchState || matchState.phase !== 'game_over') return;
+    const token = matchState.roomToken;
+    if (!token || recordedMatchMissionsRef.current.has(token)) return;
+    recordedMatchMissionsRef.current.add(token);
+
+    const activeSlot: PlayerSlot = mode === 'local' ? 'p1' : mySlot;
+    const wonMatch = matchState.matchWinner === activeSlot;
+    const wasForfeitLoss = matchState.forfeitLoser === activeSlot;
+    setMissionState(recordMatchEndMissionProgress(wonMatch, wasForfeitLoss));
+  }, [matchState, mode, mySlot]);
+
+  const handleClaimDailyMission = useCallback(
+    async (missionId: DailyMissionId, reward: number): Promise<{ error?: string }> => {
+      const res = await auth.claimDailyMission(missionState.date, missionId, reward);
+      if (!res.error) {
+        setMissionState(markMissionClaimedLocal(missionId));
+      }
+      return res;
+    },
+    [auth, missionState.date],
+  );
+
+  const claimableMissionCount = countClaimableMissions(missionState, Boolean(auth.user));
 
   // Open AuthModal automatically if OAuth redirect returned an error; close AuthModal once signed in
   useEffect(() => {
@@ -1606,6 +1673,8 @@ export function App() {
           onSignOut={() => void handleSignOut()}
           onDeleteAccount={handleDeleteAccount}
           onOpenShop={handleOpenShop}
+          onOpenMissions={() => setMissionsOpen(true)}
+          claimableMissionCount={claimableMissionCount}
           onStartRandomMatch={handleStartRandomMatch}
           onCancelRandomMatch={handleCancelRandomMatch}
           onStartLocal={handleStartLocal}
@@ -1690,6 +1759,16 @@ export function App() {
           onEquipSkin={auth.equipSkin}
           onBuyBg={auth.buyBg}
           onEquipBg={auth.equipBg}
+        />
+      )}
+
+      {missionsOpen && (
+        <DailyMissionModal
+          missionState={missionState}
+          isLoggedIn={Boolean(auth.user)}
+          onClose={() => setMissionsOpen(false)}
+          onClaim={handleClaimDailyMission}
+          onOpenAuth={() => handleOpenAuth('미션 보상을 수령하려면 로그인해 주세요.')}
         />
       )}
     </>

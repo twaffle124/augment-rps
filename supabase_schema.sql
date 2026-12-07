@@ -453,6 +453,115 @@ $$;
 GRANT EXECUTE ON FUNCTION public.buy_bg(text, int4) TO authenticated;
 
 -- ============================================================
+-- 4. DAILY MISSION CLAIMS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.daily_mission_claims (
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  mission_date date NOT NULL,
+  mission_id text NOT NULL,
+  reward_coins int4 NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, mission_date, mission_id)
+);
+
+ALTER TABLE public.daily_mission_claims ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "missions_select_own" ON public.daily_mission_claims;
+CREATE POLICY "missions_select_own"
+  ON public.daily_mission_claims FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+-- ============================================================
+-- SECURITY RPC 2c: claim_daily_mission (일일 미션 보상 수령)
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.claim_daily_mission(
+  p_mission_date text,
+  p_mission_id text,
+  p_reward int4
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_today date := (now() AT TIME ZONE 'Asia/Seoul')::date;
+  v_req_date date;
+  v_expected_reward int4;
+  v_profile public.profiles%ROWTYPE;
+  v_new_coins int4;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: login required';
+  END IF;
+
+  v_req_date := p_mission_date::date;
+  IF v_req_date IS DISTINCT FROM v_today THEN
+    RAISE EXCEPTION '오늘 날짜의 일일 미션만 수령할 수 있습니다.';
+  END IF;
+
+  -- Server-side daily mission catalog validation
+  v_expected_reward := CASE p_mission_id
+    WHEN 'rock_round_wins' THEN 30
+    WHEN 'scissors_round_wins' THEN 30
+    WHEN 'paper_round_wins' THEN 30
+    WHEN 'play_rounds' THEN 30
+    WHEN 'match_wins' THEN 40
+    WHEN 'play_matches' THEN 40
+    ELSE NULL
+  END;
+
+  IF v_expected_reward IS NULL THEN
+    RAISE EXCEPTION 'Invalid mission id: %', p_mission_id;
+  END IF;
+
+  IF p_reward IS NULL OR p_reward <> v_expected_reward THEN
+    RAISE EXCEPTION 'Mission reward mismatch';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.daily_mission_claims
+    WHERE user_id = v_uid AND mission_date = v_today AND mission_id = p_mission_id
+  ) THEN
+    SELECT * INTO v_profile FROM public.profiles WHERE id = v_uid;
+    RETURN jsonb_build_object(
+      'already_claimed', true,
+      'granted_coins', 0,
+      'new_coins', COALESCE(v_profile.coins, 0)
+    );
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  v_new_coins := GREATEST(0, v_profile.coins + v_expected_reward);
+
+  INSERT INTO public.daily_mission_claims (user_id, mission_date, mission_id, reward_coins)
+  VALUES (v_uid, v_today, p_mission_id, v_expected_reward);
+
+  UPDATE public.profiles
+  SET coins = v_new_coins
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'already_claimed', false,
+    'granted_coins', v_expected_reward,
+    'new_coins', v_new_coins
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.claim_daily_mission(text, text, int4) TO authenticated;
+
+-- ============================================================
 -- SECURITY RPC 3: delete_my_account (회원 탈퇴)
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.delete_my_account()
@@ -495,3 +604,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.matchmaking_queue TO authen
 
 -- Match history: read-only for authenticated (writes happen strictly inside SECURITY DEFINER RPC)
 GRANT SELECT ON TABLE public.match_history TO authenticated;
+
+-- Daily mission claims: read-only for authenticated (writes happen strictly inside SECURITY DEFINER RPC)
+REVOKE ALL ON TABLE public.daily_mission_claims FROM anon, authenticated;
+GRANT SELECT ON TABLE public.daily_mission_claims TO authenticated;

@@ -750,7 +750,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               <div className="mb-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#F4F1EA] px-3 py-2 shadow-[3px_3px_0px_#111]">
                 <div className="flex items-center gap-1 text-xs font-black text-black">
                   <BarChart3 className="h-4 w-4 stroke-[2.8] text-[#2563EB]" />
-                  <span>전투력 측정기:</span>
+                  <span>상대방:</span>
                 </div>
                 {oppTotalHands === 0 ? (
                   <span className="text-xs font-bold text-neutral-500">아직 기록 없음 (0회)</span>
@@ -764,9 +764,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </span>
                     <span className="rounded border border-black bg-[#2563EB] px-2 py-0.5 text-white">
                       🖐️ 보 {pct(oppHist.paper)}%
-                    </span>
-                    <span className="font-num text-[11px] font-bold text-neutral-600">
-                      (총 {oppTotalHands}회)
                     </span>
                   </div>
                 )}

@@ -17,6 +17,7 @@ import {
   LogIn,
   LogOut,
   Trash2,
+  Target,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
@@ -44,6 +45,8 @@ interface HomeScreenProps {
   onSignOut: () => void;
   onDeleteAccount: () => Promise<{ error?: string }>;
   onOpenShop: () => void;
+  onOpenMissions: () => void;
+  claimableMissionCount?: number;
   onStartRandomMatch: () => void;
   onCancelRandomMatch: () => void;
   onStartLocal: (p1Name: string, p2Name: string) => void;
@@ -75,6 +78,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSignOut,
   onDeleteAccount,
   onOpenShop,
+  onOpenMissions,
+  claimableMissionCount = 0,
   onStartRandomMatch,
   onCancelRandomMatch,
   onStartLocal,
@@ -667,6 +672,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         >
           <HelpCircle className="h-4 w-4 stroke-[2.8]" />
           <span>게임 설명</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            onOpenMissions();
+          }}
+          className="brutal-btn relative inline-flex items-center gap-2 rounded-xl bg-[#FFFDF7] px-5 py-2.5 text-sm font-black text-black"
+        >
+          <Target className="h-4 w-4 stroke-[2.8]" />
+          <span>일일 미션</span>
+          {claimableMissionCount > 0 && (
+            <span
+              className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-black bg-[#FF4D4D] px-1 font-num text-[10px] font-black text-white shadow-[1px_1px_0px_#111]"
+              aria-label={`수령 가능한 미션 ${claimableMissionCount}개`}
+            >
+              {claimableMissionCount}
+            </span>
+          )}
         </button>
 
         <button

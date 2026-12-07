@@ -4,6 +4,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { normalizeSkinId } from '../data/skins';
 import { normalizeBgId } from '../data/backgrounds';
 import { BgId, MatchRewardResult, SkinId, UserProfile } from '../types/game';
+import { DailyMissionId, getKstDateString } from '../data/dailyMissions';
 
 export const TERMS_CONSENT_STORAGE_KEY = 'augrps_terms_consented_v1';
 
@@ -424,6 +425,47 @@ export function useAuth() {
     [user, profile],
   );
 
+  const claimDailyMission = useCallback(
+    async (
+      missionDate: string,
+      missionId: DailyMissionId,
+      reward: number,
+    ): Promise<{ error?: string }> => {
+      if (!supabase || !user || !profile) return { error: '로그인이 필요합니다.' };
+
+      const { data, error } = await supabase.rpc('claim_daily_mission', {
+        p_mission_date: missionDate,
+        p_mission_id: missionId,
+        p_reward: reward,
+      });
+
+      if (error) {
+        return { error: translateAuthError(error.message) };
+      }
+
+      if (data && typeof data === 'object') {
+        const res = data as { new_coins?: number };
+        if (res.new_coins !== undefined) {
+          setProfile((prev) => (prev ? { ...prev, coins: Number(res.new_coins) } : prev));
+        }
+      }
+      return {};
+    },
+    [user, profile],
+  );
+
+  const fetchClaimedMissionsToday = useCallback(async (): Promise<string[]> => {
+    if (!supabase || !user) return [];
+    const today = getKstDateString();
+    const { data, error } = await supabase
+      .from('daily_mission_claims')
+      .select('mission_id')
+      .eq('user_id', user.id)
+      .eq('mission_date', today);
+    if (error || !data) return [];
+    return (data as Array<{ mission_id: string }>).map((r) => r.mission_id);
+  }, [user]);
+
   const deleteAccount = useCallback(async (): Promise<{ error?: string }> => {
     if (!supabase || !user) return { error: '로그인이 필요합니다.' };
 
@@ -476,6 +518,8 @@ export function useAuth() {
     buyBg,
     equipBg,
     claimMatchReward,
+    claimDailyMission,
+    fetchClaimedMissionsToday,
     deleteAccount,
   };
 }
