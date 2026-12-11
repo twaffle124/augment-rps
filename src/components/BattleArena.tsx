@@ -1438,7 +1438,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             {isRandomMatch ? '🏆 랭크전 매칭 완료!' : '⚔️ 비공개 대전 시작!'}
           </div>
 
-          <div className="flex w-full max-w-2xl flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
+          <div className="flex w-full max-w-2xl flex-col-reverse items-center justify-center gap-4 sm:flex-row sm:gap-5">
             {/* My Player Card */}
             {(() => {
               const myTier =
