@@ -144,7 +144,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     sound.playDramaticEvent();
     const timer = window.setTimeout(() => {
       setShowMatchIntro(false);
-    }, 3500);
+    }, 5000);
     return () => window.clearTimeout(timer);
   }, [isRemoteLike, mode, state.roomToken, state.round, state.phase]);
 
