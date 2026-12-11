@@ -172,57 +172,13 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#FFD60A] px-3 py-2.5 sm:px-5 sm:py-3">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-              <ShoppingBag className="h-4 w-4 stroke-[2.8] sm:h-5 sm:w-5" />
-              <h2 className="font-display text-xl text-black sm:text-3xl">상점</h2>
-            </div>
-
-            {/* Category Tabs: 배경 / 스킨(업데이트 예정) */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  setShopTab('bg');
-                  setFeedback(null);
-                  carouselRef.current?.scrollTo({ left: 0, behavior: 'auto' });
-                }}
-                className={`brutal-btn flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-black sm:px-3 sm:text-sm ${
-                  shopTab === 'bg' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
-                }`}
-              >
-                <ImageIcon className="h-3.5 w-3.5 stroke-[2.8]" />
-                <span>배경</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  setShopTab('emote');
-                  setFeedback(null);
-                }}
-                className={`brutal-btn flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-black sm:px-3 sm:text-sm ${
-                  shopTab === 'emote' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
-                }`}
-              >
-                <Smile className="h-3.5 w-3.5 stroke-[2.8]" />
-                <span>이모지</span>
-              </button>
-              <button
-                type="button"
-                disabled
-                title="스킨 상점은 업데이트 예정입니다."
-                className="flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-lg border-2 border-black/40 bg-[#E5E0D5]/80 px-2 py-1 text-[10px] font-black text-neutral-500 opacity-75 sm:px-3 sm:text-xs"
-              >
-                <Hand className="h-3 w-3 shrink-0 stroke-[2.5] sm:h-3.5 sm:w-3.5" />
-                <span>스킨(준비중)</span>
-              </button>
-            </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#FFD60A] px-3 py-2.5 sm:flex-nowrap sm:px-5 sm:py-3">
+          <div className="order-1 flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <ShoppingBag className="h-4 w-4 stroke-[2.8] sm:h-5 sm:w-5" />
+            <h2 className="font-display text-xl text-black sm:text-3xl">상점</h2>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3 sm:gap-2">
             {!isLoggedInProfile && onOpenAuth && (
               <button
                 type="button"
@@ -251,6 +207,48 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
               aria-label="닫기"
             >
               <X className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
+            </button>
+          </div>
+
+          {/* Category Tabs: 배경 / 이모지 / 스킨(업데이트 예정) */}
+          <div className="order-3 flex w-full items-center gap-1.5 sm:order-2 sm:w-auto">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setShopTab('bg');
+                setFeedback(null);
+                carouselRef.current?.scrollTo({ left: 0, behavior: 'auto' });
+              }}
+              className={`brutal-btn flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-black sm:px-3 sm:text-sm ${
+                shopTab === 'bg' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
+              }`}
+            >
+              <ImageIcon className="h-3.5 w-3.5 stroke-[2.8]" />
+              <span>배경</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setShopTab('emote');
+                setFeedback(null);
+              }}
+              className={`brutal-btn flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-black sm:px-3 sm:text-sm ${
+                shopTab === 'emote' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
+              }`}
+            >
+              <Smile className="h-3.5 w-3.5 stroke-[2.8]" />
+              <span>이모지</span>
+            </button>
+            <button
+              type="button"
+              disabled
+              title="스킨 상점은 업데이트 예정입니다."
+              className="flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-lg border-2 border-black/40 bg-[#E5E0D5]/80 px-2 py-1 text-[10px] font-black text-neutral-500 opacity-75 sm:px-3 sm:text-xs"
+            >
+              <Hand className="h-3 w-3 shrink-0 stroke-[2.5] sm:h-3.5 sm:w-3.5" />
+              <span>스킨(준비중)</span>
             </button>
           </div>
         </div>
