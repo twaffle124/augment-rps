@@ -188,7 +188,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
         )}
         {player.augments.includes('butterfly_effect') && (player.butterflyStacks ?? 0) > 0 && (
           <span className="rounded border-2 border-black bg-[#E9D5FF] px-1.5 py-0.5 text-[10px] font-black text-black">
-            🦋 나비효과 +{(player.butterflyStacks ?? 0) * 4}
+            🦋 나비효과 +{(player.butterflyStacks ?? 0) * 5}
           </span>
         )}
       </div>

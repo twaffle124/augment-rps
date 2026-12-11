@@ -876,7 +876,7 @@ export function resolveRound(
     if (attacker.augments.includes('underdog') && attacker.hp < defender.hp) {
       markTriggered(attackerSlot, 'underdog');
       dmg += 8;
-      breakdown.push({ icon: '🐺', label: '언더독 (체력 열세)', value: '+8', accent: 'yellow' });
+      breakdown.push({ icon: '🐶', label: '언더독 (체력 열세)', value: '+8', accent: 'yellow' });
     }
 
     // 7g) 도박꾼 (공격): 승리 시 +14
@@ -890,13 +890,13 @@ export function resolveRound(
     if (attacker.augments.includes('revenge') && attackerPrevLost) {
       markTriggered(attackerSlot, 'revenge');
       dmg += 13;
-      breakdown.push({ icon: '🗡️', label: '복수극 (패배 직후 반격)', value: '+13', accent: 'red' });
+      breakdown.push({ icon: '🗡️', label: '복수극 (패배 후 반격)', value: '+13', accent: 'red' });
     }
 
-    // 7i) 나비효과: 승리할 때마다 영구 +4 누적
+    // 7i) 나비효과: 승리할 때마다 영구 +5 누적
     if (attacker.augments.includes('butterfly_effect')) {
       attacker.butterflyStacks = (attacker.butterflyStacks ?? 0) + 1;
-      const bonus = attacker.butterflyStacks * 4;
+      const bonus = attacker.butterflyStacks * 5;
       markTriggered(attackerSlot, 'butterfly_effect');
       dmg += bonus;
       breakdown.push({

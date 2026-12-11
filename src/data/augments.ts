@@ -156,7 +156,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '💉',
     shortTag: '3R 동안 +10',
-    description: '획득 후 다음 3라운드 동안 승리 시 피해량이 10 증가합니다.',
+    description: '다음 3라운드 동안 승리 시 피해량이 10 증가합니다.',
   },
   {
     id: 'flexible_mind',
@@ -202,7 +202,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'NOW FOR REAL',
     tier: 'rare',
     icon: '🔥',
-    shortTag: '체력 ≤ 30 +15',
+    shortTag: '체력≤30 +15',
     description: '내 체력이 30 이하일 때 승리 피해량이 15 증가합니다.',
   },
   {
@@ -237,7 +237,7 @@ export const AUGMENTS: AugmentDef[] = [
     name: '언더독',
     enName: 'UNDERDOG',
     tier: 'rare',
-    icon: '🐺',
+    icon: '🐶',
     shortTag: '체력 열세 +8',
     description: '내 체력이 상대보다 낮을 때 승리 시 피해량이 8 증가합니다.',
   },
@@ -294,7 +294,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'GAMBLER',
     tier: 'epic',
     icon: '🎲',
-    shortTag: '승 +14 / 패 +10',
+    shortTag: '승 +14 / 패 -10',
     description: '승리 시 피해량이 14 증가하지만, 패배 시 받는 피해량도 10 증가합니다.',
   },
   {
@@ -303,8 +303,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'REVENGE',
     tier: 'epic',
     icon: '🗡️',
-    shortTag: '패배 직후 승 +13',
-    description: '직전 라운드에서 패배한 직후 다음 라운드에 승리 시 피해량이 13 증가합니다.',
+    shortTag: '패배 후 승 +13',
+    description: '직전 라운드에서 패배한 다음 라운드에 승리 시 피해량이 13 증가합니다.',
   },
   {
     id: 'butterfly_effect',
@@ -312,8 +312,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'BUTTERFLY EFFECT',
     tier: 'epic',
     icon: '🦋',
-    shortTag: '승리당 영구 +4',
-    description: '라운드 승리 시마다 매치 끝까지 승리 피해량이 영구적으로 4씩 누적 증가합니다.',
+    shortTag: '승리당 영구 +5',
+    description: '라운드 승리 시마다 승리 피해량이 영구적으로 5씩 누적 증가합니다.',
   },
 
   // ================= 전설 / LEGENDARY (5종) =================
