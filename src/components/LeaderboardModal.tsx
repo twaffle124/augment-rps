@@ -166,14 +166,6 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           </div>
         </div>
 
-        {/* Sub info bar */}
-        <div className="flex shrink-0 items-center justify-between border-b-2 border-black bg-[#FFFDF7] px-4 py-2 text-[11px] font-black text-neutral-600 sm:px-5">
-          <span>랭크전 1판 이상 참여 기준</span>
-          {data && !loading && !error && (
-            <span className="font-num text-black">총 {data.total_ranked.toLocaleString()}명</span>
-          )}
-        </div>
-
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4">
           {loading ? (
