@@ -1205,8 +1205,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   <strong>
                     {promotedInfo.newTier.winCoins}
                     <CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" />
-                  </strong>{' '}
-                  · 강등 보호 적용!
+                  </strong>
                 </p>
               </div>
             )}

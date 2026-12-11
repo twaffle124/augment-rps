@@ -229,7 +229,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col justify-between px-4 py-3 sm:px-6 sm:py-4">
       {/* Top Utility Bar: Auth/Profile + Leaderboard + Codex */}
-      <header className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      <header className="flex items-center justify-end gap-1.5 sm:gap-2">
         {/* Profile / Login Area */}
         {authLoading ? (
           <span className="inline-flex h-9 items-center rounded-lg border-2 border-black bg-[#FFFDF7] px-3 text-xs font-black text-neutral-500">
@@ -244,19 +244,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onOpenStats();
               }}
               title="내 전적 보기"
-              className="brutal-btn inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:gap-2 sm:px-3"
+              className="brutal-btn inline-flex h-9 min-w-0 shrink items-center gap-1 rounded-lg bg-[#FFFDF7] px-2 text-xs font-black sm:gap-2 sm:px-3"
             >
-              <span className="max-w-[68px] truncate text-black sm:max-w-[110px]">
+              <span className="min-w-0 truncate text-black sm:max-w-[110px]">
                 {profile.nickname}
               </span>
               <span
-                className={`inline-flex h-6 items-center gap-1 rounded border border-black px-1.5 font-num text-[11px] leading-none ${getTierByRating(profile.rating).badgeClass}`}
+                className={`inline-flex h-6 shrink-0 items-center gap-0.5 rounded border border-black px-1.5 font-num text-[11px] leading-none sm:gap-1 ${getTierByRating(profile.rating).badgeClass}`}
                 title={getTierByRating(profile.rating).name}
               >
                 <span>{getTierByRating(profile.rating).icon}</span>
                 <span>⭐ {profile.rating}</span>
               </span>
-              <span className="inline-flex h-6 items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 font-num text-[11px] leading-none">
+              <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 font-num text-[11px] leading-none">
                 <CoinIcon className="h-3.5 w-3.5 shrink-0" />
                 <span>{profile.coins.toLocaleString()}</span>
               </span>
@@ -268,7 +268,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onSignOut();
               }}
               title="로그아웃"
-              className="brutal-btn flex h-9 items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black text-neutral-700 sm:px-3"
+              className="brutal-btn flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#FFFDF7] px-2 text-xs font-black text-neutral-700 sm:px-3"
             >
               <LogOut className="h-3.5 w-3.5 stroke-[2.8]" />
               <span className="hidden sm:inline">로그아웃</span>
@@ -327,7 +327,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenLeaderboard();
           }}
-          className="brutal-btn flex h-9 items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:px-3"
+          className="brutal-btn flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#FFFDF7] px-2 text-xs font-black sm:gap-1.5 sm:px-3"
         >
           <Trophy className="h-3.5 w-3.5 stroke-[2.6]" />
           <span>랭킹</span>
@@ -340,7 +340,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenCodex();
           }}
-          className="brutal-btn flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:px-3"
+          className="brutal-btn flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#FFFDF7] px-2 text-xs font-black sm:gap-1.5 sm:px-3"
         >
           <BookOpen className="h-3.5 w-3.5 stroke-[2.5]" />
           <span>증강</span>
