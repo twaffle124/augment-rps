@@ -183,7 +183,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
         )}
         {player.augments.includes('revenge') && player.lostLastRound && (
           <span className="animate-pulse rounded border-2 border-black bg-[#FF4D4D] px-1.5 py-0.5 text-[10px] font-black text-white">
-            🗡️ 복수극 +13!
+            🗡️ 복수극 +10!
           </span>
         )}
         {player.augments.includes('butterfly_effect') && (player.butterflyStacks ?? 0) > 0 && (
