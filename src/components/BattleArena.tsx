@@ -574,10 +574,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   return (
     <div
-      className={`mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col px-3 py-3 sm:px-6 sm:py-5 ${shakeClass}`}
+      className={`mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col px-2.5 py-2 sm:px-6 sm:py-5 ${shakeClass}`}
     >
       {/* Top Bar (keep Augment Codex pinned top-right on mobile even when badges wrap) */}
-      <header className="mb-3 flex items-start justify-between gap-2">
+      <header className="mb-2 flex items-start justify-between gap-2 sm:mb-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -728,7 +728,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         )}
 
       {/* Dual Player HUDs (2-column compact on mobile too for one-screen play) */}
-      <section className="mb-3 grid grid-cols-2 gap-2 sm:mb-4 sm:gap-3">
+      <section className="mb-2 grid grid-cols-2 gap-2 sm:mb-4 sm:gap-3">
         <HealthBar
           player={leftPlayer}
           label={isRemoteLike ? 'YOU' : 'P1'}
@@ -799,7 +799,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
       {/* Main Tabletop Duel Stage */}
       <main
-        className={`brutal-card relative flex flex-1 flex-col justify-between rounded-2xl p-4 transition-colors duration-500 sm:p-6 ${stageBgClass}`}
+        className={`brutal-card relative flex flex-1 flex-col justify-between rounded-2xl p-3 transition-colors duration-500 sm:p-6 ${stageBgClass}`}
       >
         {/* Comic Floating Damage Popups */}
         {state.phase === 'revealing' && res && (
@@ -934,7 +934,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             )}
 
             {/* Center Duel Card Slots */}
-            <div className="my-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-6">
+            <div className="my-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:my-2 sm:gap-6">
               {/* Left Card Slot */}
               <div className="relative flex flex-col items-center">
                 {bubbleBySlot[leftSlot] && EMOTE_MAP[bubbleBySlot[leftSlot]!.emoteId] && (
@@ -949,7 +949,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 )}
                 {state.phase === 'revealing' && leftRevealedHand ? (
                   <div
-                    className={`animate-card-flip brutal-card flex h-32 w-28 flex-col items-center justify-center rounded-2xl p-2 sm:h-48 sm:w-40 sm:p-3 ${
+                    className={`animate-card-flip brutal-card flex h-24 w-24 flex-col items-center justify-center rounded-2xl p-1.5 sm:h-48 sm:w-40 sm:p-3 ${
                       res?.winner === leftSlot
                         ? 'bg-[#FFD60A] ring-4 ring-[#2563EB]'
                         : 'bg-[#F4F1EA]'
@@ -959,16 +959,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       hand={leftRevealedHand}
                       skinId={leftPlayer.skinId}
                       isWinner={res?.winner === leftSlot}
-                      size={68}
+                      size={52}
                       className="sm:h-20 sm:w-20"
                     />
-                    <span className="font-display mt-1 text-lg text-black sm:mt-2 sm:text-xl">
+                    <span className="font-display mt-0.5 text-base text-black sm:mt-2 sm:text-xl">
                       {HAND_META[leftRevealedHand].label}
                     </span>
                   </div>
                 ) : (
                   <div
-                    className={`flex h-32 w-28 flex-col items-center justify-center rounded-2xl border-[3px] border-black p-2 text-center shadow-[4px_4px_0px_#111] sm:h-48 sm:w-40 sm:p-3 ${
+                    className={`flex h-24 w-24 flex-col items-center justify-center rounded-2xl border-[3px] border-black p-1.5 text-center shadow-[4px_4px_0px_#111] sm:h-48 sm:w-40 sm:p-3 ${
                       leftLocked
                         ? 'bg-[#2563EB] text-white'
                         : 'border-dashed bg-[#F4F1EA] text-neutral-500'
@@ -976,15 +976,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   >
                     {leftLocked ? (
                       <>
-                        <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FFD60A] text-xl text-black shadow-[2px_2px_0px_#111] sm:mb-2 sm:h-12 sm:w-12 sm:text-2xl">
+                        <div className="mb-1 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-[#FFD60A] text-base text-black shadow-[2px_2px_0px_#111] sm:mb-2 sm:h-12 sm:w-12 sm:text-2xl">
                           ✅
                         </div>
-                        <span className="font-display text-base sm:text-lg">선택 완료!</span>
+                        <span className="font-display text-sm sm:text-lg">선택 완료!</span>
                       </>
                     ) : (
                       <>
-                        <span className="font-num text-2xl font-black opacity-40 sm:text-3xl">?</span>
-                        <span className="mt-1 max-w-full truncate text-xs font-black">{leftPlayer.name}</span>
+                        <span className="font-num text-xl font-black opacity-40 sm:text-3xl">?</span>
+                        <span className="mt-0.5 max-w-full truncate text-[11px] font-black sm:mt-1 sm:text-xs">{leftPlayer.name}</span>
                         <span className="text-[10px] font-bold sm:text-[11px]">선택 대기 중</span>
                       </>
                     )}
@@ -995,7 +995,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               {/* Center VS Medallion */}
               <div className="flex flex-col items-center gap-1.5 sm:gap-2">
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-full border-[3px] border-black font-display text-xl shadow-[4px_4px_0px_#111] sm:h-16 sm:w-16 sm:text-3xl ${
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-black font-display text-lg shadow-[4px_4px_0px_#111] sm:h-16 sm:w-16 sm:text-3xl ${
                     isMjpActive ? 'bg-[#9333EA] text-white' : 'bg-[#FFD60A] text-black'
                   }`}
                 >
@@ -1027,7 +1027,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 )}
                 {state.phase === 'revealing' && rightRevealedHand ? (
                   <div
-                    className={`animate-card-flip brutal-card flex h-32 w-28 flex-col items-center justify-center rounded-2xl p-2 sm:h-48 sm:w-40 sm:p-3 ${
+                    className={`animate-card-flip brutal-card flex h-24 w-24 flex-col items-center justify-center rounded-2xl p-1.5 sm:h-48 sm:w-40 sm:p-3 ${
                       res?.winner === rightSlot
                         ? 'bg-[#FFD60A] ring-4 ring-[#FF4D4D]'
                         : 'bg-[#F4F1EA]'
@@ -1037,16 +1037,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       hand={rightRevealedHand}
                       skinId={rightPlayer.skinId}
                       isWinner={res?.winner === rightSlot}
-                      size={68}
+                      size={52}
                       className="sm:h-20 sm:w-20"
                     />
-                    <span className="font-display mt-1 text-lg text-black sm:mt-2 sm:text-xl">
+                    <span className="font-display mt-0.5 text-base text-black sm:mt-2 sm:text-xl">
                       {HAND_META[rightRevealedHand].label}
                     </span>
                   </div>
                 ) : (
                   <div
-                    className={`flex h-32 w-28 flex-col items-center justify-center rounded-2xl border-[3px] border-black p-2 text-center shadow-[4px_4px_0px_#111] sm:h-48 sm:w-40 sm:p-3 ${
+                    className={`flex h-24 w-24 flex-col items-center justify-center rounded-2xl border-[3px] border-black p-1.5 text-center shadow-[4px_4px_0px_#111] sm:h-48 sm:w-40 sm:p-3 ${
                       rightLocked
                         ? 'bg-[#FF4D4D] text-white'
                         : 'border-dashed bg-[#F4F1EA] text-neutral-500'
@@ -1054,15 +1054,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   >
                     {rightLocked ? (
                       <>
-                        <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FFD60A] text-xl text-black shadow-[2px_2px_0px_#111] sm:mb-2 sm:h-12 sm:w-12 sm:text-2xl">
+                        <div className="mb-1 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-[#FFD60A] text-base text-black shadow-[2px_2px_0px_#111] sm:mb-2 sm:h-12 sm:w-12 sm:text-2xl">
                           ❓
                         </div>
-                        <span className="font-display text-base sm:text-lg">선택 완료!</span>
+                        <span className="font-display text-sm sm:text-lg">선택 완료!</span>
                       </>
                     ) : (
                       <>
-                        <span className="font-num text-2xl font-black opacity-40 sm:text-3xl">?</span>
-                        <span className="mt-1 max-w-full truncate text-xs font-black">{rightPlayer.name}</span>
+                        <span className="font-num text-xl font-black opacity-40 sm:text-3xl">?</span>
+                        <span className="mt-0.5 max-w-full truncate text-[11px] font-black sm:mt-1 sm:text-xs">{rightPlayer.name}</span>
                         <span className="text-[10px] font-bold sm:text-[11px]">고민 중...</span>
                       </>
                     )}
@@ -1072,7 +1072,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
 
             {/* Bottom Controls */}
-            <div className="mt-4 border-t-[3px] border-black pt-4">
+            <div className="mt-2.5 border-t-[3px] border-black pt-2.5 sm:mt-4 sm:pt-4">
               {state.phase === 'choosing' && (
                 <div>
                   {/* Mind Games Bluffing Buttons (Full-width 3-column grid; locked once selected) */}
@@ -1107,7 +1107,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </div>
                   )}
 
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-2.5">
                     {mode === 'local' ? (
                       <span
                         className={`rounded-md border-2 border-black px-2.5 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111] ${
@@ -1119,12 +1119,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     ) : (
                       renderEmotePicker()
                     )}
-                    <span className="text-xs font-bold text-neutral-600">
-                      기본 승리 피해량 20 · 무승부 0
-                    </span>
+                    {state.round === 1 && (
+                      <span className="text-[11px] font-bold text-neutral-600 sm:text-xs">
+                        기본 승리 피해량 20 · 무승부 0
+                      </span>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                  <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
                     {ALL_HANDS.map((hand) => {
                       const meta = HAND_META[hand];
                       const isSelected = activeChooserChoice === hand;
@@ -1140,7 +1142,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                             sound.playTokenPlace();
                             onSelectHand(activeChooserSlot, hand);
                           }}
-                          className={`brutal-card-interactive relative flex flex-col items-center justify-center rounded-2xl px-2 py-4 sm:py-5 ${
+                          className={`brutal-card-interactive relative flex flex-col items-center justify-center rounded-2xl px-2 py-3 sm:py-5 ${
                             isSelected
                               ? 'bg-[#FFD60A] ring-4 ring-black'
                               : 'bg-[#F4F1EA] hover:bg-[#FFF3B0]'
