@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
 import { BG_MAP } from '../data/backgrounds';
+import { getTierByRating } from '../data/tiers';
 import { MAX_ROUNDS, ROUND_TIMER_SECONDS, getRandomPlayableHand } from '../engine/gameLogic';
 import {
   BgId,
@@ -1140,15 +1141,34 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-2 py-0.5 font-num">
                       <CoinIcon className="h-3.5 w-3.5 shrink-0" /> +{matchReward.granted_coins}
                     </span>
-                    {matchReward.rating_delta !== 0 && (
-                      <span
-                        className={`rounded border border-black px-2 py-0.5 font-num text-white ${
-                          matchReward.rating_delta > 0 ? 'bg-[#2563EB]' : 'bg-neutral-700'
-                        }`}
-                      >
-                        ⭐ {matchReward.rating_delta > 0 ? `+${matchReward.rating_delta}` : matchReward.rating_delta} ({matchReward.new_rating})
-                      </span>
-                    )}
+                    {(isRandomMatch || matchReward.rating_delta !== 0) && (() => {
+                      const newTier = getTierByRating(matchReward.new_rating);
+                      const deltaText =
+                        matchReward.rating_delta > 0
+                          ? `+${matchReward.rating_delta}`
+                          : `${matchReward.rating_delta}`;
+                      return (
+                        <>
+                          <span
+                            className={`rounded border border-black px-2 py-0.5 font-num text-white ${
+                              matchReward.rating_delta > 0
+                                ? 'bg-[#2563EB]'
+                                : matchReward.rating_delta < 0
+                                  ? 'bg-neutral-700'
+                                  : 'bg-neutral-600'
+                            }`}
+                          >
+                            ⭐ {deltaText} ({matchReward.new_rating})
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded border border-black px-2 py-0.5 text-xs font-black ${newTier.badgeClass}`}
+                          >
+                            <span>{newTier.icon}</span>
+                            <span>{newTier.name}</span>
+                          </span>
+                        </>
+                      );
+                    })()}
                     {state.forfeitLoser === mySlot && matchReward.granted_coins === 0 && (
                       <span className="text-[11px] text-[#B91C1C]">(이탈 패배 보상 없음)</span>
                     )}
@@ -1296,7 +1316,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               {isRandomMatch && (
                 <>
                   <br />
-                  (⭐ <strong>-15</strong> · 🪙 <strong>0</strong>)
+                  (⭐ <strong>{getTierByRating(leftPlayer.rating ?? 0).lossRangeLabel}</strong> · 🪙 <strong>0</strong>)
                 </>
               )}
             </p>

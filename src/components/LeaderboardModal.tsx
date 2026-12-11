@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Trophy, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { getTierByRating } from '../data/tiers';
 import { sound } from '../utils/sound';
 
 export interface LeaderboardEntry {
@@ -198,6 +199,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           ) : (
             <ol className="space-y-2">
               {data.entries.map((entry) => {
+                const tier = getTierByRating(entry.rating);
                 const rowBg = entry.is_me
                   ? 'bg-[#FFF3B0] border-[2.5px] border-black shadow-[2px_2px_0px_#111]'
                   : entry.rank === 1
@@ -209,7 +211,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     key={`${entry.rank}-${entry.nickname}`}
                     className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${rowBg}`}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2">
                       {renderRankBadge(entry.rank)}
                       <span className="truncate text-sm font-black text-black">
                         {entry.nickname}
@@ -220,10 +222,18 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border-2 border-black bg-[#FFF3B0] px-2 py-0.5 font-num text-xs font-black text-black">
-                      <span>⭐</span>
-                      <span>{entry.rating.toLocaleString()}</span>
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2 py-0.5 text-[11px] font-black ${tier.badgeClass}`}
+                      >
+                        <span>{tier.icon}</span>
+                        <span>{tier.name}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#FFF3B0] px-2 py-0.5 font-num text-xs font-black text-black">
+                        <span>⭐</span>
+                        <span>{entry.rating.toLocaleString()}</span>
+                      </span>
+                    </div>
                   </li>
                 );
               })}
@@ -252,10 +262,23 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border-2 border-black bg-[#FFD60A] px-2 py-0.5 font-num text-xs font-black text-black">
-                  <span>⭐</span>
-                  <span>{data.my_entry.rating.toLocaleString()}</span>
-                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {(() => {
+                    const myTier = getTierByRating(data.my_entry.rating);
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2 py-0.5 text-[11px] font-black ${myTier.badgeClass}`}
+                      >
+                        <span>{myTier.icon}</span>
+                        <span>{myTier.name}</span>
+                      </span>
+                    );
+                  })()}
+                  <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#FFD60A] px-2 py-0.5 font-num text-xs font-black text-black">
+                    <span>⭐</span>
+                    <span>{data.my_entry.rating.toLocaleString()}</span>
+                  </span>
+                </div>
               </div>
             ) : (
               <p className="text-center text-xs font-bold text-neutral-600">

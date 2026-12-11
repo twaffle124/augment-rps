@@ -236,7 +236,7 @@ BEGIN
       v_rating_delta := 0;
     ELSIF p_is_win THEN
       v_coins_reward := 30;
-      v_rating_delta := 20;
+      v_rating_delta := 27 + floor(random() * 7)::int4;
       v_new_wins := v_profile.wins + 1;
     ELSE
       IF p_is_afk_loss THEN
@@ -244,7 +244,12 @@ BEGIN
       ELSE
         v_coins_reward := 10;
       END IF;
-      v_rating_delta := -15;
+      v_rating_delta := CASE
+        WHEN v_profile.rating < 300 THEN 0
+        WHEN v_profile.rating < 600 THEN -(7 + floor(random() * 7)::int4)
+        WHEN v_profile.rating < 900 THEN -(17 + floor(random() * 7)::int4)
+        ELSE -(27 + floor(random() * 7)::int4)
+      END;
       v_new_losses := v_profile.losses + 1;
     END IF;
   ELSIF p_mode = 'friend' THEN

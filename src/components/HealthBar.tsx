@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HAND_META } from '../data/augments';
 import { BG_MAP } from '../data/backgrounds';
+import { getTierByRating } from '../data/tiers';
 import { BgId, PlayerState } from '../types/game';
 import { AugmentBadge } from './AugmentBadge';
 
@@ -77,11 +78,22 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           >
             {player.name}
           </span>
-          {player.rating !== undefined && (
-            <span className="hidden shrink-0 rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[10px] font-black text-black sm:inline-block">
-              ⭐ {player.rating}
-            </span>
-          )}
+          {player.rating !== undefined && (() => {
+            const tier = getTierByRating(player.rating);
+            return (
+              <div className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+                <span
+                  className={`inline-flex items-center gap-0.5 rounded border border-black px-1.5 py-0.5 text-[10px] font-black ${tier.badgeClass}`}
+                >
+                  <span>{tier.icon}</span>
+                  <span>{tier.name}</span>
+                </span>
+                <span className="rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[10px] font-black text-black">
+                  ⭐ {player.rating}
+                </span>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="flex shrink-0 items-baseline gap-0.5 rounded-lg border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 sm:gap-1 sm:px-2.5">

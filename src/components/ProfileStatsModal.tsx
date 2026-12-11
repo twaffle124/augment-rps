@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { BarChart3, X, Flame, Swords } from 'lucide-react';
 import { PlayerStatsState } from '../data/statsAndAchievements';
 import { AUGMENT_MAP } from '../data/augments';
+import { getTierByRating } from '../data/tiers';
 import { HandType, UserProfile } from '../types/game';
 import { sound } from '../utils/sound';
 
@@ -108,6 +109,17 @@ export const ProfileStatsModal: React.FC<ProfileStatsModalProps> = ({
                 <div className="font-display text-xl text-black">{profile.nickname}</div>
               </div>
               <div className="flex items-center gap-2">
+                {(() => {
+                  const tier = getTierByRating(profile.rating);
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2.5 py-1 text-xs font-black ${tier.badgeClass}`}
+                    >
+                      <span>{tier.icon}</span>
+                      <span>{tier.name}</span>
+                    </span>
+                  );
+                })()}
                 <span className="rounded-lg border-2 border-black bg-[#FFFDF7] px-2.5 py-1 font-num text-xs font-black">
                   ⭐ {profile.rating}
                 </span>

@@ -28,6 +28,7 @@ import { LegalModal } from './LegalModal';
 import { AUGMENTS } from '../data/augments';
 import { BACKGROUNDS } from '../data/backgrounds';
 import { SKINS } from '../data/skins';
+import { getTierByRating } from '../data/tiers';
 import { sound } from '../utils/sound';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
@@ -250,9 +251,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span className="max-w-[68px] truncate text-black sm:max-w-[110px]">
                 {profile.nickname}
               </span>
-              <span className="inline-flex h-6 items-center gap-1 rounded border border-black bg-[#FFF3B0] px-1.5 font-num text-[11px] leading-none">
-                <span>⭐</span>
-                <span>{profile.rating}</span>
+              <span
+                className={`inline-flex h-6 items-center gap-1 rounded border border-black px-1.5 font-num text-[11px] leading-none ${getTierByRating(profile.rating).badgeClass}`}
+                title={getTierByRating(profile.rating).name}
+              >
+                <span>{getTierByRating(profile.rating).icon}</span>
+                <span>⭐ {profile.rating}</span>
               </span>
               <span className="inline-flex h-6 items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 font-num text-[11px] leading-none">
                 <CoinIcon className="h-3.5 w-3.5 shrink-0" />
@@ -1208,7 +1212,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>랭크전:</strong> 승리 <strong>🪙 +30 · ⭐ +20</strong> / 패배·무승부 <strong>🪙 +10</strong> (패배 시 ⭐ -15, 이탈·기권 시 🪙 0)
+                    • <strong>랭크전:</strong> 승리 <strong>🪙 +30 · ⭐ +27~33</strong> / 패배·무승부 <strong>🪙 +10</strong> (패배 감점: 브론즈 0 · 실버 -7~13 · 골드 -17~23 · 플래티넘+ -27~33, 이탈·기권 시 🪙 0)
                   </li>
                   <li>
                     • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>🪙 +10</strong> 지급 (하루 최대 5회)
