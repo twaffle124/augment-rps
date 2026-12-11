@@ -806,10 +806,10 @@ export function resolveRound(
       breakdown.push({ icon: '🔁', label: '또 내야지', value: '+15', accent: 'purple' });
     }
 
-    // 6) 피버타임: 연승당 +10 (2연승 +10, 3연승 +20...)
+    // 6) 피버타임: 연승당 +9 (2연승 +9, 3연승 +18...)
     if (attacker.augments.includes('fever_time') && attacker.winStreak >= 2) {
       markTriggered(attackerSlot, 'fever_time');
-      const bonus = (attacker.winStreak - 1) * 10;
+      const bonus = (attacker.winStreak - 1) * 9;
       dmg += bonus;
       breakdown.push({
         icon: '🚀',
@@ -865,11 +865,11 @@ export function resolveRound(
       breakdown.push({ icon: '🪞', label: '따라쟁이 (상대 직전 패)', value: '+10', accent: 'blue' });
     }
 
-    // 7e) 처형자: 상대 체력 <= 30일 때 승리 시 +10
-    if (attacker.augments.includes('executioner') && defender.hp <= 30) {
+    // 7e) 처형자: 상대 체력 <= 40일 때 승리 시 +10
+    if (attacker.augments.includes('executioner') && defender.hp <= 40) {
       markTriggered(attackerSlot, 'executioner');
       dmg += 10;
-      breakdown.push({ icon: '🪓', label: '처형자 (상대 체력≤30)', value: '+10', accent: 'red' });
+      breakdown.push({ icon: '🪓', label: '처형자 (상대 체력≤40)', value: '+10', accent: 'red' });
     }
 
     // 7f) 언더독: 내 체력이 상대보다 낮을 때 승리 시 +8
@@ -924,19 +924,19 @@ export function resolveRound(
       };
     }
 
-    // 9) 지금부터가 진짜: 내 체력 <= 30 시 승리 피해량 1.75배
+    // 9) 지금부터가 진짜: 내 체력 <= 30 시 승리 피해량 +15
     if (attacker.augments.includes('now_for_real') && attacker.hp <= 30) {
       markTriggered(attackerSlot, 'now_for_real');
-      dmg = Math.round(dmg * 1.75);
+      dmg += 15;
       breakdown.push({
         icon: '🔥',
         label: '지금부터가 진짜 (체력≤30)',
-        value: '×1.75',
+        value: '+15',
         accent: 'red',
       });
       flashEvent = {
         icon: '🔥',
-        title: '지금부터가 진짜!! ×1.75 폭딜!',
+        title: '지금부터가 진짜!! +15 폭딜!',
         subtitle: `${attacker.name} 역전의 일격 (${dmg} 피해량)!`,
         theme: 'red',
       };

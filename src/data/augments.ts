@@ -193,8 +193,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'FEVER TIME',
     tier: 'rare',
     icon: '🚀',
-    shortTag: '연승당 +10',
-    description: '연승당 피해량이 10 증가합니다. (2연승 +10, 3연승 +20, ...)',
+    shortTag: '연승당 +9',
+    description: '연승당 피해량이 9 증가합니다. (2연승 +9, 3연승 +18, ...)',
   },
   {
     id: 'now_for_real',
@@ -202,8 +202,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'NOW FOR REAL',
     tier: 'rare',
     icon: '🔥',
-    shortTag: '체력 ≤ 30 1.75배',
-    description: '내 체력이 30 이하일 때 승리 피해량이 1.75배로 증가합니다.',
+    shortTag: '체력 ≤ 30 +15',
+    description: '내 체력이 30 이하일 때 승리 피해량이 15 증가합니다.',
   },
   {
     id: 'telepathy',
@@ -229,8 +229,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'EXECUTIONER',
     tier: 'rare',
     icon: '🪓',
-    shortTag: '상대 체력≤30 +10',
-    description: '상대 체력이 30 이하일 때 승리 시 피해량이 10 증가합니다.',
+    shortTag: '상대 체력≤40 +10',
+    description: '상대 체력이 40 이하일 때 승리 시 피해량이 10 증가합니다.',
   },
   {
     id: 'underdog',
