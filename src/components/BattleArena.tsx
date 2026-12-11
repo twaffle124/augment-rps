@@ -1317,7 +1317,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               {isRandomMatch && (
                 <>
                   <br />
-                  (⭐ <strong>{getTierByRating(leftPlayer.rating ?? 0).lossRangeLabel}</strong> · <strong>0</strong><CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-text-bottom" />)
+                  (⭐ <strong>{getTierByRating(leftPlayer.rating ?? 0).lossRangeLabel}</strong> · <strong>0</strong><CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" />)
                 </>
               )}
             </p>

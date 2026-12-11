@@ -4,7 +4,7 @@ interface CoinIconProps {
   className?: string;
 }
 
-export const CoinIcon: React.FC<CoinIconProps> = ({ className = 'inline-block h-4 w-4 align-text-bottom' }) => (
+export const CoinIcon: React.FC<CoinIconProps> = ({ className = 'inline-block h-4 w-4 align-middle -translate-y-[1px]' }) => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -27,7 +27,7 @@ export const CoinIcon: React.FC<CoinIconProps> = ({ className = 'inline-block h-
 
 export const CoinText: React.FC<{ text: string; iconClassName?: string }> = ({
   text,
-  iconClassName = 'mx-0.5 inline-block h-3.5 w-3.5 align-text-bottom',
+  iconClassName = 'mx-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]',
 }) => {
   const parts = text.split('🪙');
   if (parts.length === 1) return <>{text}</>;
