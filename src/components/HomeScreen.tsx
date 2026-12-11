@@ -23,11 +23,9 @@ import {
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
-import { CoinIcon } from './CoinIcon';
+import { CoinIcon, CoinText } from './CoinIcon';
 import { LegalModal } from './LegalModal';
 import { AUGMENTS } from '../data/augments';
-import { BACKGROUNDS } from '../data/backgrounds';
-import { SKINS } from '../data/skins';
 import { getTierByRating } from '../data/tiers';
 import { sound } from '../utils/sound';
 import { usePwaInstall } from '../hooks/usePwaInstall';
@@ -144,7 +142,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setCouponCode('');
       setCouponFeedback({
         type: 'ok',
-        text: `쿠폰 등록 완료! 🪙 +${(res.grantedCoins ?? 0).toLocaleString()} 지급되었습니다.`,
+        text: `쿠폰 등록 완료! ${(res.grantedCoins ?? 0).toLocaleString()}🪙 지급되었습니다.`,
       });
     }
   };
@@ -1047,7 +1045,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           couponFeedback.type === 'ok' ? 'text-[#16A34A]' : 'text-[#DC2626]'
                         }`}
                       >
-                        {couponFeedback.text}
+                        <CoinText text={couponFeedback.text} />
                       </p>
                     )}
                   </form>
@@ -1212,16 +1210,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>랭크전:</strong> 승리 <strong>🪙 +30 · ⭐ +27~33</strong> / 패배·무승부 <strong>🪙 +10</strong> (패배 감점: 브론즈 0 · 실버 -7~13 · 골드 -17~23 · 플래티넘+ -27~33, 이탈·기권 시 🪙 0)
+                    • <strong>랭크전:</strong> 승리 <strong>30<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-text-bottom" /> · ⭐ +27~33</strong> / 패배·무승부 <strong>10<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-text-bottom" /></strong> (패배 감점: 브론즈 0 · 실버 -7~13 · 골드 -17~23 · 플래티넘+ -27~33, 이탈·기권 시 <strong>0</strong><CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-text-bottom" />)
                   </li>
                   <li>
-                    • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>🪙 +10</strong> 지급 (하루 최대 5회)
+                    • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>10<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-text-bottom" /></strong> 지급 (하루 최대 5회)
                   </li>
                   <li>
-                    • <strong>미션 · 업적:</strong> 하단 <strong>미션 · 업적</strong>에서 일일 미션(매일 자정 초기화)과 영구 업적을 달성해 추가 🪙을 받을 수 있습니다.
-                  </li>
-                  <li>
-                    • <strong>상점 · 전적 · 쿠폰:</strong> <strong>상점</strong>에서 손 스킨({SKINS.length}종)과 배경 테마({BACKGROUNDS.length}종)를 구매·장착할 수 있으며, 상단 내 프로필을 눌러 상세 전적을 확인할 수 있습니다. (쿠폰은 설정에서 등록)
+                    • <strong>미션 · 업적:</strong> 하단 <strong>미션 · 업적</strong>에서 일일 미션(매일 자정 초기화)과 영구 업적을 달성해 추가 <CoinIcon className="inline-block h-3.5 w-3.5 align-text-bottom" />을 받을 수 있습니다.
                   </li>
                 </ul>
               </div>

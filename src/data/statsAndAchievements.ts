@@ -184,7 +184,7 @@ export const ACHIEVEMENT_FAMILIES: AchievementFamilyDef[] = [
     'spent',
     '🛍️',
     '쇼핑의 달인',
-    (t) => `상점에서 누적 🪙 ${t.toLocaleString()} 사용`,
+    (t) => `상점에서 누적 ${t.toLocaleString()}🪙 사용`,
     'spent',
     [
       { target: 300, reward: 30 },

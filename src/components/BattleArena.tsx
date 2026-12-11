@@ -1139,7 +1139,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 ) : matchReward ? (
                   <>
                     <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-2 py-0.5 font-num">
-                      <CoinIcon className="h-3.5 w-3.5 shrink-0" /> +{matchReward.granted_coins}
+                      <span>{matchReward.granted_coins}</span>
+                      <CoinIcon className="h-3.5 w-3.5 shrink-0" />
                     </span>
                     {(isRandomMatch || matchReward.rating_delta !== 0) && (() => {
                       const newTier = getTierByRating(matchReward.new_rating);
@@ -1316,7 +1317,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               {isRandomMatch && (
                 <>
                   <br />
-                  (⭐ <strong>{getTierByRating(leftPlayer.rating ?? 0).lossRangeLabel}</strong> · 🪙 <strong>0</strong>)
+                  (⭐ <strong>{getTierByRating(leftPlayer.rating ?? 0).lossRangeLabel}</strong> · <strong>0</strong><CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-text-bottom" />)
                 </>
               )}
             </p>

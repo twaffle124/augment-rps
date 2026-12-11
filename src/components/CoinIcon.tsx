@@ -24,3 +24,21 @@ export const CoinIcon: React.FC<CoinIconProps> = ({ className = 'inline-block h-
     />
   </svg>
 );
+
+export const CoinText: React.FC<{ text: string; iconClassName?: string }> = ({
+  text,
+  iconClassName = 'mx-0.5 inline-block h-3.5 w-3.5 align-text-bottom',
+}) => {
+  const parts = text.split('🪙');
+  if (parts.length === 1) return <>{text}</>;
+  return (
+    <>
+      {parts.map((part, idx) => (
+        <React.Fragment key={idx}>
+          {part}
+          {idx < parts.length - 1 && <CoinIcon className={iconClassName} />}
+        </React.Fragment>
+      ))}
+    </>
+  );
+};

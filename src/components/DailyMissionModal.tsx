@@ -18,7 +18,7 @@ import {
 } from '../data/statsAndAchievements';
 import { UserProfile } from '../types/game';
 import { sound } from '../utils/sound';
-import { CoinIcon } from './CoinIcon';
+import { CoinIcon, CoinText } from './CoinIcon';
 
 interface DailyMissionModalProps {
   missionState: DailyMissionProgressState;
@@ -94,7 +94,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
       setFeedback({ type: 'err', text: res.error });
     } else {
       sound.playVictory();
-      setFeedback({ type: 'ok', text: `[${title}] 보상 🪙 +${reward} 수령 완료!` });
+      setFeedback({ type: 'ok', text: `[${title}] 보상 ${reward}🪙 수령 완료!` });
     }
   };
 
@@ -111,7 +111,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
       sound.playAugmentPick('rare');
       setFeedback({
         type: 'ok',
-        text: `[${def.title}] 업적 달성 보상 🪙 +${def.reward} 수령 완료!`,
+        text: `[${def.title}] 업적 달성 보상 ${def.reward}🪙 수령 완료!`,
       });
     }
   };
@@ -199,7 +199,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                 feedback.type === 'ok' ? 'bg-[#22C55E] text-white' : 'bg-[#FF4D4D] text-white'
               }`}
             >
-              {feedback.text}
+              <CoinText text={feedback.text} />
             </div>
           )}
 
@@ -226,8 +226,9 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <h3 className="font-display text-lg leading-tight text-black">{m.title}</h3>
-                            <span className="inline-flex items-center gap-1 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px] font-black text-black">
-                              <CoinIcon className="h-3 w-3 shrink-0" />+{m.reward}
+                            <span className="inline-flex items-center gap-0.5 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[11px] font-black text-black">
+                              <span>{m.reward}</span>
+                              <CoinIcon className="h-3 w-3 shrink-0" />
                             </span>
                           </div>
                           <p className="mt-0.5 text-xs font-bold text-neutral-700">{m.description}</p>
@@ -311,7 +312,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                           </span>
                         </div>
                         <p className="mt-0.5 text-xs font-bold text-neutral-600">
-                          {def.description}
+                          <CoinText text={def.description} />
                         </p>
                       </div>
 
@@ -328,10 +329,15 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                             onClick={() => void handleClaimAchievement(def)}
                             className="brutal-btn inline-flex items-center gap-1 rounded-lg bg-[#FFD60A] px-2.5 py-1.5 text-xs font-black text-black"
                           >
-                            <CoinIcon className="h-3.5 w-3.5 shrink-0" />
-                            <span>
-                              {claimingAchId === def.id ? '수령 중...' : `+${def.reward} 수령`}
-                            </span>
+                            {claimingAchId === def.id ? (
+                              <span>수령 중...</span>
+                            ) : (
+                              <>
+                                <span>{def.reward}</span>
+                                <CoinIcon className="h-3.5 w-3.5 shrink-0" />
+                                <span>수령</span>
+                              </>
+                            )}
                           </button>
                         ) : (
                           <button
@@ -339,8 +345,8 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                             disabled
                             className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border-2 border-black/40 bg-[#E5E0D5]/70 px-2.5 py-1.5 font-num text-xs font-black text-neutral-500"
                           >
+                            <span>{def.reward}</span>
                             <CoinIcon className="h-3.5 w-3.5 shrink-0 opacity-60" />
-                            <span>+{def.reward}</span>
                           </button>
                         )}
                       </div>
