@@ -349,7 +349,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       <div>
                         <h3 className="font-display text-xl text-black">오늘의 이모지 상점</h3>
                         <p className="text-[11px] font-bold text-neutral-600">
-                          매일 자정(KST) 무작위 5종이 진열됩니다.
+                          매일 자정(KST) 무작위 3종이 진열됩니다.
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#FFF3B0] px-2.5 py-1 text-[11px] font-black text-black">
@@ -358,7 +358,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       </span>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                    <div className="mt-3 grid grid-cols-3 gap-2.5">
                       {dailyEmotes.map((em) => {
                         const isOwned = ownedEmotes.includes(em.id);
                         const canAfford = (profile?.coins ?? 0) >= EMOTE_PRICE;
@@ -403,9 +403,6 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       <h3 className="font-display text-lg text-black">
                         장착 중인 이모지 ({equippedEmotes.length}/{MAX_EQUIPPED_EMOTES})
                       </h3>
-                      <span className="text-[11px] font-bold text-neutral-600">
-                        대전 중 최대 4개 사용
-                      </span>
                     </div>
 
                     <div className="mt-2.5 grid grid-cols-4 gap-2">
@@ -438,7 +435,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                     </div>
 
                     <h4 className="mt-4 text-xs font-black text-neutral-700">
-                      보유 이모지 ({ownedEmotes.length}/{EMOTES.length})
+                      보유 이모지
                     </h4>
                     <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
                       {EMOTES.filter((e) => ownedEmotes.includes(e.id)).map((em) => {

@@ -80,7 +80,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Returns 5 deterministic random purchasable emojis for the given KST date. */
+/** Returns 3 deterministic random purchasable emojis for the given KST date. */
 export function getDailyShopEmotes(kstDate: string = getKstDateString()): EmoteDef[] {
   const rng = mulberry32(hashString(`emote_shop:${kstDate}`));
   const pool = [...PURCHASABLE_EMOTES];
@@ -88,7 +88,7 @@ export function getDailyShopEmotes(kstDate: string = getKstDateString()): EmoteD
     const j = Math.floor(rng() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, 5);
+  return pool.slice(0, 3);
 }
 
 export function normalizeOwnedEmotes(raw?: unknown): string[] {
