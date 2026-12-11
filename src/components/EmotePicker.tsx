@@ -13,6 +13,7 @@ interface EmotePickerProps {
   onToggleMute: () => void;
   onSelectEmote: (emoteId: string) => void;
   popoverAlign?: 'left' | 'right' | 'center';
+  popoverDirection?: 'up' | 'down';
 }
 
 export const EmotePicker: React.FC<EmotePickerProps> = ({
@@ -25,6 +26,7 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
   onToggleMute,
   onSelectEmote,
   popoverAlign = 'left',
+  popoverDirection = 'up',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -45,6 +47,7 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
       : popoverAlign === 'center'
         ? 'left-1/2 -translate-x-1/2'
         : 'left-0';
+  const dirClass = popoverDirection === 'down' ? 'top-10' : 'bottom-10';
 
   return (
     <div ref={containerRef} className="relative inline-flex items-center">
@@ -65,7 +68,7 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
       </button>
 
       {open && (
-        <div className={`brutal-card absolute bottom-10 z-50 w-56 rounded-xl bg-[#FFFDF7] p-2.5 ${alignClass}`}>
+        <div className={`brutal-card absolute z-50 w-56 rounded-xl bg-[#FFFDF7] p-2.5 ${dirClass} ${alignClass}`}>
           <div className="mb-2 flex items-center justify-between gap-2 border-b-2 border-black/15 pb-1.5">
             <span className="text-[11px] font-black text-black">
               {cooldownSec > 0 ? `대기 중 (${cooldownSec}초)` : '이모지 보내기'}

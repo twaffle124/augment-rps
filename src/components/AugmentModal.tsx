@@ -301,8 +301,8 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             </div>
           )}
 
-          {/* Reroll Button (1 per match per player) */}
-          <div className="mt-3">
+          {/* Reroll Button (centered) + Emote Picker (far right) */}
+          <div className="relative mt-3 flex w-full items-center justify-center">
             <button
               type="button"
               disabled={!canReroll}
@@ -317,6 +317,28 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
               <Dices className="h-4 w-4 stroke-[2.8]" />
               {rerollsLeft > 0 ? `리롤 (${rerollsLeft}회 남음)` : '리롤 (소진됨)'}
             </button>
+
+            {mode !== 'local' &&
+              equippedEmotes &&
+              onSendEmote &&
+              onToggleEmoteMute &&
+              onToggleEmoteOpen &&
+              onCloseEmote && (
+                <div className="absolute right-0">
+                  <EmotePicker
+                    equippedEmotes={equippedEmotes}
+                    open={emoteOpen}
+                    onToggleOpen={onToggleEmoteOpen}
+                    onClose={onCloseEmote}
+                    cooldownSec={emoteCooldownSec}
+                    muted={emoteMuted}
+                    onToggleMute={onToggleEmoteMute}
+                    onSelectEmote={onSendEmote}
+                    popoverAlign="right"
+                    popoverDirection="down"
+                  />
+                </div>
+              )}
           </div>
         </div>
 
@@ -423,27 +445,6 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             </span>
           </div>
         )}
-        {/* Emote Picker in Draft (Online / Ranked) */}
-        {mode !== 'local' &&
-          equippedEmotes &&
-          onSendEmote &&
-          onToggleEmoteMute &&
-          onToggleEmoteOpen &&
-          onCloseEmote && (
-            <div className="mt-4 flex justify-center">
-              <EmotePicker
-                equippedEmotes={equippedEmotes}
-                open={emoteOpen}
-                onToggleOpen={onToggleEmoteOpen}
-                onClose={onCloseEmote}
-                cooldownSec={emoteCooldownSec}
-                muted={emoteMuted}
-                onToggleMute={onToggleEmoteMute}
-                onSelectEmote={onSendEmote}
-                popoverAlign="center"
-              />
-            </div>
-          )}
       </div>
     </div>
   );
