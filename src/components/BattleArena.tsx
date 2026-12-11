@@ -136,6 +136,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const seenPromoTokenRef = useRef<string>('');
   const [emoteOpen, setEmoteOpen] = useState<boolean>(false);
   const [emoteMuted, setEmoteMuted] = useState<boolean>(false);
+  const [augmentsExpanded, setAugmentsExpanded] = useState<boolean>(false);
   const [emoteCooldownUntil, setEmoteCooldownUntil] = useState<number>(0);
   const [emoteNow, setEmoteNow] = useState<number>(() => Date.now());
   const [bubbleBySlot, setBubbleBySlot] = useState<{
@@ -717,6 +718,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           accentColor="blue"
           align="left"
           bgId={leftBgId}
+          augmentsExpanded={augmentsExpanded}
+          onToggleAugmentsExpanded={() => setAugmentsExpanded((prev) => !prev)}
           isActiveTurn={
             mode === 'local' &&
             state.phase === 'choosing' &&
@@ -733,6 +736,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           align="right"
           bgId={rightBgId}
           hideTier={isRemoteLike}
+          augmentsExpanded={augmentsExpanded}
+          onToggleAugmentsExpanded={() => setAugmentsExpanded((prev) => !prev)}
           isActiveTurn={
             mode === 'local' &&
             state.phase === 'choosing' &&

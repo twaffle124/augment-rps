@@ -14,6 +14,8 @@ interface HealthBarProps {
   isActiveTurn?: boolean;
   highlightedAugments?: string[];
   hideTier?: boolean;
+  augmentsExpanded?: boolean;
+  onToggleAugmentsExpanded?: () => void;
 }
 
 export const HealthBar: React.FC<HealthBarProps> = ({
@@ -25,6 +27,8 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   isActiveTurn = false,
   highlightedAugments = [],
   hideTier = false,
+  augmentsExpanded: controlledExpanded,
+  onToggleAugmentsExpanded,
 }) => {
   const resolvedBgId: BgId = bgId ?? player.bgId ?? 'default_cream';
   const bgDef = BG_MAP[resolvedBgId];
@@ -32,7 +36,10 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   const bgThemeClass = bgDef?.cssClass ?? 'bg-theme-default_cream';
   const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
   const [trailPct, setTrailPct] = useState(hpPct);
-  const [augmentsExpanded, setAugmentsExpanded] = useState(false);
+  const [localExpanded, setLocalExpanded] = useState(false);
+  const augmentsExpanded = controlledExpanded ?? localExpanded;
+  const toggleAugmentsExpanded =
+    onToggleAugmentsExpanded ?? (() => setLocalExpanded((prev) => !prev));
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false,
   );
@@ -184,7 +191,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
                     type="button"
                     onClick={() => {
                       sound.playClick();
-                      setAugmentsExpanded((prev) => !prev);
+                      toggleAugmentsExpanded();
                     }}
                     className="rounded-md border-2 border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[10px] font-black text-black shadow-[1px_1px_0px_#111]"
                     aria-label={augmentsExpanded ? '증강 접기' : `숨겨진 증강 ${hiddenCount}개 더보기`}
