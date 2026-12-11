@@ -1275,7 +1275,7 @@ export function finalizeAugmentDraft(
     const stealable = getStealableAugments(thiefMarked.augments, victim.augments);
 
     if (stealable.length === 0) {
-      notices.push(`🦝 ${thiefMarked.name}의 카드 도둑 발동! 하지만 훔칠 수 있는 미보유 증강이 없었습니다.`);
+      notices.push(`🦝 ${thiefMarked.name}: 훔칠 증강 없음`);
       return { thief: thiefMarked, victim };
     }
 
@@ -1296,7 +1296,7 @@ export function finalizeAugmentDraft(
     const stolenDef = AUGMENT_MAP[stolenId];
     const stolenSuffix = '(훔침)'.repeat(newStolenCount);
     notices.push(
-      `🦝 카드 도둑 발동! ${t.name}이(가) ${v.name}의 [${stolenDef?.icon ?? ''} ${stolenDef?.name ?? stolenId}${stolenSuffix}]을(를) 강탈했습니다!`,
+      `🦝 ${t.name} → ${v.name} [${stolenDef?.icon ?? ''} ${stolenDef?.name ?? stolenId}${stolenSuffix}] 강탈!`,
     );
     return { thief: t, victim: v };
   };

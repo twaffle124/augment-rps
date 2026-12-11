@@ -337,8 +337,8 @@ export const AUGMENTS: AugmentDef[] = [
   },
   {
     id: 'thief',
-    name: '카드 도둑',
-    enName: 'CARD THIEF',
+    name: '증강 도둑',
+    enName: 'AUGMENT THIEF',
     tier: 'legendary',
     icon: '🦝',
     shortTag: '증강 1개 강탈',

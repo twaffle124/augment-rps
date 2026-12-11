@@ -243,7 +243,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       }
       setActiveFlash({
         icon: '🦝',
-        title: '카드 도둑 강탈 발동!!',
+        title: '증강 도둑!!',
         subtitle: state.draftNotice.replace(/^🦝\s*/, ''),
         theme: 'rainbow',
       });
@@ -573,7 +573,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             className="brutal-btn flex shrink-0 items-center gap-1 rounded-lg bg-[#FFFDF7] px-2.5 py-1.5 text-xs font-black whitespace-nowrap"
           >
             <BookOpen className="h-4 w-4 stroke-[2.5]" />
-            <span className="hidden sm:inline">증강 도감</span>
+            <span className="hidden sm:inline">증강</span>
           </button>
         </div>
       </header>

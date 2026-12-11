@@ -340,10 +340,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenCodex();
           }}
-          className="brutal-btn flex h-9 items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:px-3"
+          className="brutal-btn flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:px-3"
         >
           <BookOpen className="h-3.5 w-3.5 stroke-[2.5]" />
-          <span>증강 도감</span>
+          <span>증강</span>
         </button>
       </header>
 
@@ -730,14 +730,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </main>
 
       {/* Bottom Game Guide, Skin Shop & Settings Buttons */}
-      <footer className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+      <footer className="mx-auto mt-3 grid w-full max-w-md grid-cols-2 gap-2 sm:flex sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
         <button
           type="button"
           onClick={() => {
             sound.playClick();
             setGuideOpen(true);
           }}
-          className="brutal-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+          className="brutal-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-black text-black sm:gap-2 sm:px-5 sm:text-sm"
         >
           <HelpCircle className="h-4 w-4 stroke-[2.8]" />
           <span>게임 설명</span>
@@ -749,7 +749,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenMissions();
           }}
-          className="brutal-btn relative inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+          className="brutal-btn relative inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-black text-black sm:gap-2 sm:px-5 sm:text-sm"
         >
           <svg
             viewBox="0 0 24 24"
@@ -785,7 +785,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             sound.playClick();
             onOpenShop();
           }}
-          className="brutal-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+          className="brutal-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-black text-black sm:gap-2 sm:px-5 sm:text-sm"
         >
           <Palette className="h-4 w-4 stroke-[2.8]" />
           <span>상점</span>
@@ -801,7 +801,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             setCouponFeedback(null);
             setSettingsOpen(true);
           }}
-          className="brutal-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2 text-xs font-black text-black sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+          className="brutal-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-black text-black sm:gap-2 sm:px-5 sm:text-sm"
         >
           <Settings className="h-4 w-4 stroke-[2.8]" />
           <span>설정</span>
@@ -1180,7 +1180,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     • <strong>제한 시간:</strong> 패 선택 10초, 증강 선택 30초입니다. (온라인에서 증강 시간 초과 2회 누적 또는 나가기 시 기권 패배 처리)
                   </li>
                   <li>
-                    • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R, ...)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강 도감</strong>에서 전체 확인)
+                    • <strong>증강 드래프트:</strong> 1R 시작과 매 2라운드(3R, 5R, ...)마다 3장 중 1장을 선택합니다. (총 {AUGMENTS.length}종 · 매치당 리롤 1회 · 상단 <strong>증강</strong>에서 전체 확인)
                   </li>
                   <li>
                     • <strong>최대 라운드:</strong> 30라운드까지 결판이 나지 않으면 무승부로 종료됩니다.
