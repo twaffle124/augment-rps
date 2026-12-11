@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Smile, VolumeX } from 'lucide-react';
 import { EMOTE_MAP } from '../data/emotes';
 import { sound } from '../utils/sound';
 
 interface EmotePickerProps {
   equippedEmotes: string[];
+  open: boolean;
+  onToggleOpen: () => void;
+  onClose: () => void;
   cooldownSec: number;
   muted: boolean;
   onToggleMute: () => void;
@@ -14,14 +17,15 @@ interface EmotePickerProps {
 
 export const EmotePicker: React.FC<EmotePickerProps> = ({
   equippedEmotes,
+  open,
+  onToggleOpen,
+  onClose,
   cooldownSec,
   muted,
   onToggleMute,
   onSelectEmote,
   popoverAlign = 'left',
 }) => {
-  const [open, setOpen] = useState(false);
-
   const alignClass =
     popoverAlign === 'right'
       ? 'right-0'
@@ -35,7 +39,7 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
         type="button"
         onClick={() => {
           sound.playClick();
-          setOpen((prev) => !prev);
+          onToggleOpen();
         }}
         aria-label="이모지 보내기"
         className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black whitespace-nowrap ${
@@ -79,7 +83,7 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
                     if (cooldownSec > 0) return;
                     sound.playClick();
                     onSelectEmote(id);
-                    setOpen(false);
+                    onClose();
                   }}
                   title={def.label}
                   className="brutal-btn flex flex-col items-center justify-center rounded-lg bg-[#FFF3B0] py-1.5 text-center disabled:opacity-45"

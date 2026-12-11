@@ -22,6 +22,9 @@ interface AugmentModalProps {
   onSelect: (augmentId: string, isTimeout?: boolean) => void;
   onReroll: () => void;
   equippedEmotes?: string[];
+  emoteOpen?: boolean;
+  onToggleEmoteOpen?: () => void;
+  onCloseEmote?: () => void;
   emoteCooldownSec?: number;
   emoteMuted?: boolean;
   onToggleEmoteMute?: () => void;
@@ -45,6 +48,9 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   onSelect,
   onReroll,
   equippedEmotes,
+  emoteOpen = false,
+  onToggleEmoteOpen,
+  onCloseEmote,
   emoteCooldownSec = 0,
   emoteMuted = false,
   onToggleEmoteMute,
@@ -418,18 +424,26 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
           </div>
         )}
         {/* Emote Picker in Draft (Online / Ranked) */}
-        {mode !== 'local' && equippedEmotes && onSendEmote && onToggleEmoteMute && (
-          <div className="mt-4 flex justify-center">
-            <EmotePicker
-              equippedEmotes={equippedEmotes}
-              cooldownSec={emoteCooldownSec}
-              muted={emoteMuted}
-              onToggleMute={onToggleEmoteMute}
-              onSelectEmote={onSendEmote}
-              popoverAlign="center"
-            />
-          </div>
-        )}
+        {mode !== 'local' &&
+          equippedEmotes &&
+          onSendEmote &&
+          onToggleEmoteMute &&
+          onToggleEmoteOpen &&
+          onCloseEmote && (
+            <div className="mt-4 flex justify-center">
+              <EmotePicker
+                equippedEmotes={equippedEmotes}
+                open={emoteOpen}
+                onToggleOpen={onToggleEmoteOpen}
+                onClose={onCloseEmote}
+                cooldownSec={emoteCooldownSec}
+                muted={emoteMuted}
+                onToggleMute={onToggleEmoteMute}
+                onSelectEmote={onSendEmote}
+                popoverAlign="center"
+              />
+            </div>
+          )}
       </div>
     </div>
   );

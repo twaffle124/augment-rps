@@ -134,6 +134,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [showMatchIntro, setShowMatchIntro] = useState<boolean>(false);
   const seenIntroTokenRef = useRef<string>('');
   const seenPromoTokenRef = useRef<string>('');
+  const [emoteOpen, setEmoteOpen] = useState<boolean>(false);
   const [emoteMuted, setEmoteMuted] = useState<boolean>(false);
   const [emoteCooldownUntil, setEmoteCooldownUntil] = useState<number>(0);
   const [emoteNow, setEmoteNow] = useState<number>(() => Date.now());
@@ -175,6 +176,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return (
       <EmotePicker
         equippedEmotes={equippedEmotes}
+        open={emoteOpen}
+        onToggleOpen={() => {
+          setEmoteNow(Date.now());
+          setEmoteOpen((prev) => !prev);
+        }}
+        onClose={() => setEmoteOpen(false)}
         cooldownSec={emoteCooldownSec}
         muted={emoteMuted}
         onToggleMute={() => setEmoteMuted((prev) => !prev)}
@@ -1452,6 +1459,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           onSelect={(augId, isTimeout) => onPickAugment(draftSlot, augId, isTimeout)}
           onReroll={() => onRerollAugment(draftSlot)}
           equippedEmotes={equippedEmotes}
+          emoteOpen={emoteOpen}
+          onToggleEmoteOpen={() => {
+            setEmoteNow(Date.now());
+            setEmoteOpen((prev) => !prev);
+          }}
+          onCloseEmote={() => setEmoteOpen(false)}
           emoteCooldownSec={emoteCooldownSec}
           emoteMuted={emoteMuted}
           onToggleEmoteMute={() => setEmoteMuted((prev) => !prev)}
