@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BG_MAP } from '../data/backgrounds';
 import { getTierByRating } from '../data/tiers';
 import { BgId, PlayerState } from '../types/game';
+import { sound } from '../utils/sound';
 import { AugmentBadge } from './AugmentBadge';
 
 interface HealthBarProps {
@@ -31,6 +32,19 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   const bgThemeClass = bgDef?.cssClass ?? 'bg-theme-default_cream';
   const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
   const [trailPct, setTrailPct] = useState(hpPct);
+  const [augmentsExpanded, setAugmentsExpanded] = useState(false);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -148,15 +162,39 @@ export const HealthBar: React.FC<HealthBarProps> = ({
         {player.augments.length === 0 ? (
           <span className="text-[11px] font-bold text-neutral-400">없음</span>
         ) : (
-          player.augments.map((augId) => (
-            <AugmentBadge
-              key={augId}
-              augmentId={augId}
-              align={align}
-              highlighted={highlightedAugments.includes(augId)}
-              stolenCount={player.stolenCounts?.[augId] ?? 0}
-            />
-          ))
+          (() => {
+            const canCollapse = isMobile && player.augments.length > 3;
+            const visibleAugments =
+              canCollapse && !augmentsExpanded ? player.augments.slice(-3) : player.augments;
+            const hiddenCount = player.augments.length - visibleAugments.length;
+
+            return (
+              <>
+                {visibleAugments.map((augId) => (
+                  <AugmentBadge
+                    key={augId}
+                    augmentId={augId}
+                    align={align}
+                    highlighted={highlightedAugments.includes(augId)}
+                    stolenCount={player.stolenCounts?.[augId] ?? 0}
+                  />
+                ))}
+                {canCollapse && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setAugmentsExpanded((prev) => !prev);
+                    }}
+                    className="rounded-md border-2 border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[10px] font-black text-black shadow-[1px_1px_0px_#111]"
+                    aria-label={augmentsExpanded ? '증강 접기' : `숨겨진 증강 ${hiddenCount}개 더보기`}
+                  >
+                    {augmentsExpanded ? '접기' : `+${hiddenCount}`}
+                  </button>
+                )}
+              </>
+            );
+          })()
         )}
       </div>
     </div>
