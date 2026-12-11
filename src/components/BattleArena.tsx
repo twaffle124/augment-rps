@@ -165,6 +165,78 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   const emoteCooldownSec = Math.max(0, Math.ceil((emoteCooldownUntil - emoteNow) / 1000));
 
+  const renderEmotePicker = () => {
+    if (!isRemoteLike || !onSendEmote) return null;
+    return (
+      <div className="relative inline-flex items-center">
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            setEmoteNow(Date.now());
+            setEmoteOpen((prev) => !prev);
+          }}
+          aria-label="이모지 보내기"
+          className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black whitespace-nowrap ${
+            emoteOpen ? 'bg-[#FFD60A] text-black' : 'bg-[#FFFDF7] text-black'
+          }`}
+        >
+          <Smile className="h-3.5 w-3.5 stroke-[2.6]" />
+          <span>이모지</span>
+        </button>
+
+        {emoteOpen && (
+          <div className="brutal-card absolute bottom-10 left-0 z-50 w-56 rounded-xl bg-[#FFFDF7] p-2.5">
+            <div className="mb-2 flex items-center justify-between gap-2 border-b-2 border-black/15 pb-1.5">
+              <span className="text-[11px] font-black text-black">
+                {emoteCooldownSec > 0 ? `대기 중 (${emoteCooldownSec}초)` : '이모지 보내기'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setEmoteMuted((prev) => !prev);
+                }}
+                className={`inline-flex items-center gap-1 rounded border border-black px-1.5 py-0.5 text-[10px] font-black ${
+                  emoteMuted ? 'bg-[#FF4D4D] text-white' : 'bg-[#F4F1EA] text-neutral-700'
+                }`}
+              >
+                <VolumeX className="h-3 w-3" />
+                <span>{emoteMuted ? '차단됨' : '상대 차단'}</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {equippedEmotes.slice(0, 4).map((id) => {
+                const def = EMOTE_MAP[id];
+                if (!def) return null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={emoteCooldownSec > 0}
+                    onClick={() => {
+                      if (Date.now() < emoteCooldownUntil) return;
+                      sound.playClick();
+                      onSendEmote(leftSlot, id);
+                      setEmoteCooldownUntil(Date.now() + 3000);
+                      setEmoteNow(Date.now());
+                      setEmoteOpen(false);
+                    }}
+                    title={def.label}
+                    className="brutal-btn flex flex-col items-center justify-center rounded-lg bg-[#FFF3B0] py-1.5 text-center disabled:opacity-45"
+                  >
+                    <span className="text-xl leading-none">{def.emoji}</span>
+                    <span className="mt-0.5 text-[9px] font-black text-black">{def.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // Online/Ranked VS matchup intro (excluded in local 2P mode)
   useEffect(() => {
     if (!isRemoteLike) {
@@ -601,24 +673,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           )}
         </div>
 
-        <div className="relative flex shrink-0 items-center gap-2">
-          {isRemoteLike && onSendEmote && (
-            <button
-              type="button"
-              onClick={() => {
-                sound.playClick();
-                setEmoteNow(Date.now());
-                setEmoteOpen((prev) => !prev);
-              }}
-              aria-label="이모지 보내기"
-              className={`brutal-btn flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-black whitespace-nowrap ${
-                emoteOpen ? 'bg-[#FFD60A] text-black' : 'bg-[#FFFDF7] text-black'
-              }`}
-            >
-              <Smile className="h-4 w-4 stroke-[2.5]" />
-              <span className="hidden sm:inline">이모지</span>
-            </button>
-          )}
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -630,55 +685,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             <BookOpen className="h-4 w-4 stroke-[2.5]" />
             <span className="hidden sm:inline">증강</span>
           </button>
-
-          {isRemoteLike && emoteOpen && onSendEmote && (
-            <div className="brutal-card absolute right-0 top-11 z-50 w-56 rounded-xl bg-[#FFFDF7] p-2.5">
-              <div className="mb-2 flex items-center justify-between gap-2 border-b-2 border-black/15 pb-1.5">
-                <span className="text-[11px] font-black text-black">
-                  {emoteCooldownSec > 0 ? `대기 중 (${emoteCooldownSec}초)` : '이모지 보내기'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playClick();
-                    setEmoteMuted((prev) => !prev);
-                  }}
-                  className={`inline-flex items-center gap-1 rounded border border-black px-1.5 py-0.5 text-[10px] font-black ${
-                    emoteMuted ? 'bg-[#FF4D4D] text-white' : 'bg-[#F4F1EA] text-neutral-700'
-                  }`}
-                >
-                  <VolumeX className="h-3 w-3" />
-                  <span>{emoteMuted ? '차단됨' : '상대 차단'}</span>
-                </button>
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {equippedEmotes.slice(0, 4).map((id) => {
-                  const def = EMOTE_MAP[id];
-                  if (!def) return null;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled={emoteCooldownSec > 0}
-                      onClick={() => {
-                        if (Date.now() < emoteCooldownUntil) return;
-                        sound.playClick();
-                        onSendEmote(leftSlot, id);
-                        setEmoteCooldownUntil(Date.now() + 3000);
-                        setEmoteNow(Date.now());
-                        setEmoteOpen(false);
-                      }}
-                      title={def.label}
-                      className="brutal-btn flex flex-col items-center justify-center rounded-lg bg-[#FFF3B0] py-1.5 text-center disabled:opacity-45"
-                    >
-                      <span className="text-xl leading-none">{def.emoji}</span>
-                      <span className="mt-0.5 text-[9px] font-black text-black">{def.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       </header>
 
@@ -751,60 +757,36 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
       {/* Dual Player HUDs (2-column compact on mobile too for one-screen play) */}
       <section className="mb-3 grid grid-cols-2 gap-2 sm:mb-4 sm:gap-3">
-        <div className="relative">
-          <HealthBar
-            player={leftPlayer}
-            label={isRemoteLike ? 'YOU' : 'P1'}
-            accentColor="blue"
-            align="left"
-            bgId={leftBgId}
-            isActiveTurn={
-              mode === 'local' &&
-              state.phase === 'choosing' &&
-              state.localTurn === 'p1'
-            }
-            highlightedAugments={
-              state.phase === 'revealing' && res ? res.triggeredAugments[leftSlot] : []
-            }
-          />
-          {bubbleBySlot[leftSlot] && EMOTE_MAP[bubbleBySlot[leftSlot]!.emoteId] && (
-            <div
-              key={bubbleBySlot[leftSlot]!.key}
-              className="animate-emote-pop pointer-events-none absolute -top-2 left-2 z-30 flex items-center gap-1 rounded-2xl border-[3px] border-black bg-[#FFFDF7] px-3 py-1.5 shadow-[3px_3px_0px_#111]"
-            >
-              <span className="text-2xl leading-none sm:text-3xl">
-                {EMOTE_MAP[bubbleBySlot[leftSlot]!.emoteId].emoji}
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="relative">
-          <HealthBar
-            player={rightPlayer}
-            label={isRemoteLike ? 'OPPONENT' : 'P2'}
-            accentColor="red"
-            align="right"
-            bgId={rightBgId}
-            isActiveTurn={
-              mode === 'local' &&
-              state.phase === 'choosing' &&
-              state.localTurn === 'p2'
-            }
-            highlightedAugments={
-              state.phase === 'revealing' && res ? res.triggeredAugments[rightSlot] : []
-            }
-          />
-          {bubbleBySlot[rightSlot] && EMOTE_MAP[bubbleBySlot[rightSlot]!.emoteId] && (
-            <div
-              key={bubbleBySlot[rightSlot]!.key}
-              className="animate-emote-pop pointer-events-none absolute -top-2 right-2 z-30 flex items-center gap-1 rounded-2xl border-[3px] border-black bg-[#FFFDF7] px-3 py-1.5 shadow-[3px_3px_0px_#111]"
-            >
-              <span className="text-2xl leading-none sm:text-3xl">
-                {EMOTE_MAP[bubbleBySlot[rightSlot]!.emoteId].emoji}
-              </span>
-            </div>
-          )}
-        </div>
+        <HealthBar
+          player={leftPlayer}
+          label={isRemoteLike ? 'YOU' : 'P1'}
+          accentColor="blue"
+          align="left"
+          bgId={leftBgId}
+          isActiveTurn={
+            mode === 'local' &&
+            state.phase === 'choosing' &&
+            state.localTurn === 'p1'
+          }
+          highlightedAugments={
+            state.phase === 'revealing' && res ? res.triggeredAugments[leftSlot] : []
+          }
+        />
+        <HealthBar
+          player={rightPlayer}
+          label={isRemoteLike ? 'OPPONENT' : 'P2'}
+          accentColor="red"
+          align="right"
+          bgId={rightBgId}
+          isActiveTurn={
+            mode === 'local' &&
+            state.phase === 'choosing' &&
+            state.localTurn === 'p2'
+          }
+          highlightedAugments={
+            state.phase === 'revealing' && res ? res.triggeredAugments[rightSlot] : []
+          }
+        />
       </section>
 
       {/* Dramatic Cut-In Flash Event Banner Overlay */}
@@ -977,7 +959,17 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             {/* Center Duel Card Slots */}
             <div className="my-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-6">
               {/* Left Card Slot */}
-              <div className="flex flex-col items-center">
+              <div className="relative flex flex-col items-center">
+                {bubbleBySlot[leftSlot] && EMOTE_MAP[bubbleBySlot[leftSlot]!.emoteId] && (
+                  <div
+                    key={bubbleBySlot[leftSlot]!.key}
+                    className="animate-emote-pop pointer-events-none absolute -top-4 left-1/2 z-30 -translate-x-1/2 rounded-2xl border-[3px] border-black bg-[#FFFDF7] px-3 py-1.5 shadow-[3px_3px_0px_#111]"
+                  >
+                    <span className="text-2xl leading-none sm:text-3xl">
+                      {EMOTE_MAP[bubbleBySlot[leftSlot]!.emoteId].emoji}
+                    </span>
+                  </div>
+                )}
                 {state.phase === 'revealing' && leftRevealedHand ? (
                   <div
                     className={`animate-card-flip brutal-card flex h-32 w-28 flex-col items-center justify-center rounded-2xl p-2 sm:h-48 sm:w-40 sm:p-3 ${
@@ -1045,7 +1037,17 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </div>
 
               {/* Right Card Slot */}
-              <div className="flex flex-col items-center">
+              <div className="relative flex flex-col items-center">
+                {bubbleBySlot[rightSlot] && EMOTE_MAP[bubbleBySlot[rightSlot]!.emoteId] && (
+                  <div
+                    key={bubbleBySlot[rightSlot]!.key}
+                    className="animate-emote-pop pointer-events-none absolute -top-4 left-1/2 z-30 -translate-x-1/2 rounded-2xl border-[3px] border-black bg-[#FFFDF7] px-3 py-1.5 shadow-[3px_3px_0px_#111]"
+                  >
+                    <span className="text-2xl leading-none sm:text-3xl">
+                      {EMOTE_MAP[bubbleBySlot[rightSlot]!.emoteId].emoji}
+                    </span>
+                  </div>
+                )}
                 {state.phase === 'revealing' && rightRevealedHand ? (
                   <div
                     className={`animate-card-flip brutal-card flex h-32 w-28 flex-col items-center justify-center rounded-2xl p-2 sm:h-48 sm:w-40 sm:p-3 ${
@@ -1128,12 +1130,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </div>
                   )}
 
-                  <div
-                    className={`mb-2.5 flex flex-wrap items-center gap-2 ${
-                      mode === 'local' ? 'justify-between' : 'justify-end'
-                    }`}
-                  >
-                    {mode === 'local' && (
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    {mode === 'local' ? (
                       <span
                         className={`rounded-md border-2 border-black px-2.5 py-0.5 text-xs font-black text-white shadow-[2px_2px_0px_#111] ${
                           activeChooserSlot === 'p1' ? 'bg-[#2563EB]' : 'bg-[#FF4D4D]'
@@ -1141,6 +1139,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       >
                         {`${activeChooser.name}의 패 선택`}
                       </span>
+                    ) : (
+                      renderEmotePicker()
                     )}
                     <span className="text-xs font-bold text-neutral-600">
                       기본 승리 피해량 20 · 무승부 0
