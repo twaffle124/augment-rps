@@ -456,7 +456,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return totalBonus > 0 ? `+${totalBonus}` : null;
   };
 
-  const showDraftModal = state.phase === 'augment_draft' && !disconnectedNotice;
+  const showDraftModal = state.phase === 'augment_draft' && !disconnectedNotice && !showMatchIntro;
   const draftSlot: PlayerSlot = isRemoteLike ? mySlot : state.localTurn;
   const draftChoices = draftSlot === 'p1' ? state.p1DraftChoices : state.p2DraftChoices;
   const draftPicked = draftSlot === 'p1' ? state.p1DraftPicked : state.p2DraftPicked;
@@ -1434,7 +1434,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       {isRemoteLike && showMatchIntro && (
         <div
           className="fixed inset-0 z-[75] flex flex-col items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-          onClick={() => setShowMatchIntro(false)}
         >
           <div className="mb-4 rounded-full border-2 border-black bg-[#FFD60A] px-4 py-1 text-xs font-black tracking-wide text-black shadow-[3px_3px_0px_#000] sm:mb-6 sm:text-sm">
             {isRandomMatch ? '🏆 랭크전 매칭 완료!' : '⚔️ 비공개 대전 시작!'}
@@ -1530,7 +1529,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
 
           <p className="mt-5 text-[11px] font-bold text-white/70">
-            곧 대전이 시작됩니다... (화면을 누르면 바로 시작)
+            잠시 후 대전이 시작됩니다...
           </p>
         </div>
       )}

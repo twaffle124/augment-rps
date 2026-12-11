@@ -760,9 +760,10 @@ export function App() {
     const phase = matchState.phase;
     if (phase !== 'augment_draft' && phase !== 'choosing' && phase !== 'revealing') return;
 
+    const introGraceSec = phase === 'augment_draft' && matchState.round === 1 ? 5 : 0;
     const graceSec =
       phase === 'augment_draft'
-        ? DRAFT_TIMER_SECONDS + 3
+        ? DRAFT_TIMER_SECONDS + 3 + introGraceSec
         : phase === 'choosing'
           ? ROUND_TIMER_SECONDS + 3
           : 4;
