@@ -144,7 +144,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     sound.playDramaticEvent();
     const timer = window.setTimeout(() => {
       setShowMatchIntro(false);
-    }, 2400);
+    }, 3500);
     return () => window.clearTimeout(timer);
   }, [isRemoteLike, mode, state.roomToken, state.round, state.phase]);
 
@@ -1445,15 +1445,24 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             {(() => {
               const myTier =
                 leftPlayer.rating !== undefined ? getTierByRating(leftPlayer.rating) : null;
+              const myBgDef = BG_MAP[leftBgId];
+              const myBgClass = myBgDef?.cssClass ?? 'bg-theme-default_cream';
+              const myDark = Boolean(myBgDef?.isDark);
               return (
-                <div className="animate-vs-left flex w-full max-w-[260px] flex-col items-center rounded-2xl border-[3px] border-black bg-[#EFF6FF] p-4 text-center shadow-[6px_6px_0px_#2563EB] sm:p-5">
+                <div
+                  className={`animate-vs-left flex w-full max-w-[260px] flex-col items-center rounded-2xl border-[3px] border-black p-4 text-center shadow-[6px_6px_0px_#2563EB] sm:p-5 ${myBgClass}`}
+                >
                   <span className="rounded-md border-2 border-black bg-[#2563EB] px-2.5 py-0.5 text-[10px] font-black text-white">
                     ME
                   </span>
                   <div className="my-2.5">
                     <HandIcon hand="rock" skinId={leftPlayer.skinId} size={64} />
                   </div>
-                  <div className="font-display max-w-full truncate text-xl text-black sm:text-2xl">
+                  <div
+                    className={`font-display max-w-full truncate text-xl sm:text-2xl ${
+                      myDark ? 'text-[#FFFDF7] drop-shadow-[0_2px_0_#000]' : 'text-black'
+                    }`}
+                  >
                     {leftPlayer.name}
                   </div>
                   {myTier && leftPlayer.rating !== undefined && (
@@ -1482,15 +1491,24 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             {(() => {
               const oppTier =
                 rightPlayer.rating !== undefined ? getTierByRating(rightPlayer.rating) : null;
+              const oppBgDef = BG_MAP[rightBgId];
+              const oppBgClass = oppBgDef?.cssClass ?? 'bg-theme-default_cream';
+              const oppDark = Boolean(oppBgDef?.isDark);
               return (
-                <div className="animate-vs-right flex w-full max-w-[260px] flex-col items-center rounded-2xl border-[3px] border-black bg-[#FEF2F2] p-4 text-center shadow-[6px_6px_0px_#FF4D4D] sm:p-5">
+                <div
+                  className={`animate-vs-right flex w-full max-w-[260px] flex-col items-center rounded-2xl border-[3px] border-black p-4 text-center shadow-[6px_6px_0px_#FF4D4D] sm:p-5 ${oppBgClass}`}
+                >
                   <span className="rounded-md border-2 border-black bg-[#FF4D4D] px-2.5 py-0.5 text-[10px] font-black text-white">
                     OPPONENT
                   </span>
                   <div className="my-2.5">
                     <HandIcon hand="scissors" skinId={rightPlayer.skinId} size={64} />
                   </div>
-                  <div className="font-display max-w-full truncate text-xl text-black sm:text-2xl">
+                  <div
+                    className={`font-display max-w-full truncate text-xl sm:text-2xl ${
+                      oppDark ? 'text-[#FFFDF7] drop-shadow-[0_2px_0_#000]' : 'text-black'
+                    }`}
+                  >
                     {rightPlayer.name}
                   </div>
                   {oppTier && rightPlayer.rating !== undefined && (
