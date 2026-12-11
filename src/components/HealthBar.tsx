@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { HAND_META } from '../data/augments';
 import { BG_MAP } from '../data/backgrounds';
 import { getTierByRating } from '../data/tiers';
 import { BgId, PlayerState } from '../types/game';
@@ -41,7 +40,6 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   }, [hpPct]);
 
   const isLowHp = player.hp <= 30 && player.hp > 0;
-  const hasNowForReal = player.augments.includes('now_for_real') && isLowHp;
 
   const badgeColor =
     accentColor === 'blue' ? 'bg-[#2563EB] text-white' : 'bg-[#FF4D4D] text-white';
@@ -139,68 +137,6 @@ export const HealthBar: React.FC<HealthBarProps> = ({
             <div key={idx} className="h-full w-[2px] bg-black/25" />
           ))}
         </div>
-      </div>
-
-      {/* Active Status Chips */}
-      <div
-        className={`mt-2 flex flex-wrap items-center gap-1.5 ${
-          align === 'right' ? 'justify-end' : 'justify-start'
-        }`}
-      >
-        {player.shieldReady && (
-          <span className="rounded border-2 border-black bg-[#FFD60A] px-1.5 py-0.5 text-[10px] font-black text-black">
-            💎 방패 충전됨 (상한 10)
-          </span>
-        )}
-        {!player.shieldReady &&
-          player.augments.includes('insane_shield') &&
-          player.shieldCooldown > 0 && (
-            <span className="rounded border border-black bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
-              💎 방패 {player.shieldCooldown}R 후
-            </span>
-          )}
-        {player.mjpReady && (
-          <span className="rounded border-2 border-black bg-[#C084FC] px-1.5 py-0.5 text-[10px] font-black text-black">
-            ⚔️ 묵찌빠 ON
-          </span>
-        )}
-        {!player.mjpReady &&
-          player.augments.includes('muk_jji_ppa') &&
-          player.mjpCooldown > 0 && (
-            <span className="rounded border border-black bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
-              ⚔️ 묵찌빠 {player.mjpCooldown}R 후
-            </span>
-          )}
-        {hasNowForReal && (
-          <span className="animate-pulse rounded border-2 border-black bg-[#FF4D4D] px-1.5 py-0.5 text-[10px] font-black text-white">
-            🔥 지금부터가 진짜 +15!
-          </span>
-        )}
-        {player.augments.includes('play_it_again') && player.lastWonHand && (
-          <span className="rounded border-2 border-black bg-[#E9D5FF] px-1.5 py-0.5 text-[10px] font-black text-black">
-            🔁 직전승: {HAND_META[player.lastWonHand].label}
-          </span>
-        )}
-        {player.augments.includes('last_spark') && !player.phoenixUsed && (
-          <span className="rounded border-2 border-black bg-[#FED7AA] px-1.5 py-0.5 text-[10px] font-black text-black">
-            🦅 마지막 불꽃 대기
-          </span>
-        )}
-        {player.augments.includes('adrenaline') && (player.adrenalineRoundsLeft ?? 0) > 0 && (
-          <span className="rounded border-2 border-black bg-[#FECACA] px-1.5 py-0.5 text-[10px] font-black text-black">
-            💉 아드레날린 {player.adrenalineRoundsLeft}R
-          </span>
-        )}
-        {player.augments.includes('revenge') && player.lostLastRound && (
-          <span className="animate-pulse rounded border-2 border-black bg-[#FF4D4D] px-1.5 py-0.5 text-[10px] font-black text-white">
-            🗡️ 복수극 +11!
-          </span>
-        )}
-        {player.augments.includes('butterfly_effect') && (player.butterflyStacks ?? 0) > 0 && (
-          <span className="rounded border-2 border-black bg-[#E9D5FF] px-1.5 py-0.5 text-[10px] font-black text-black">
-            🦋 나비효과 +{(player.butterflyStacks ?? 0) * 5}
-          </span>
-        )}
       </div>
 
       {/* Equipped Augment Badges */}
