@@ -7,11 +7,9 @@ import {
   Megaphone,
   RotateCcw,
   ShieldAlert,
-  Smile,
   Swords,
   Timer,
   Trophy,
-  VolumeX,
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META } from '../data/augments';
 import { BG_MAP } from '../data/backgrounds';
@@ -31,6 +29,7 @@ import {
 import { sound } from '../utils/sound';
 import { HandIcon } from './HandIcon';
 import { CoinIcon } from './CoinIcon';
+import { EmotePicker } from './EmotePicker';
 import { HealthBar } from './HealthBar';
 import { AugmentModal } from './AugmentModal';
 import { AugmentBadge } from './AugmentBadge';
@@ -135,7 +134,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [showMatchIntro, setShowMatchIntro] = useState<boolean>(false);
   const seenIntroTokenRef = useRef<string>('');
   const seenPromoTokenRef = useRef<string>('');
-  const [emoteOpen, setEmoteOpen] = useState<boolean>(false);
   const [emoteMuted, setEmoteMuted] = useState<boolean>(false);
   const [emoteCooldownUntil, setEmoteCooldownUntil] = useState<number>(0);
   const [emoteNow, setEmoteNow] = useState<number>(() => Date.now());
@@ -156,84 +154,33 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   }, [activeEmoteEvent, emoteMuted, leftSlot]);
 
   useEffect(() => {
-    if (!emoteOpen || emoteCooldownUntil <= Date.now()) return;
+    if (emoteCooldownUntil <= Date.now()) return;
     const id = window.setInterval(() => {
       setEmoteNow(Date.now());
     }, 250);
     return () => window.clearInterval(id);
-  }, [emoteOpen, emoteCooldownUntil]);
+  }, [emoteCooldownUntil]);
 
   const emoteCooldownSec = Math.max(0, Math.ceil((emoteCooldownUntil - emoteNow) / 1000));
 
-  const renderEmotePicker = () => {
+  const handleTriggerEmote = (emoteId: string) => {
+    if (!onSendEmote || Date.now() < emoteCooldownUntil) return;
+    onSendEmote(leftSlot, emoteId);
+    setEmoteCooldownUntil(Date.now() + 3000);
+    setEmoteNow(Date.now());
+  };
+
+  const renderEmotePicker = (popoverAlign: 'left' | 'right' | 'center' = 'left') => {
     if (!isRemoteLike || !onSendEmote) return null;
     return (
-      <div className="relative inline-flex items-center">
-        <button
-          type="button"
-          onClick={() => {
-            sound.playClick();
-            setEmoteNow(Date.now());
-            setEmoteOpen((prev) => !prev);
-          }}
-          aria-label="이모지 보내기"
-          className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black whitespace-nowrap ${
-            emoteOpen ? 'bg-[#FFD60A] text-black' : 'bg-[#FFFDF7] text-black'
-          }`}
-        >
-          <Smile className="h-3.5 w-3.5 stroke-[2.6]" />
-          <span>이모지</span>
-        </button>
-
-        {emoteOpen && (
-          <div className="brutal-card absolute bottom-10 left-0 z-50 w-56 rounded-xl bg-[#FFFDF7] p-2.5">
-            <div className="mb-2 flex items-center justify-between gap-2 border-b-2 border-black/15 pb-1.5">
-              <span className="text-[11px] font-black text-black">
-                {emoteCooldownSec > 0 ? `대기 중 (${emoteCooldownSec}초)` : '이모지 보내기'}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  setEmoteMuted((prev) => !prev);
-                }}
-                className={`inline-flex items-center gap-1 rounded border border-black px-1.5 py-0.5 text-[10px] font-black ${
-                  emoteMuted ? 'bg-[#FF4D4D] text-white' : 'bg-[#F4F1EA] text-neutral-700'
-                }`}
-              >
-                <VolumeX className="h-3 w-3" />
-                <span>{emoteMuted ? '차단됨' : '상대 차단'}</span>
-              </button>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {equippedEmotes.slice(0, 4).map((id) => {
-                const def = EMOTE_MAP[id];
-                if (!def) return null;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    disabled={emoteCooldownSec > 0}
-                    onClick={() => {
-                      if (Date.now() < emoteCooldownUntil) return;
-                      sound.playClick();
-                      onSendEmote(leftSlot, id);
-                      setEmoteCooldownUntil(Date.now() + 3000);
-                      setEmoteNow(Date.now());
-                      setEmoteOpen(false);
-                    }}
-                    title={def.label}
-                    className="brutal-btn flex flex-col items-center justify-center rounded-lg bg-[#FFF3B0] py-1.5 text-center disabled:opacity-45"
-                  >
-                    <span className="text-xl leading-none">{def.emoji}</span>
-                    <span className="mt-0.5 text-[9px] font-black text-black">{def.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
+      <EmotePicker
+        equippedEmotes={equippedEmotes}
+        cooldownSec={emoteCooldownSec}
+        muted={emoteMuted}
+        onToggleMute={() => setEmoteMuted((prev) => !prev)}
+        onSelectEmote={handleTriggerEmote}
+        popoverAlign={popoverAlign}
+      />
     );
   };
 
@@ -1242,12 +1189,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                           : `다음 라운드 (ROUND ${state.round + 1}) →`}
                     </button>
                   ) : (
-                    <div className="rounded-xl border-2 border-black bg-[#F4F1EA] px-5 py-2 text-xs font-black text-neutral-700">
-                      {res.matchWinner
-                        ? '잠시 후 최종 결과 화면으로 이동합니다...'
-                        : res.nextMjpState?.active
-                          ? '잠시 후 묵찌빠 연장전이 이어집니다...'
-                          : '잠시 후 다음 라운드로 넘어갑니다...'}
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {renderEmotePicker('center')}
+                      <div className="rounded-xl border-2 border-black bg-[#F4F1EA] px-5 py-2 text-xs font-black text-neutral-700">
+                        {res.matchWinner
+                          ? '잠시 후 최종 결과 화면으로 이동합니다...'
+                          : res.nextMjpState?.active
+                            ? '잠시 후 묵찌빠 연장전이 이어집니다...'
+                            : '잠시 후 다음 라운드로 넘어갑니다...'}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1501,6 +1451,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           waitingForOpponent={isRemoteLike && draftPicked !== null}
           onSelect={(augId, isTimeout) => onPickAugment(draftSlot, augId, isTimeout)}
           onReroll={() => onRerollAugment(draftSlot)}
+          equippedEmotes={equippedEmotes}
+          emoteCooldownSec={emoteCooldownSec}
+          emoteMuted={emoteMuted}
+          onToggleEmoteMute={() => setEmoteMuted((prev) => !prev)}
+          onSendEmote={onSendEmote ? handleTriggerEmote : undefined}
+          myEmoteBubble={bubbleBySlot[leftSlot]}
+          oppEmoteBubble={bubbleBySlot[rightSlot]}
         />
       )}
 

@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Dices, Timer } from 'lucide-react';
 import { AUGMENT_MAP, TIER_META } from '../data/augments';
+import { EMOTE_MAP } from '../data/emotes';
 import { DRAFT_TIMER_SECONDS } from '../engine/gameLogic';
 import { GameMode, PlayerState } from '../types/game';
 import { sound } from '../utils/sound';
+import { EmotePicker } from './EmotePicker';
 
 interface AugmentModalProps {
   mode: GameMode;
@@ -19,6 +21,13 @@ interface AugmentModalProps {
   waitingForOpponent: boolean;
   onSelect: (augmentId: string, isTimeout?: boolean) => void;
   onReroll: () => void;
+  equippedEmotes?: string[];
+  emoteCooldownSec?: number;
+  emoteMuted?: boolean;
+  onToggleEmoteMute?: () => void;
+  onSendEmote?: (emoteId: string) => void;
+  myEmoteBubble?: { emoteId: string; key: number } | null;
+  oppEmoteBubble?: { emoteId: string; key: number } | null;
 }
 
 export const AugmentModal: React.FC<AugmentModalProps> = ({
@@ -35,6 +44,13 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   waitingForOpponent,
   onSelect,
   onReroll,
+  equippedEmotes,
+  emoteCooldownSec = 0,
+  emoteMuted = false,
+  onToggleEmoteMute,
+  onSendEmote,
+  myEmoteBubble,
+  oppEmoteBubble,
 }) => {
   const canReroll = rerollsLeft > 0 && pickedId === null;
   const [timeLeft, setTimeLeft] = useState<number>(DRAFT_TIMER_SECONDS);
@@ -147,6 +163,38 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6">
       <div className="brutal-card relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-[#F4F1EA] p-5 sm:p-7">
+        {/* Draft Floating Emote Bubbles (Online / Ranked) */}
+        {mode !== 'local' && (myEmoteBubble || oppEmoteBubble) && (
+          <div className="pointer-events-none mb-2 flex w-full items-center justify-between gap-2">
+            <div>
+              {myEmoteBubble && EMOTE_MAP[myEmoteBubble.emoteId] && (
+                <div
+                  key={myEmoteBubble.key}
+                  className="animate-emote-pop inline-flex items-center gap-1.5 rounded-2xl border-[3px] border-black bg-[#EFF6FF] px-3 py-1.5 shadow-[3px_3px_0px_#111]"
+                >
+                  <span className="text-[11px] font-black text-[#2563EB]">{me.name}</span>
+                  <span className="text-2xl leading-none">
+                    {EMOTE_MAP[myEmoteBubble.emoteId].emoji}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div>
+              {oppEmoteBubble && EMOTE_MAP[oppEmoteBubble.emoteId] && (
+                <div
+                  key={oppEmoteBubble.key}
+                  className="animate-emote-pop inline-flex items-center gap-1.5 rounded-2xl border-[3px] border-black bg-[#FEF2F2] px-3 py-1.5 shadow-[3px_3px_0px_#111]"
+                >
+                  <span className="text-2xl leading-none">
+                    {EMOTE_MAP[oppEmoteBubble.emoteId].emoji}
+                  </span>
+                  <span className="text-[11px] font-black text-[#FF4D4D]">{opponent.name}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Top Header */}
         <div className="mb-5 flex flex-col items-center text-center">
           <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
@@ -367,6 +415,19 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
             <span className="font-display text-lg text-black">
               선택 완료! 상대방이 증강을 고르는 중입니다...
             </span>
+          </div>
+        )}
+        {/* Emote Picker in Draft (Online / Ranked) */}
+        {mode !== 'local' && equippedEmotes && onSendEmote && onToggleEmoteMute && (
+          <div className="mt-4 flex justify-center">
+            <EmotePicker
+              equippedEmotes={equippedEmotes}
+              cooldownSec={emoteCooldownSec}
+              muted={emoteMuted}
+              onToggleMute={onToggleEmoteMute}
+              onSelectEmote={onSendEmote}
+              popoverAlign="center"
+            />
           </div>
         )}
       </div>
