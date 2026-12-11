@@ -696,3 +696,30 @@
 .animate-promo-pop {
   animation: promoPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes emotePop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.55);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.12);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+}
+
+.animate-emote-pop {
+  animation: emotePop 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

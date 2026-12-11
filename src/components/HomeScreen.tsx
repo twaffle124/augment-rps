@@ -735,12 +735,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           type="button"
           onClick={() => {
             sound.playClick();
-            setGuideOpen(true);
+            onOpenShop();
           }}
           className="brutal-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-black text-black sm:gap-2 sm:px-5 sm:text-sm"
         >
-          <HelpCircle className="h-4 w-4 stroke-[2.8]" />
-          <span>게임 설명</span>
+          <Palette className="h-4 w-4 stroke-[2.8]" />
+          <span>상점</span>
         </button>
 
         <button
@@ -783,12 +783,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           type="button"
           onClick={() => {
             sound.playClick();
-            onOpenShop();
+            setGuideOpen(true);
           }}
           className="brutal-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-black text-black sm:gap-2 sm:px-5 sm:text-sm"
         >
-          <Palette className="h-4 w-4 stroke-[2.8]" />
-          <span>상점</span>
+          <HelpCircle className="h-4 w-4 stroke-[2.8]" />
+          <span>게임 설명</span>
         </button>
 
         <button

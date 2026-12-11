@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase';
 import { normalizeSkinId } from '../data/skins';
 import { normalizeBgId } from '../data/backgrounds';
+import { normalizeEquippedEmotes, normalizeOwnedEmotes } from '../data/emotes';
 import { BgId, MatchRewardResult, SkinId, UserProfile } from '../types/game';
 import {
   DailyMissionId,
@@ -68,6 +69,9 @@ function parseProfile(row: Record<string, unknown>): UserProfile {
   const ownedBgs = ownedBgsRaw.map((id) => normalizeBgId(id));
   if (!ownedBgs.includes('default_cream')) ownedBgs.unshift('default_cream');
 
+  const ownedEmotes = normalizeOwnedEmotes(row.owned_emotes);
+  const equippedEmotes = normalizeEquippedEmotes(row.equipped_emotes, ownedEmotes);
+
   return {
     id: String(row.id),
     nickname: String(row.nickname ?? '도전자'),
@@ -79,6 +83,8 @@ function parseProfile(row: Record<string, unknown>): UserProfile {
     owned_skins: Array.from(new Set(ownedSkins)),
     equipped_bg: normalizeBgId(String(row.equipped_bg ?? 'default_cream')),
     owned_bgs: Array.from(new Set(ownedBgs)),
+    owned_emotes: ownedEmotes,
+    equipped_emotes: equippedEmotes,
     last_daily_bonus_at: row.last_daily_bonus_at ? String(row.last_daily_bonus_at) : null,
     stats:
       row.stats && typeof row.stats === 'object'
@@ -406,6 +412,61 @@ export function useAuth() {
     [user],
   );
 
+  const buyEmote = useCallback(
+    async (emoteId: string, price: number): Promise<{ error?: string }> => {
+      if (!supabase || !user) return { error: '로그인이 필요합니다.' };
+      const { data, error } = await supabase.rpc('buy_emote', {
+        p_emote_id: emoteId,
+        p_price: price,
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      if (data && typeof data === 'object') {
+        const res = data as { coins?: number; owned_emotes?: string[] };
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                coins: Number(res.coins ?? prev.coins),
+                owned_emotes: Array.isArray(res.owned_emotes)
+                  ? normalizeOwnedEmotes(res.owned_emotes)
+                  : normalizeOwnedEmotes([...prev.owned_emotes, emoteId]),
+              }
+            : prev,
+        );
+      } else {
+        await fetchProfile(user.id);
+      }
+
+      return {};
+    },
+    [user, fetchProfile],
+  );
+
+  const equipEmotes = useCallback(
+    async (nextEquipped: string[]): Promise<{ error?: string }> => {
+      if (!supabase || !user) return { error: '로그인이 필요합니다.' };
+
+      const normalized = normalizeEquippedEmotes(
+        nextEquipped,
+        profile?.owned_emotes ?? normalizeOwnedEmotes(),
+      );
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ equipped_emotes: normalized })
+        .eq('id', user.id);
+
+      if (error) return { error: translateAuthError(error.message) };
+      setProfile((prev) => (prev ? { ...prev, equipped_emotes: normalized } : prev));
+      return {};
+    },
+    [user, profile?.owned_emotes],
+  );
+
   const claimMatchReward = useCallback(
     async (
       roomToken: string,
@@ -704,6 +765,8 @@ export function useAuth() {
     equipSkin,
     buyBg,
     equipBg,
+    buyEmote,
+    equipEmotes,
     claimMatchReward,
     claimDailyMission,
     fetchClaimedMissionsToday,

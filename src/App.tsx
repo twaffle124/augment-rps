@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { DEFAULT_EMOTE_IDS, EMOTE_MAP } from './data/emotes';
 import {
   DRAFT_TIMER_SECONDS,
   ROUND_TIMER_SECONDS,
@@ -140,6 +141,11 @@ export function App() {
   const [missionsOpen, setMissionsOpen] = useState<boolean>(false);
   const [statsOpen, setStatsOpen] = useState<boolean>(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState<boolean>(false);
+  const [activeEmoteEvent, setActiveEmoteEvent] = useState<{
+    slot: PlayerSlot;
+    emoteId: string;
+    key: number;
+  } | null>(null);
   const [missionState, setMissionState] = useState<DailyMissionProgressState>(() =>
     loadDailyMissionState(),
   );
@@ -1006,6 +1012,15 @@ export function App() {
             updateMatchState(updated);
             break;
           }
+          case 'SEND_EMOTE': {
+            if (!msg.emoteId || !(msg.emoteId in EMOTE_MAP)) return;
+            setActiveEmoteEvent({
+              slot: 'p2',
+              emoteId: msg.emoteId,
+              key: Date.now() + Math.random(),
+            });
+            break;
+          }
           case 'GUEST_COMMIT_HAND': {
             const cur = stateRef.current;
             if (!cur || cur.phase !== 'choosing' || cur.p2Choice !== null) return;
@@ -1114,6 +1129,15 @@ export function App() {
             const updated: MatchState =
               msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
             updateMatchState(updated);
+            break;
+          }
+          case 'SEND_EMOTE': {
+            if (!msg.emoteId || !(msg.emoteId in EMOTE_MAP)) return;
+            setActiveEmoteEvent({
+              slot: msg.slot === 'p1' ? 'p1' : 'p2',
+              emoteId: msg.emoteId,
+              key: Date.now() + Math.random(),
+            });
             break;
           }
           case 'OPPONENT_READY': {
@@ -1684,6 +1708,33 @@ export function App() {
     [updateMatchState],
   );
 
+  const handleSendEmote = useCallback((slot: PlayerSlot, emoteId: string) => {
+    if (!(emoteId in EMOTE_MAP)) return;
+    setActiveEmoteEvent({ slot, emoteId, key: Date.now() + Math.random() });
+    if (modeRef.current === 'online' || modeRef.current === 'random') {
+      peerRef.current?.send({ type: 'SEND_EMOTE', slot, emoteId });
+    }
+  }, []);
+
+  // Occasional AI emote reaction during AI ranked matches
+  useEffect(() => {
+    if (mode !== 'ai_random' || screen !== 'battle' || !matchState) return;
+    if (matchState.phase !== 'revealing' || !matchState.lastResolution) return;
+    if (Math.random() > 0.38) return;
+    const resWinner = matchState.lastResolution.winner;
+    const pool =
+      resWinner === 'p2'
+        ? ['cool', 'laugh', 'thumbs_up', 'fire']
+        : resWinner === 'p1'
+          ? ['shock', 'angry', 'cry', 'cold']
+          : ['thinking', 'eyes'];
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const timer = window.setTimeout(() => {
+      setActiveEmoteEvent({ slot: 'p2', emoteId: picked, key: Date.now() + Math.random() });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [mode, screen, matchState?.phase, matchState?.round]);
+
   const handleSelectHand = useCallback(
     (slot: PlayerSlot, hand: HandType) => {
       const cur = stateRef.current;
@@ -1907,6 +1958,9 @@ export function App() {
           onNewRandomMatch={handleStartRandomMatch}
           myRematchReady={rematchReady[mySlot]}
           opponentRematchReady={rematchReady[mySlot === 'p1' ? 'p2' : 'p1']}
+          equippedEmotes={auth.profile?.equipped_emotes ?? DEFAULT_EMOTE_IDS}
+          onSendEmote={handleSendEmote}
+          activeEmoteEvent={activeEmoteEvent}
         />
       )}
 
@@ -2032,6 +2086,15 @@ export function App() {
             return res;
           }}
           onEquipBg={auth.equipBg}
+          onBuyEmote={async (emoteId, price) => {
+            const res = await auth.buyEmote(emoteId, price);
+            if (!res.error) {
+              setPlayerStats(recordCoinsSpentStats(price));
+              void auth.syncPlayerProgress();
+            }
+            return res;
+          }}
+          onEquipEmotes={auth.equipEmotes}
         />
       )}
 

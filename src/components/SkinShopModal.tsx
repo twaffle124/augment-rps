@@ -8,10 +8,21 @@ import {
   Image as ImageIcon,
   ChevronLeft,
   ChevronRight,
+  Smile,
+  RefreshCw,
 } from 'lucide-react';
 import { ALL_HANDS, HAND_META, TIER_META } from '../data/augments';
 import { SKINS, SKIN_MAP } from '../data/skins';
 import { BACKGROUNDS, BG_MAP } from '../data/backgrounds';
+import {
+  EMOTES,
+  EMOTE_MAP,
+  EMOTE_PRICE,
+  MAX_EQUIPPED_EMOTES,
+  getDailyShopEmotes,
+  normalizeEquippedEmotes,
+  normalizeOwnedEmotes,
+} from '../data/emotes';
 import { BgId, SkinId, UserProfile } from '../types/game';
 import { sound } from '../utils/sound';
 import { HandIcon } from './HandIcon';
@@ -25,6 +36,8 @@ interface SkinShopModalProps {
   onEquipSkin: (skinId: SkinId) => Promise<{ error?: string }>;
   onBuyBg: (bgId: BgId, price: number) => Promise<{ error?: string }>;
   onEquipBg: (bgId: BgId) => Promise<{ error?: string }>;
+  onBuyEmote: (emoteId: string, price: number) => Promise<{ error?: string }>;
+  onEquipEmotes: (emoteIds: string[]) => Promise<{ error?: string }>;
 }
 
 export const SkinShopModal: React.FC<SkinShopModalProps> = ({
@@ -35,8 +48,10 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   onEquipSkin,
   onBuyBg,
   onEquipBg,
+  onBuyEmote,
+  onEquipEmotes,
 }) => {
-  const [shopTab, setShopTab] = useState<'skin' | 'bg'>('bg');
+  const [shopTab, setShopTab] = useState<'skin' | 'bg' | 'emote'>('bg');
   const [selectedSkinId, setSelectedSkinId] = useState<SkinId>(
     profile?.equipped_skin ?? 'default',
   );
@@ -183,6 +198,20 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setShopTab('emote');
+                  setFeedback(null);
+                }}
+                className={`brutal-btn flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-black sm:px-3 sm:text-sm ${
+                  shopTab === 'emote' ? 'bg-black text-[#FFD60A]' : 'bg-[#FFFDF7] text-black'
+                }`}
+              >
+                <Smile className="h-3.5 w-3.5 stroke-[2.8]" />
+                <span>이모지</span>
+              </button>
+              <button
+                type="button"
                 disabled
                 title="스킨 상점은 업데이트 예정입니다."
                 className="flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-lg border-2 border-black/40 bg-[#E5E0D5]/80 px-2 py-1 text-[10px] font-black text-neutral-500 opacity-75 sm:px-3 sm:text-xs"
@@ -226,6 +255,221 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
           </div>
         </div>
 
+        {shopTab === 'emote' ? (
+          <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+            {feedback && (
+              <div
+                className={`rounded-xl border-2 border-black px-3.5 py-2 text-center text-xs font-black ${
+                  feedback.type === 'ok' ? 'bg-[#22C55E] text-white' : 'bg-[#FF4D4D] text-white'
+                }`}
+              >
+                {feedback.text}
+              </div>
+            )}
+
+            {/* Today's 5 Random Rotating Emojis */}
+            {(() => {
+              const dailyEmotes = getDailyShopEmotes();
+              const ownedEmotes = normalizeOwnedEmotes(profile?.owned_emotes);
+              const equippedEmotes = normalizeEquippedEmotes(
+                profile?.equipped_emotes,
+                ownedEmotes,
+              );
+
+              const handleBuyEmote = async (emoteId: string) => {
+                if (!isLoggedInProfile) {
+                  onClose();
+                  onOpenAuth?.();
+                  return;
+                }
+                if (busy) return;
+                setFeedback(null);
+                setBusy(true);
+                const res = await onBuyEmote(emoteId, EMOTE_PRICE);
+                setBusy(false);
+                if (res.error) {
+                  sound.playDefeat();
+                  setFeedback({ type: 'err', text: res.error });
+                } else {
+                  sound.playVictory();
+                  const def = EMOTE_MAP[emoteId];
+                  setFeedback({
+                    type: 'ok',
+                    text: `${def?.emoji ?? ''} [${def?.label ?? emoteId}] 이모지를 구매했습니다!`,
+                  });
+                }
+              };
+
+              const handleToggleEquipEmote = async (emoteId: string) => {
+                if (!isLoggedInProfile) {
+                  onClose();
+                  onOpenAuth?.();
+                  return;
+                }
+                if (busy) return;
+                const isEquipped = equippedEmotes.includes(emoteId);
+                let next: string[];
+                if (isEquipped) {
+                  if (equippedEmotes.length <= 1) {
+                    sound.playDefeat();
+                    setFeedback({
+                      type: 'err',
+                      text: '최소 1개 이상의 이모지를 장착해야 합니다.',
+                    });
+                    return;
+                  }
+                  next = equippedEmotes.filter((id) => id !== emoteId);
+                } else {
+                  if (equippedEmotes.length >= MAX_EQUIPPED_EMOTES) {
+                    sound.playDefeat();
+                    setFeedback({
+                      type: 'err',
+                      text: `최대 ${MAX_EQUIPPED_EMOTES}개까지 장착할 수 있습니다. 기존 슬롯을 눌러 해제해 주세요.`,
+                    });
+                    return;
+                  }
+                  next = [...equippedEmotes, emoteId];
+                }
+                setBusy(true);
+                setFeedback(null);
+                const res = await onEquipEmotes(next);
+                setBusy(false);
+                if (res.error) {
+                  sound.playDefeat();
+                  setFeedback({ type: 'err', text: res.error });
+                } else {
+                  sound.playTokenPlace();
+                }
+              };
+
+              return (
+                <>
+                  <div className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 shadow-[4px_4px_0px_#111]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-xl text-black">오늘의 이모지 상점</h3>
+                        <p className="text-[11px] font-bold text-neutral-600">
+                          매일 자정(KST) 무작위 5종이 진열됩니다.
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#FFF3B0] px-2.5 py-1 text-[11px] font-black text-black">
+                        <RefreshCw className="h-3 w-3 stroke-[2.8]" />
+                        매일 00:00 갱신
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                      {dailyEmotes.map((em) => {
+                        const isOwned = ownedEmotes.includes(em.id);
+                        const canAfford = (profile?.coins ?? 0) >= EMOTE_PRICE;
+                        return (
+                          <div
+                            key={em.id}
+                            className={`flex flex-col items-center justify-between rounded-xl border-2 border-black p-2.5 text-center ${
+                              isOwned ? 'bg-[#ECFDF5]' : 'bg-[#F4F1EA]'
+                            }`}
+                          >
+                            <div className="text-3xl leading-none">{em.emoji}</div>
+                            <div className="mt-1.5 text-xs font-black text-black">{em.label}</div>
+                            {isOwned ? (
+                              <span className="mt-2 inline-flex w-full items-center justify-center gap-0.5 rounded-lg border-2 border-black bg-[#22C55E] py-1 text-[11px] font-black text-white">
+                                <Check className="h-3 w-3 stroke-[3]" />
+                                보유 중
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busy || (isLoggedInProfile && !canAfford)}
+                                onClick={() => void handleBuyEmote(em.id)}
+                                className={`mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border-2 border-black py-1 font-num text-[11px] font-black ${
+                                  !isLoggedInProfile || canAfford
+                                    ? 'brutal-btn bg-[#FFD60A] text-black'
+                                    : 'cursor-not-allowed bg-neutral-200 text-neutral-500 opacity-70'
+                                }`}
+                              >
+                                <CoinIcon className="h-3 w-3 shrink-0" />
+                                <span>{EMOTE_PRICE}</span>
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Equipped 4-Slot Emote Deck */}
+                  <div className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 shadow-[4px_4px_0px_#111]">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-lg text-black">
+                        장착 중인 이모지 ({equippedEmotes.length}/{MAX_EQUIPPED_EMOTES})
+                      </h3>
+                      <span className="text-[11px] font-bold text-neutral-600">
+                        대전 중 최대 4개 사용
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-4 gap-2">
+                      {Array.from({ length: MAX_EQUIPPED_EMOTES }).map((_, idx) => {
+                        const id = equippedEmotes[idx];
+                        const def = id ? EMOTE_MAP[id] : null;
+                        return def ? (
+                          <button
+                            key={id}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleToggleEquipEmote(id)}
+                            title="눌러서 장착 해제"
+                            className="brutal-btn flex flex-col items-center justify-center rounded-xl bg-[#FFF3B0] py-2.5 text-center"
+                          >
+                            <span className="text-2xl leading-none">{def.emoji}</span>
+                            <span className="mt-1 text-[10px] font-black text-black">
+                              {def.label}
+                            </span>
+                          </button>
+                        ) : (
+                          <div
+                            key={`empty-${idx}`}
+                            className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-black/30 bg-[#F4F1EA] py-3 text-[10px] font-bold text-neutral-400"
+                          >
+                            빈 슬롯
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <h4 className="mt-4 text-xs font-black text-neutral-700">
+                      보유 이모지 ({ownedEmotes.length}/{EMOTES.length})
+                    </h4>
+                    <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
+                      {EMOTES.filter((e) => ownedEmotes.includes(e.id)).map((em) => {
+                        const isEquipped = equippedEmotes.includes(em.id);
+                        return (
+                          <button
+                            key={em.id}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleToggleEquipEmote(em.id)}
+                            className={`flex flex-col items-center justify-center rounded-xl border-2 border-black py-2 text-center transition-transform active:scale-95 ${
+                              isEquipped
+                                ? 'bg-[#FFD60A] shadow-[2px_2px_0px_#111]'
+                                : 'bg-[#F4F1EA] hover:bg-white'
+                            }`}
+                          >
+                            <span className="text-2xl leading-none">{em.emoji}</span>
+                            <span className="mt-1 text-[10px] font-black text-black">
+                              {em.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        ) : (
+          <>
         {/* Fixed Preview Panel (Top) */}
         <div className="shrink-0 p-4 pb-2 sm:p-5 sm:pb-3">
           <div className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 shadow-[4px_4px_0px_#111]">
@@ -539,6 +783,8 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 })}
           </div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

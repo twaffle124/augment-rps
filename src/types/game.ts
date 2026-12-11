@@ -45,6 +45,8 @@ export interface UserProfile {
   owned_skins: SkinId[];
   equipped_bg: BgId;
   owned_bgs: BgId[];
+  owned_emotes: string[];
+  equipped_emotes: string[];
   last_daily_bonus_at: string | null;
   stats?: Record<string, unknown>;
   daily_mission_progress?: {
@@ -220,6 +222,7 @@ export type NetMessage =
   | { type: 'GUEST_REROLL_AUGMENT' }
   | { type: 'GUEST_COMMIT_HAND'; hand: HandType }
   | { type: 'SEND_BLUFF'; slot: PlayerSlot; hand: HandType }
+  | { type: 'SEND_EMOTE'; slot: PlayerSlot; emoteId: string }
   | { type: 'OPPONENT_READY'; phase: 'draft' | 'choose' }
   | { type: 'ROUND_RESOLVED'; resolution: RoundResolution; nextState: MatchState }
   | { type: 'REMATCH_READY'; slot: PlayerSlot }

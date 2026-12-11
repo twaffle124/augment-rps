@@ -27,7 +27,9 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS equipped_bg text NOT NULL DEFAULT 'default_cream',
   ADD COLUMN IF NOT EXISTS owned_bgs text[] NOT NULL DEFAULT ARRAY['default_cream']::text[],
   ADD COLUMN IF NOT EXISTS stats jsonb NOT NULL DEFAULT '{}'::jsonb,
-  ADD COLUMN IF NOT EXISTS daily_mission_progress jsonb NOT NULL DEFAULT '{}'::jsonb;
+  ADD COLUMN IF NOT EXISTS daily_mission_progress jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS owned_emotes text[] NOT NULL DEFAULT ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[],
+  ADD COLUMN IF NOT EXISTS equipped_emotes text[] NOT NULL DEFAULT ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[];
 
 -- 2. MATCHMAKING QUEUE TABLE
 CREATE TABLE IF NOT EXISTS public.matchmaking_queue (
@@ -103,6 +105,8 @@ CREATE POLICY "profiles_update_own"
     auth.uid() = id
     AND equipped_skin = ANY(owned_skins)
     AND equipped_bg = ANY(owned_bgs)
+    AND COALESCE(array_length(equipped_emotes, 1), 0) <= 4
+    AND equipped_emotes <@ owned_emotes
   );
 
 -- Matchmaking queue policies
@@ -1095,6 +1099,81 @@ $$;
 GRANT EXECUTE ON FUNCTION public.get_leaderboard(int4) TO anon, authenticated;
 
 -- ============================================================
+-- SECURITY RPC 9: buy_emote (이모지 구매 - 통일 가격 200)
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.buy_emote(
+  p_emote_id text,
+  p_price int4
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_profile public.profiles%ROWTYPE;
+  v_expected_price int4 := 200;
+  v_valid_ids text[] := ARRAY[
+    'cool', 'thinking', 'pray', 'fire', 'skull', 'crown', 'salute', 'party',
+    'cry', 'devil', 'clown', 'heart_hands', 'melting', 'eyes', 'mind_blown',
+    'nails', 'sleep', 'money', 'pleading', 'zipper', 'peek', 'clap',
+    'victory', 'crossed', 'bomb', 'cold'
+  ]::text[];
+  v_new_coins int4;
+  v_new_emotes text[];
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: login required';
+  END IF;
+
+  IF p_emote_id IS NULL OR NOT (p_emote_id = ANY(v_valid_ids)) THEN
+    RAISE EXCEPTION 'Invalid emote id: %', p_emote_id;
+  END IF;
+
+  IF p_price IS NULL OR p_price <> v_expected_price THEN
+    RAISE EXCEPTION 'Emote price mismatch';
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  IF p_emote_id = ANY(COALESCE(v_profile.owned_emotes, ARRAY[]::text[])) THEN
+    RAISE EXCEPTION '이미 보유 중인 이모지입니다.';
+  END IF;
+
+  IF v_profile.coins < v_expected_price THEN
+    RAISE EXCEPTION '보유 코인이 부족합니다.';
+  END IF;
+
+  v_new_coins := v_profile.coins - v_expected_price;
+  v_new_emotes := array_append(
+    COALESCE(v_profile.owned_emotes, ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[]),
+    p_emote_id
+  );
+
+  UPDATE public.profiles
+  SET
+    coins = v_new_coins,
+    owned_emotes = v_new_emotes
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'coins', v_new_coins,
+    'owned_emotes', v_new_emotes
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.buy_emote(text, int4) TO authenticated;
+
+-- ============================================================
 -- TABLE GRANTS (Least-privilege API role permissions)
 -- ============================================================
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
@@ -1106,7 +1185,7 @@ REVOKE ALL ON TABLE public.match_history FROM anon, authenticated;
 
 -- Profiles: authenticated can read profiles, insert initial profile, and update ONLY equipped_skin / equipped_bg
 GRANT SELECT, INSERT ON TABLE public.profiles TO authenticated;
-GRANT UPDATE (equipped_skin, equipped_bg) ON TABLE public.profiles TO authenticated;
+GRANT UPDATE (equipped_skin, equipped_bg, equipped_emotes) ON TABLE public.profiles TO authenticated;
 
 -- Matchmaking queue: authenticated manages own row (protected by RLS)
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.matchmaking_queue TO authenticated;
