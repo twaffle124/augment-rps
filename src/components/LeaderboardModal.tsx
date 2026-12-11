@@ -196,9 +196,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <div className="mt-3 space-y-1.5">
                   {TIERS.map((tier, idx) => {
                     const nextTier = TIERS[idx + 1];
-                    const rangeText = nextTier
+                    const rangeNum = nextTier
                       ? `${tier.minRating.toLocaleString()} ~ ${(nextTier.minRating - 1).toLocaleString()}⭐`
-                      : `${tier.minRating.toLocaleString()}⭐ 이상`;
+                      : `${tier.minRating.toLocaleString()}⭐`;
                     return (
                       <div
                         key={tier.id}
@@ -211,10 +211,14 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                             <span>{tier.icon}</span>
                             <span>{tier.name}</span>
                           </span>
-                          <span className="font-num text-xs font-black text-black">{rangeText}</span>
+                          <span className="text-xs text-black">
+                            <span className="font-num font-black">{rangeNum}</span>
+                            {!nextTier && <span className="ml-1 font-normal">이상</span>}
+                          </span>
                         </div>
-                        <span className="font-num text-[11px] font-black text-neutral-700">
-                          패배 ⭐ {tier.lossRangeLabel}
+                        <span className="text-[11px] text-neutral-700">
+                          <span className="font-normal">패배</span>{' '}
+                          <span className="font-num font-black">⭐ {tier.lossRangeLabel}</span>
                         </span>
                       </div>
                     );
