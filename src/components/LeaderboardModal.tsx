@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HelpCircle, RefreshCw, Trophy, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { TIERS, getTierByRating } from '../data/tiers';
@@ -31,6 +31,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [showTierInfo, setShowTierInfo] = useState<boolean>(false);
+  const myRowRef = useRef<HTMLLIElement>(null);
 
   const fetchLeaderboard = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
@@ -293,6 +294,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 return (
                   <li
                     key={`${entry.rank}-${entry.nickname}`}
+                    ref={entry.is_me ? myRowRef : undefined}
                     className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${rowBg}`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
@@ -329,7 +331,23 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         <div className="shrink-0 border-t-[3px] border-black bg-[#FFFDF7] px-4 py-3 sm:px-5">
           {isLoggedIn ? (
             data?.my_entry ? (
-              <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (data.my_entry && data.my_entry.rank <= 50) {
+                    sound.playClick();
+                    setShowTierInfo(false);
+                    window.requestAnimationFrame(() => {
+                      myRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    });
+                  }
+                }}
+                disabled={data.my_entry.rank > 50}
+                title={data.my_entry.rank <= 50 ? '눌러서 내 순위 위치로 이동' : undefined}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl text-left transition-colors ${
+                  data.my_entry.rank <= 50 ? 'cursor-pointer hover:bg-[#FFF3B0]/50' : 'cursor-default'
+                }`}
+              >
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="rounded-md border-2 border-black bg-[#111111] px-2 py-0.5 text-[11px] font-black text-[#FFD60A]">
                     내 순위
@@ -363,7 +381,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     <span>{data.my_entry.rating.toLocaleString()}</span>
                   </span>
                 </div>
-              </div>
+              </button>
             ) : (
               <p className="text-center text-xs font-bold text-neutral-600">
                 랭크전 1판 이상 플레이하면 내 순위가 표시됩니다.

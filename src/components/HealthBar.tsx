@@ -81,17 +81,25 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           {player.rating !== undefined && (() => {
             const tier = getTierByRating(player.rating);
             return (
-              <div className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+              <>
                 <span
-                  className={`inline-flex items-center gap-0.5 rounded border border-black px-1.5 py-0.5 text-[10px] font-black ${tier.badgeClass}`}
+                  className={`inline-flex shrink-0 items-center justify-center rounded border border-black px-1 py-0.5 text-[10px] leading-none sm:hidden ${tier.badgeClass}`}
+                  title={`${tier.name} (⭐ ${player.rating})`}
                 >
-                  <span>{tier.icon}</span>
-                  <span>{tier.name}</span>
+                  {tier.icon}
                 </span>
-                <span className="rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[10px] font-black text-black">
-                  ⭐ {player.rating}
-                </span>
-              </div>
+                <div className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded border border-black px-1.5 py-0.5 text-[10px] font-black ${tier.badgeClass}`}
+                  >
+                    <span>{tier.icon}</span>
+                    <span>{tier.name}</span>
+                  </span>
+                  <span className="rounded border border-black bg-[#FFF3B0] px-1.5 py-0.5 font-num text-[10px] font-black text-black">
+                    ⭐ {player.rating}
+                  </span>
+                </div>
+              </>
             );
           })()}
         </div>

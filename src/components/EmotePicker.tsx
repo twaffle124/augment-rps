@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Smile, VolumeX } from 'lucide-react';
 import { EMOTE_MAP } from '../data/emotes';
 import { sound } from '../utils/sound';
@@ -26,6 +26,19 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
   onSelectEmote,
   popoverAlign = 'left',
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
+  }, [open, onClose]);
+
   const alignClass =
     popoverAlign === 'right'
       ? 'right-0'
@@ -34,7 +47,7 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
         : 'left-0';
 
   return (
-    <div className="relative inline-flex items-center">
+    <div ref={containerRef} className="relative inline-flex items-center">
       <button
         type="button"
         onClick={() => {
@@ -42,12 +55,13 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
           onToggleOpen();
         }}
         aria-label="이모지 보내기"
-        className={`brutal-btn flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black whitespace-nowrap ${
+        title={cooldownSec > 0 ? `대기 중 (${cooldownSec}초)` : '이모지 보내기'}
+        className={`brutal-btn flex h-8 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-black whitespace-nowrap ${
           open ? 'bg-[#FFD60A] text-black' : 'bg-[#FFFDF7] text-black'
         }`}
       >
-        <Smile className="h-3.5 w-3.5 stroke-[2.6]" />
-        <span>이모지</span>
+        <Smile className="h-4 w-4 stroke-[2.6]" />
+        {cooldownSec > 0 && <span className="font-num text-[11px]">{cooldownSec}</span>}
       </button>
 
       {open && (
