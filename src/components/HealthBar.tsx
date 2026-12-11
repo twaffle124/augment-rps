@@ -13,6 +13,7 @@ interface HealthBarProps {
   bgId?: BgId;
   isActiveTurn?: boolean;
   highlightedAugments?: string[];
+  hideTier?: boolean;
 }
 
 export const HealthBar: React.FC<HealthBarProps> = ({
@@ -23,6 +24,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   bgId,
   isActiveTurn = false,
   highlightedAugments = [],
+  hideTier = false,
 }) => {
   const resolvedBgId: BgId = bgId ?? player.bgId ?? 'default_cream';
   const bgDef = BG_MAP[resolvedBgId];
@@ -78,7 +80,7 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           >
             {player.name}
           </span>
-          {player.rating !== undefined && (() => {
+          {!hideTier && player.rating !== undefined && (() => {
             const tier = getTierByRating(player.rating);
             return (
               <>

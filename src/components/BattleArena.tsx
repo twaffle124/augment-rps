@@ -732,6 +732,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           accentColor="red"
           align="right"
           bgId={rightBgId}
+          hideTier={isRemoteLike}
           isActiveTurn={
             mode === 'local' &&
             state.phase === 'choosing' &&
