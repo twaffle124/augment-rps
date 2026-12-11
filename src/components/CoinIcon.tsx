@@ -13,15 +13,15 @@ export const CoinIcon: React.FC<CoinIconProps> = ({ className = 'inline-block h-
     aria-hidden="true"
   >
     <circle cx="12" cy="12" r="10" fill="#FFD60A" stroke="#111111" strokeWidth="2.4" />
-    <circle cx="12" cy="12" r="6.8" fill="#F59E0B" stroke="#111111" strokeWidth="1.5" />
-    <circle cx="12" cy="12" r="5" fill="#FDE047" />
+    <circle cx="12" cy="12" r="6.8" fill="#F59E0B" stroke="#111111" strokeWidth="1.4" />
+    <circle cx="12" cy="12" r="5.4" fill="#FDE047" />
     <path
-      d="M12 8.2V15.8M9.5 10.6H13.6C14.4 10.6 14.9 11.1 14.9 11.8C14.9 12.5 14.4 13 13.6 13H10.4"
-      stroke="#92400E"
-      strokeWidth="1.8"
+      d="M8.3 8.9A5.2 5.2 0 0 1 11.4 6.9"
+      stroke="#FFFBEB"
+      strokeWidth="1.4"
       strokeLinecap="round"
-      strokeLinejoin="round"
     />
+    <rect x="10.6" y="7.5" width="2.8" height="9" rx="1.4" fill="#92400E" />
   </svg>
 );
 
