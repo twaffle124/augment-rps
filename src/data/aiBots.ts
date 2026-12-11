@@ -90,6 +90,15 @@ const AUGMENT_PRIORITY: Record<string, number> = {
   stronger_paper: 56,
   mind_games: 54,
   bored_quit: 50,
+  crazy_lucky_punch: 86,
+  butterfly_effect: 82,
+  revenge: 78,
+  gambler: 74,
+  copycat: 68,
+  underdog: 66,
+  executioner: 64,
+  adrenaline: 60,
+  flexible_mind: 58,
 };
 
 export function pickAiAugment(choices: string[]): string {

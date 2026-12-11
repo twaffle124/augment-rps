@@ -176,6 +176,21 @@ export const HealthBar: React.FC<HealthBarProps> = ({
             🦅 마지막 불꽃 대기
           </span>
         )}
+        {player.augments.includes('adrenaline') && (player.adrenalineRoundsLeft ?? 0) > 0 && (
+          <span className="rounded border-2 border-black bg-[#FECACA] px-1.5 py-0.5 text-[10px] font-black text-black">
+            💉 아드레날린 {player.adrenalineRoundsLeft}R
+          </span>
+        )}
+        {player.augments.includes('revenge') && player.lostLastRound && (
+          <span className="animate-pulse rounded border-2 border-black bg-[#FF4D4D] px-1.5 py-0.5 text-[10px] font-black text-white">
+            🗡️ 복수극 +13!
+          </span>
+        )}
+        {player.augments.includes('butterfly_effect') && (player.butterflyStacks ?? 0) > 0 && (
+          <span className="rounded border-2 border-black bg-[#E9D5FF] px-1.5 py-0.5 text-[10px] font-black text-black">
+            🦋 나비효과 +{(player.butterflyStacks ?? 0) * 4}
+          </span>
+        )}
       </div>
 
       {/* Equipped Augment Badges */}

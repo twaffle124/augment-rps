@@ -57,6 +57,9 @@ export function createInitialPlayer(
     mjpReady: false,
     mjpCooldown: 0,
     phoenixUsed: false,
+    adrenalineRoundsLeft: 0,
+    lostLastRound: false,
+    butterflyStacks: 0,
   };
 }
 
@@ -257,6 +260,16 @@ export function applyImmediateAugmentEffect(
     next.boredDraws = 0;
   }
 
+  // 아드레날린: 획득 후 다음 3라운드 동안 활성
+  if (augmentId === 'adrenaline') {
+    next.adrenalineRoundsLeft = 3;
+  }
+
+  // 나비효과: 획득 시점부터 승리 스택 누적 시작
+  if (augmentId === 'butterfly_effect') {
+    next.butterflyStacks = 0;
+  }
+
   return next;
 }
 
@@ -296,6 +309,12 @@ function removeAugmentFromPlayer(
   }
   if (augmentId === 'bored_quit') {
     next.boredDraws = 0;
+  }
+  if (augmentId === 'adrenaline') {
+    next.adrenalineRoundsLeft = 0;
+  }
+  if (augmentId === 'butterfly_effect') {
+    next.butterflyStacks = 0;
   }
   return next;
 }
@@ -385,9 +404,11 @@ export function resolveRound(
   p2Bluff: HandType | null = null,
   rng: () => number = Math.random,
 ): RoundResolution {
-  // 라운드 시작 시점의 누적 패 기록을 보존 (전투력 측정기 판정용)
+  // 라운드 시작 시점의 누적 패 기록 및 직전 패를 보존 (전투력 측정기 / 유연한 사고 / 따라쟁이 판정용)
   const prevP1Hist = { ...p1.handHistory };
   const prevP2Hist = { ...p2.handHistory };
+  const prevP1Hand = p1.lastHand;
+  const prevP2Hand = p2.lastHand;
 
   const nextP1: PlayerState = {
     ...p1,
@@ -626,6 +647,8 @@ export function resolveRound(
     nextConsecutiveDraws = consecutiveDraws + 1;
     nextP1.lastWonHand = null;
     nextP2.lastWonHand = null;
+    nextP1.lostLastRound = false;
+    nextP2.lostLastRound = false;
     if (nextP1.augments.includes('bored_quit')) {
       nextP1.boredDraws = (nextP1.boredDraws ?? 0) + 1;
     }
@@ -682,12 +705,17 @@ export function resolveRound(
     const winningHand = winner === 'p1' ? p1Hand : p2Hand;
     const attackerBluff = attackerSlot === 'p1' ? p1Bluff : p2Bluff;
     const defenderPrevHist = defenderSlot === 'p1' ? prevP1Hist : prevP2Hist;
+    const attackerPrevHand = attackerSlot === 'p1' ? prevP1Hand : prevP2Hand;
+    const defenderPrevHand = defenderSlot === 'p1' ? prevP1Hand : prevP2Hand;
+    const attackerPrevLost = Boolean(attacker.lostLastRound);
 
     const prevWonHand = attacker.lastWonHand;
     attacker.winStreak += 1;
     attacker.lastWonHand = winningHand;
+    attacker.lostLastRound = false;
     defender.winStreak = 0;
     defender.lastWonHand = null;
+    defender.lostLastRound = true;
 
     const winLabel =
       attacker.winStreak >= 2 ? `${attacker.winStreak}연승!` : '승리!';
@@ -695,14 +723,34 @@ export function resolveRound(
       ? `묵찌빠 결판! ${attacker.name} ${winLabel}`
       : `${attacker.name} ${winLabel} (${HAND_META[winningHand].label} WIN)`;
 
-    // 1) Base Damage
+    // 1) Base Damage (미친 럭키 펀치 보유 시 10~40 랜덤)
     let dmg = BASE_DAMAGE;
-    breakdown.push({
-      icon: '💥',
-      label: '기본 승리 피해량',
-      value: `${BASE_DAMAGE}`,
-      accent: 'blue',
-    });
+    if (attacker.augments.includes('crazy_lucky_punch')) {
+      const crazyBase = 10 + Math.floor(rng() * 31);
+      dmg = crazyBase;
+      markTriggered(attackerSlot, 'crazy_lucky_punch');
+      breakdown.push({
+        icon: '🎰',
+        label: '미친 럭키 펀치 (기본 피해)',
+        value: `${crazyBase}`,
+        accent: crazyBase >= 30 ? 'yellow' : 'purple',
+      });
+      if (crazyBase >= 35) {
+        flashEvent = {
+          icon: '🎰',
+          title: `미친 럭키 펀치 ${crazyBase}!!`,
+          subtitle: `${attacker.name} 잭팟 기본 피해 작렬!`,
+          theme: 'gold',
+        };
+      }
+    } else {
+      breakdown.push({
+        icon: '💥',
+        label: '기본 승리 피해량',
+        value: `${BASE_DAMAGE}`,
+        accent: 'blue',
+      });
+    }
 
     // 2) Hand-specific Common Augments (+10)
     if (winningHand === 'rock' && attacker.augments.includes('stronger_rock')) {
@@ -783,6 +831,82 @@ export function resolveRound(
       }
     }
 
+    // 7b) 아드레날린: 획득 후 3라운드 동안 승리 시 +10
+    if (attacker.augments.includes('adrenaline') && (attacker.adrenalineRoundsLeft ?? 0) > 0) {
+      markTriggered(attackerSlot, 'adrenaline');
+      dmg += 10;
+      breakdown.push({
+        icon: '💉',
+        label: `아드레날린 (남은 ${attacker.adrenalineRoundsLeft}R)`,
+        value: '+10',
+        accent: 'red',
+      });
+    }
+
+    // 7c) 유연한 사고: 직전 라운드와 다른 패로 승리 시 +6
+    if (
+      attacker.augments.includes('flexible_mind') &&
+      attackerPrevHand !== null &&
+      attackerPrevHand !== winningHand
+    ) {
+      markTriggered(attackerSlot, 'flexible_mind');
+      dmg += 6;
+      breakdown.push({ icon: '🧠', label: '유연한 사고 (다른 패)', value: '+6', accent: 'blue' });
+    }
+
+    // 7d) 따라쟁이: 직전 라운드에 상대가 낸 패와 같은 패로 승리 시 +10
+    if (
+      attacker.augments.includes('copycat') &&
+      defenderPrevHand !== null &&
+      defenderPrevHand === winningHand
+    ) {
+      markTriggered(attackerSlot, 'copycat');
+      dmg += 10;
+      breakdown.push({ icon: '🪞', label: '따라쟁이 (상대 직전 패)', value: '+10', accent: 'blue' });
+    }
+
+    // 7e) 처형자: 상대 체력 <= 30일 때 승리 시 +10
+    if (attacker.augments.includes('executioner') && defender.hp <= 30) {
+      markTriggered(attackerSlot, 'executioner');
+      dmg += 10;
+      breakdown.push({ icon: '🪓', label: '처형자 (상대 체력≤30)', value: '+10', accent: 'red' });
+    }
+
+    // 7f) 언더독: 내 체력이 상대보다 낮을 때 승리 시 +8
+    if (attacker.augments.includes('underdog') && attacker.hp < defender.hp) {
+      markTriggered(attackerSlot, 'underdog');
+      dmg += 8;
+      breakdown.push({ icon: '🐺', label: '언더독 (체력 열세)', value: '+8', accent: 'yellow' });
+    }
+
+    // 7g) 도박꾼 (공격): 승리 시 +14
+    if (attacker.augments.includes('gambler')) {
+      markTriggered(attackerSlot, 'gambler');
+      dmg += 14;
+      breakdown.push({ icon: '🎲', label: '도박꾼 (승리 보너스)', value: '+14', accent: 'purple' });
+    }
+
+    // 7h) 복수극: 직전 라운드 패배 직후 승리 시 +13
+    if (attacker.augments.includes('revenge') && attackerPrevLost) {
+      markTriggered(attackerSlot, 'revenge');
+      dmg += 13;
+      breakdown.push({ icon: '🗡️', label: '복수극 (패배 직후 반격)', value: '+13', accent: 'red' });
+    }
+
+    // 7i) 나비효과: 승리할 때마다 영구 +4 누적
+    if (attacker.augments.includes('butterfly_effect')) {
+      attacker.butterflyStacks = (attacker.butterflyStacks ?? 0) + 1;
+      const bonus = attacker.butterflyStacks * 4;
+      markTriggered(attackerSlot, 'butterfly_effect');
+      dmg += bonus;
+      breakdown.push({
+        icon: '🦋',
+        label: `나비효과 (${attacker.butterflyStacks}스택)`,
+        value: `+${bonus}`,
+        accent: 'purple',
+      });
+    }
+
     // 8) 럭키 펀치: 30% 확률로 추가 피해량 +20
     let isLucky = false;
     if (attacker.augments.includes('lucky_punch') && rng() < 0.3) {
@@ -816,6 +940,18 @@ export function resolveRound(
         subtitle: `${attacker.name} 역전의 일격 (${dmg} 피해량)!`,
         theme: 'red',
       };
+    }
+
+    // 9b) 도박꾼 (방어 패널티): 패배 시 받는 피해량 +10
+    if (defender.augments.includes('gambler')) {
+      markTriggered(defenderSlot, 'gambler');
+      dmg += 10;
+      breakdown.push({
+        icon: '🎲',
+        label: `${defender.name} 도박꾼 (패배 리스크)`,
+        value: '+10',
+        accent: 'red',
+      });
     }
 
     // 10) 단단한 방패: 패배 시 받는 피해량 -6 (최소 4)
@@ -1050,6 +1186,9 @@ export function resolveRound(
           pl.mjpReady = true;
         }
       }
+    }
+    if (pl.augments.includes('adrenaline') && (pl.adrenalineRoundsLeft ?? 0) > 0) {
+      pl.adrenalineRoundsLeft = Math.max(0, (pl.adrenalineRoundsLeft ?? 0) - 1);
     }
   };
 

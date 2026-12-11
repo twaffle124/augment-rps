@@ -85,7 +85,7 @@ export const HAND_META: Record<
 export const ALL_HANDS: HandType[] = ['rock', 'scissors', 'paper'];
 
 export const AUGMENTS: AugmentDef[] = [
-  // ================= 일반 / COMMON (7종) =================
+  // ================= 일반 / COMMON (9종) =================
   {
     id: 'stronger_rock',
     name: '더 강한 바위',
@@ -149,8 +149,26 @@ export const AUGMENTS: AugmentDef[] = [
     shortTag: '손 비율 / 카운터 +7',
     description: '상대의 손 선택 비율(%)을 표시하며, 상대가 가장 많이 낸 손을 카운터쳐서 승리 시 피해량이 7 증가합니다.',
   },
+  {
+    id: 'adrenaline',
+    name: '아드레날린',
+    enName: 'ADRENALINE',
+    tier: 'common',
+    icon: '💉',
+    shortTag: '3R 동안 +10',
+    description: '획득 후 다음 3라운드 동안 승리 시 피해량이 10 증가합니다.',
+  },
+  {
+    id: 'flexible_mind',
+    name: '유연한 사고',
+    enName: 'FLEXIBLE MIND',
+    tier: 'common',
+    icon: '🧠',
+    shortTag: '다른 패 승리 +6',
+    description: '직전 라운드와 다른 패를 내서 승리 시 피해량이 6 증가합니다.',
+  },
 
-  // ================= 희귀 / RARE (5종) =================
+  // ================= 희귀 / RARE (8종) =================
   {
     id: 'lucky_punch',
     name: '럭키 펀치',
@@ -196,8 +214,35 @@ export const AUGMENTS: AugmentDef[] = [
     shortTag: '무승부 피해 10',
     description: '무승부 시 상대에게 피해 10을 입힙니다.',
   },
+  {
+    id: 'copycat',
+    name: '따라쟁이',
+    enName: 'COPYCAT',
+    tier: 'rare',
+    icon: '🪞',
+    shortTag: '상대 직전 패 +10',
+    description: '직전 라운드에 상대가 낸 패와 같은 패로 승리 시 피해량이 10 증가합니다.',
+  },
+  {
+    id: 'executioner',
+    name: '처형자',
+    enName: 'EXECUTIONER',
+    tier: 'rare',
+    icon: '🪓',
+    shortTag: '상대 체력≤30 +10',
+    description: '상대 체력이 30 이하일 때 승리 시 피해량이 10 증가합니다.',
+  },
+  {
+    id: 'underdog',
+    name: '언더독',
+    enName: 'UNDERDOG',
+    tier: 'rare',
+    icon: '🐺',
+    shortTag: '체력 열세 +8',
+    description: '내 체력이 상대보다 낮을 때 승리 시 피해량이 8 증가합니다.',
+  },
 
-  // ================= 영웅 / EPIC (5종) =================
+  // ================= 영웅 / EPIC (8종) =================
   {
     id: 'thorns_armor',
     name: '가시 갑옷',
@@ -243,8 +288,35 @@ export const AUGMENTS: AugmentDef[] = [
     shortTag: '잃은 체력 10마다 +3',
     description: '잃은 체력 10마다 승리 시 피해량이 3 증가합니다. (최대 +27)',
   },
+  {
+    id: 'gambler',
+    name: '도박꾼',
+    enName: 'GAMBLER',
+    tier: 'epic',
+    icon: '🎲',
+    shortTag: '승 +14 / 패 +10',
+    description: '승리 시 피해량이 14 증가하지만, 패배 시 받는 피해량도 10 증가합니다.',
+  },
+  {
+    id: 'revenge',
+    name: '복수극',
+    enName: 'REVENGE',
+    tier: 'epic',
+    icon: '🗡️',
+    shortTag: '패배 직후 승 +13',
+    description: '직전 라운드에서 패배한 직후 다음 라운드에 승리 시 피해량이 13 증가합니다.',
+  },
+  {
+    id: 'butterfly_effect',
+    name: '나비효과',
+    enName: 'BUTTERFLY EFFECT',
+    tier: 'epic',
+    icon: '🦋',
+    shortTag: '승리당 영구 +4',
+    description: '라운드 승리 시마다 매치 끝까지 승리 피해량이 영구적으로 4씩 누적 증가합니다.',
+  },
 
-  // ================= 전설 / LEGENDARY (4종) =================
+  // ================= 전설 / LEGENDARY (5종) =================
   {
     id: 'last_spark',
     name: '마지막 불꽃',
@@ -280,6 +352,15 @@ export const AUGMENTS: AugmentDef[] = [
     icon: '🦝',
     shortTag: '증강 1개 강탈',
     description: '상대가 보유한 증강 중 무작위 1개를 강탈합니다.',
+  },
+  {
+    id: 'crazy_lucky_punch',
+    name: '미친 럭키 펀치',
+    enName: 'CRAZY LUCKY PUNCH',
+    tier: 'legendary',
+    icon: '🎰',
+    shortTag: '기본 피해 10~40',
+    description: '라운드 승리 시 기본 피해량 20 대신 10 ~ 40 사이의 무작위 피해량이 적용됩니다.',
   },
 ];
 

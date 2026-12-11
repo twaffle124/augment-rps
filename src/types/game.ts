@@ -104,6 +104,9 @@ export interface PlayerState {
   mjpCooldown: number;
   phoenixUsed: boolean;
   usedThief?: boolean;
+  adrenalineRoundsLeft?: number;
+  lostLastRound?: boolean;
+  butterflyStacks?: number;
 }
 
 export interface MjpState {

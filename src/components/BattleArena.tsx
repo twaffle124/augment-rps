@@ -403,6 +403,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     if (player.augments.includes('play_it_again') && player.lastWonHand === hand) {
       totalBonus += 15;
     }
+    if (player.augments.includes('flexible_mind') && player.lastHand !== null && player.lastHand !== hand) {
+      totalBonus += 6;
+    }
+    const oppForHand = player.slot === 'p1' ? state.p2 : state.p1;
+    if (player.augments.includes('copycat') && oppForHand.lastHand === hand) {
+      totalBonus += 10;
+    }
     return totalBonus > 0 ? `+${totalBonus}` : null;
   };
 
