@@ -123,6 +123,49 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [activeFlash, setActiveFlash] = useState<FlashEventBanner | null>(null);
   const lastSoundKeyRef = useRef<string>('');
   const lastDraftNoticeRef = useRef<string | null>(null);
+  const [showMatchIntro, setShowMatchIntro] = useState<boolean>(false);
+  const seenIntroTokenRef = useRef<string>('');
+  const seenPromoTokenRef = useRef<string>('');
+
+  // Online/Ranked VS matchup intro (excluded in local 2P mode)
+  useEffect(() => {
+    if (!isRemoteLike) {
+      setShowMatchIntro(false);
+      return;
+    }
+    const introKey = `${mode}:${state.roomToken || 'remote'}`;
+    if (seenIntroTokenRef.current === introKey) return;
+    if (state.round > 1 || state.phase === 'game_over') {
+      seenIntroTokenRef.current = introKey;
+      return;
+    }
+    seenIntroTokenRef.current = introKey;
+    setShowMatchIntro(true);
+    sound.playDramaticEvent();
+    const timer = window.setTimeout(() => {
+      setShowMatchIntro(false);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [isRemoteLike, mode, state.roomToken, state.round, state.phase]);
+
+  const promotedInfo = (() => {
+    if (!isRandomMatch || !matchReward || matchReward.rating_delta <= 0) return null;
+    const prevRating = Math.max(0, matchReward.new_rating - matchReward.rating_delta);
+    const prevTier = getTierByRating(prevRating);
+    const newTier = getTierByRating(matchReward.new_rating);
+    if (newTier.minRating > prevTier.minRating) {
+      return { prevTier, newTier };
+    }
+    return null;
+  })();
+
+  useEffect(() => {
+    if (!promotedInfo) return;
+    const promoKey = `${state.roomToken || 'match'}:${promotedInfo.newTier.id}`;
+    if (seenPromoTokenRef.current === promoKey) return;
+    seenPromoTokenRef.current = promoKey;
+    sound.playAugmentPick('legendary');
+  }, [promotedInfo, state.roomToken]);
 
   const mjpStep = state.mjpState?.step ?? 0;
   const timerKey = `${state.round}-${mjpStep}-${state.phase}-${state.localTurn}`;
@@ -1136,6 +1179,38 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </div>
             )}
 
+            {/* Tier Promotion Celebration Banner */}
+            {promotedInfo && (
+              <div className="animate-promo-pop mt-3 w-full max-w-md rounded-2xl border-[3px] border-black bg-gradient-to-r from-[#FFD60A] via-[#FEF08A] to-[#FFD60A] px-4 py-3 text-center shadow-[4px_4px_0px_#111]">
+                <div className="text-[11px] font-black uppercase tracking-widest text-black">
+                  🎉 TIER UP! 승급 축하합니다 🎉
+                </div>
+                <div className="mt-1 flex items-center justify-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2 py-0.5 text-xs font-black ${promotedInfo.prevTier.badgeClass}`}
+                  >
+                    <span>{promotedInfo.prevTier.icon}</span>
+                    <span>{promotedInfo.prevTier.name}</span>
+                  </span>
+                  <span className="font-display text-lg text-black">→</span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2.5 py-0.5 text-sm font-black shadow-[2px_2px_0px_#111] ${promotedInfo.newTier.badgeClass}`}
+                  >
+                    <span>{promotedInfo.newTier.icon}</span>
+                    <span>{promotedInfo.newTier.name}</span>
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] font-black text-neutral-800">
+                  랭크전 승리 보상{' '}
+                  <strong>
+                    {promotedInfo.newTier.winCoins}
+                    <CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" />
+                  </strong>{' '}
+                  · 강등 보호 적용!
+                </p>
+              </div>
+            )}
+
             {/* Match Reward Settlement Card (Coins & Rating) */}
             {isRemoteLike && (rewardLoading || matchReward) && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#FFF3B0] px-4 py-2 text-xs font-black text-black shadow-[3px_3px_0px_#111] sm:text-sm">
@@ -1352,6 +1427,93 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Brawl Stars / Clash Royale Style VS Matchup Intro (Online / Ranked only) */}
+      {isRemoteLike && showMatchIntro && (
+        <div
+          className="fixed inset-0 z-[75] flex flex-col items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setShowMatchIntro(false)}
+        >
+          <div className="mb-4 rounded-full border-2 border-black bg-[#FFD60A] px-4 py-1 text-xs font-black tracking-wide text-black shadow-[3px_3px_0px_#000] sm:mb-6 sm:text-sm">
+            {isRandomMatch ? '🏆 랭크전 매칭 완료!' : '⚔️ 비공개 대전 시작!'}
+          </div>
+
+          <div className="flex w-full max-w-2xl flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
+            {/* My Player Card */}
+            {(() => {
+              const myTier =
+                leftPlayer.rating !== undefined ? getTierByRating(leftPlayer.rating) : null;
+              return (
+                <div className="animate-vs-left flex w-full max-w-[260px] flex-col items-center rounded-2xl border-[3px] border-black bg-[#EFF6FF] p-4 text-center shadow-[6px_6px_0px_#2563EB] sm:p-5">
+                  <span className="rounded-md border-2 border-black bg-[#2563EB] px-2.5 py-0.5 text-[10px] font-black text-white">
+                    ME
+                  </span>
+                  <div className="my-2.5">
+                    <HandIcon hand="rock" skinId={leftPlayer.skinId} size={64} />
+                  </div>
+                  <div className="font-display max-w-full truncate text-xl text-black sm:text-2xl">
+                    {leftPlayer.name}
+                  </div>
+                  {myTier && leftPlayer.rating !== undefined && (
+                    <div className="mt-2 flex items-center justify-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2 py-0.5 text-xs font-black ${myTier.badgeClass}`}
+                      >
+                        <span>{myTier.icon}</span>
+                        <span>{myTier.name}</span>
+                      </span>
+                      <span className="rounded-lg border-2 border-black bg-[#FFF3B0] px-2 py-0.5 font-num text-xs font-black text-black">
+                        ⭐ {leftPlayer.rating.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Center VS Slam Badge */}
+            <div className="animate-vs-slam flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-[4px] border-black bg-[#FFD60A] font-display text-3xl text-black shadow-[4px_4px_0px_#000] sm:h-20 sm:w-20 sm:text-4xl">
+              VS
+            </div>
+
+            {/* Opponent Player Card */}
+            {(() => {
+              const oppTier =
+                rightPlayer.rating !== undefined ? getTierByRating(rightPlayer.rating) : null;
+              return (
+                <div className="animate-vs-right flex w-full max-w-[260px] flex-col items-center rounded-2xl border-[3px] border-black bg-[#FEF2F2] p-4 text-center shadow-[6px_6px_0px_#FF4D4D] sm:p-5">
+                  <span className="rounded-md border-2 border-black bg-[#FF4D4D] px-2.5 py-0.5 text-[10px] font-black text-white">
+                    OPPONENT
+                  </span>
+                  <div className="my-2.5">
+                    <HandIcon hand="scissors" skinId={rightPlayer.skinId} size={64} />
+                  </div>
+                  <div className="font-display max-w-full truncate text-xl text-black sm:text-2xl">
+                    {rightPlayer.name}
+                  </div>
+                  {oppTier && rightPlayer.rating !== undefined && (
+                    <div className="mt-2 flex items-center justify-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2 py-0.5 text-xs font-black ${oppTier.badgeClass}`}
+                      >
+                        <span>{oppTier.icon}</span>
+                        <span>{oppTier.name}</span>
+                      </span>
+                      <span className="rounded-lg border-2 border-black bg-[#FFF3B0] px-2 py-0.5 font-num text-xs font-black text-black">
+                        ⭐ {rightPlayer.rating.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+
+          <p className="mt-5 text-[11px] font-bold text-white/70">
+            곧 대전이 시작됩니다... (화면을 누르면 바로 시작)
+          </p>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { HelpCircle, RefreshCw, Trophy, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { TIERS, getTierByRating } from '../data/tiers';
+import { CoinIcon } from './CoinIcon';
 import { sound } from '../utils/sound';
 
 export interface LeaderboardEntry {
@@ -216,10 +217,19 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                             {!nextTier && <span className="ml-1 font-normal">이상</span>}
                           </span>
                         </div>
-                        <span className="text-[11px] text-neutral-700">
-                          <span className="font-normal">패배</span>{' '}
-                          <span className="font-num font-black">⭐ {tier.lossRangeLabel}</span>
-                        </span>
+                        <div className="flex shrink-0 items-center gap-2 text-[11px] text-neutral-700">
+                          <span>
+                            <span className="font-normal">승</span>{' '}
+                            <span className="font-num font-black text-black">
+                              {tier.winCoins}
+                              <CoinIcon className="ml-0.5 inline-block h-3 w-3 align-middle -translate-y-[1px]" />
+                            </span>
+                          </span>
+                          <span>
+                            <span className="font-normal">패배</span>{' '}
+                            <span className="font-num font-black">⭐ {tier.lossRangeLabel}</span>
+                          </span>
+                        </div>
                       </div>
                     );
                   })}
@@ -227,7 +237,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               </div>
 
               <div className="rounded-xl border-2 border-black bg-[#FFF3B0] px-3.5 py-2.5 text-xs font-bold leading-relaxed text-neutral-800">
-                • 랭크전 1판 이상 플레이 시 TOP 50 순위 집계에 포함됩니다.
+                • <strong>강등 보호:</strong> 한 번 도달한 티어 아래로는 점수가 내려가지 않습니다.
+                <br />• 랭크전 1판 이상 플레이 시 TOP 50 순위 집계에 포함됩니다.
                 <br />• 동점일 경우 <strong>승수 → 최소 패배 → 가입순</strong>으로 순위가 결정됩니다.
               </div>
 

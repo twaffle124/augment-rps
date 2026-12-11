@@ -622,3 +622,80 @@
   );
   background-size: 100% 100%;
 }
+
+/* Matchup VS Intro & Tier Promotion Animations */
+@keyframes vsSlideLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-70px) rotate(-4deg) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(6px) rotate(0.5deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes vsSlideRight {
+  0% {
+    opacity: 0;
+    transform: translateX(70px) rotate(4deg) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-6px) rotate(-0.5deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes vsSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.9) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+@keyframes promoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-vs-left {
+  animation: vsSlideLeft 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-vs-right {
+  animation: vsSlideRight 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-vs-slam {
+  animation: vsSlam 0.45s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-promo-pop {
+  animation: promoPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

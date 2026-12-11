@@ -165,6 +165,7 @@ DECLARE
   v_coins_reward int4 := 0;
   v_daily_bonus boolean := false;
   v_rating_delta int4 := 0;
+  v_tier_floor int4 := 0;
   v_new_coins int4;
   v_new_rating int4;
   v_new_wins int4;
@@ -230,12 +231,28 @@ BEGIN
   v_new_wins := v_profile.wins;
   v_new_losses := v_profile.losses;
 
+  v_tier_floor := CASE
+    WHEN v_profile.rating >= 1500 THEN 1500
+    WHEN v_profile.rating >= 1200 THEN 1200
+    WHEN v_profile.rating >= 900 THEN 900
+    WHEN v_profile.rating >= 600 THEN 600
+    WHEN v_profile.rating >= 300 THEN 300
+    ELSE 0
+  END;
+
   IF p_mode = 'random' THEN
     IF p_is_draw THEN
       v_coins_reward := 10;
       v_rating_delta := 0;
     ELSIF p_is_win THEN
-      v_coins_reward := 30;
+      v_coins_reward := CASE
+        WHEN v_profile.rating >= 1500 THEN 50
+        WHEN v_profile.rating >= 1200 THEN 46
+        WHEN v_profile.rating >= 900 THEN 42
+        WHEN v_profile.rating >= 600 THEN 38
+        WHEN v_profile.rating >= 300 THEN 34
+        ELSE 30
+      END;
       v_rating_delta := 27 + floor(random() * 7)::int4;
       v_new_wins := v_profile.wins + 1;
     ELSE
@@ -266,7 +283,9 @@ BEGIN
   END IF;
 
   v_new_coins := GREATEST(0, v_profile.coins + v_coins_reward);
-  v_new_rating := GREATEST(0, v_profile.rating + v_rating_delta);
+  -- 강등 방지: 도달한 티어의 하한선 아래로 내려가지 않음
+  v_new_rating := GREATEST(v_tier_floor, v_profile.rating + v_rating_delta);
+  v_rating_delta := v_new_rating - v_profile.rating;
 
   INSERT INTO public.match_history (room_token, winner_id, loser_id, reward_coins)
   VALUES (

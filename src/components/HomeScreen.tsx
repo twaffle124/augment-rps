@@ -1210,7 +1210,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </h3>
                 <ul className="space-y-1.5">
                   <li>
-                    • <strong>랭크전:</strong> 승리 <strong>30<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" /> · ⭐ +27~33</strong> / 패배·무승부 <strong>10<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" /></strong> (패배 감점: 브론즈 0 · 실버 -7~13 · 골드 -17~23 · 플래티넘+ -27~33, 이탈·기권 시 <strong>0</strong><CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" />)
+                    • <strong>랭크전:</strong> 승리 <strong>30~50<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" /></strong>(티어별 차등) · <strong>⭐ +27~33</strong> / 패배·무승부 <strong>10<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" /></strong> (패배 감점: 브론즈 0 · 실버 -7~13 · 골드 -17~23 · 플래티넘+ -27~33 · 티어 강등 없음, 이탈·기권 시 <strong>0</strong><CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" />)
                   </li>
                   <li>
                     • <strong>비공개 대전:</strong> 로그인 상태에서 승리 시 <strong>10<CoinIcon className="ml-0.5 inline-block h-3.5 w-3.5 align-middle -translate-y-[1px]" /></strong> 지급 (하루 최대 5회)
