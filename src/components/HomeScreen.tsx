@@ -19,6 +19,7 @@ import {
   FileText,
   Download,
   Ticket,
+  Trophy,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
@@ -46,6 +47,7 @@ interface HomeScreenProps {
   onUpdateSettings: (next: Partial<GameSettings>) => void;
   onToggleMute: () => void;
   onOpenCodex: () => void;
+  onOpenLeaderboard: () => void;
   onOpenAuth: (reason?: string) => void;
   onSignOut: () => void;
   onRedeemCoupon: (code: string) => Promise<{ error?: string; grantedCoins?: number }>;
@@ -81,6 +83,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onUpdateSettings,
   onToggleMute,
   onOpenCodex,
+  onOpenLeaderboard,
   onOpenAuth,
   onSignOut,
   onRedeemCoupon,
@@ -226,8 +229,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col justify-between px-4 py-3 sm:px-6 sm:py-4">
-      {/* Top Utility Bar: Auth/Profile + Codex */}
-      <header className="flex items-center justify-end gap-1.5 sm:gap-2">
+      {/* Top Utility Bar: Auth/Profile + Leaderboard + Codex */}
+      <header className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
         {/* Profile / Login Area */}
         {authLoading ? (
           <span className="inline-flex h-9 items-center rounded-lg border-2 border-black bg-[#FFFDF7] px-3 text-xs font-black text-neutral-500">
@@ -314,6 +317,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span>로그인</span>
           </button>
         )}
+
+        {/* Leaderboard Button */}
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            onOpenLeaderboard();
+          }}
+          className="brutal-btn flex h-9 items-center gap-1.5 rounded-lg bg-[#FFFDF7] px-2.5 text-xs font-black sm:px-3"
+        >
+          <Trophy className="h-3.5 w-3.5 stroke-[2.6]" />
+          <span>랭킹</span>
+        </button>
 
         {/* Augment Codex Button */}
         <button

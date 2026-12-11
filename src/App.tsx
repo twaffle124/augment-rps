@@ -71,6 +71,7 @@ import { NicknameModal } from './components/NicknameModal';
 import { SkinShopModal } from './components/SkinShopModal';
 import { DailyMissionModal } from './components/DailyMissionModal';
 import { ProfileStatsModal } from './components/ProfileStatsModal';
+import { LeaderboardModal } from './components/LeaderboardModal';
 
 function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'choosing') {
@@ -138,6 +139,7 @@ export function App() {
   const [shopOpen, setShopOpen] = useState<boolean>(false);
   const [missionsOpen, setMissionsOpen] = useState<boolean>(false);
   const [statsOpen, setStatsOpen] = useState<boolean>(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState<boolean>(false);
   const [missionState, setMissionState] = useState<DailyMissionProgressState>(() =>
     loadDailyMissionState(),
   );
@@ -1858,6 +1860,7 @@ export function App() {
           onUpdateSettings={handleUpdateSettings}
           onToggleMute={handleToggleMute}
           onOpenCodex={() => setCodexOpen(true)}
+          onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onOpenAuth={handleOpenAuth}
           onSignOut={() => void handleSignOut()}
           onRedeemCoupon={auth.redeemCoupon}
@@ -2049,6 +2052,13 @@ export function App() {
           stats={playerStats}
           profile={auth.profile}
           onClose={() => setStatsOpen(false)}
+        />
+      )}
+
+      {leaderboardOpen && (
+        <LeaderboardModal
+          isLoggedIn={Boolean(auth.user)}
+          onClose={() => setLeaderboardOpen(false)}
         />
       )}
 

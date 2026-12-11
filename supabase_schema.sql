@@ -992,9 +992,88 @@ $$;
 GRANT EXECUTE ON FUNCTION public.delete_my_account() TO authenticated;
 
 -- ============================================================
+-- SECURITY RPC 8: get_leaderboard (공개 랭킹 TOP 50 + 내 순위)
+-- - 닉네임과 레이팅만 공개 (승/패·코인·UUID 등 비공개)
+-- - 조건: 랭크전 최소 1판 이상 플레이
+-- - 정렬: rating DESC, wins DESC, losses ASC, created_at ASC
+-- - 비로그인(anon)도 열람 가능
+-- ============================================================
+CREATE INDEX IF NOT EXISTS idx_profiles_leaderboard
+  ON public.profiles (rating DESC, wins DESC, losses ASC, created_at ASC);
+
+CREATE OR REPLACE FUNCTION public.get_leaderboard(
+  p_limit int4 DEFAULT 50
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_limit int4 := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
+  v_entries jsonb;
+  v_my_entry jsonb;
+  v_total_ranked int4;
+BEGIN
+  WITH ranked AS (
+    SELECT
+      p.id,
+      p.nickname,
+      p.rating,
+      ROW_NUMBER() OVER (
+        ORDER BY p.rating DESC, p.wins DESC, p.losses ASC, p.created_at ASC
+      )::int4 AS rank
+    FROM public.profiles p
+    WHERE (p.wins + p.losses) >= 1
+       OR COALESCE((p.stats->>'matchesPlayed')::int4, 0) >= 1
+  )
+  SELECT
+    (SELECT count(*)::int4 FROM ranked),
+    COALESCE(
+      (
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'rank', r.rank,
+            'nickname', r.nickname,
+            'rating', r.rating,
+            'is_me', (v_uid IS NOT NULL AND r.id = v_uid)
+          )
+          ORDER BY r.rank ASC
+        )
+        FROM (SELECT * FROM ranked ORDER BY rank ASC LIMIT v_limit) r
+      ),
+      '[]'::jsonb
+    ),
+    CASE
+      WHEN v_uid IS NULL THEN NULL
+      ELSE (
+        SELECT jsonb_build_object(
+          'rank', r.rank,
+          'nickname', r.nickname,
+          'rating', r.rating,
+          'is_me', true
+        )
+        FROM ranked r
+        WHERE r.id = v_uid
+      )
+    END
+  INTO v_total_ranked, v_entries, v_my_entry;
+
+  RETURN jsonb_build_object(
+    'entries', COALESCE(v_entries, '[]'::jsonb),
+    'total_ranked', COALESCE(v_total_ranked, 0),
+    'my_entry', v_my_entry
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_leaderboard(int4) TO anon, authenticated;
+
+-- ============================================================
 -- TABLE GRANTS (Least-privilege API role permissions)
 -- ============================================================
-GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
 
 -- Revoke broad permissions first so re-running this script tightens existing grants
 REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
