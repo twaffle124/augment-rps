@@ -74,6 +74,48 @@ import { DailyMissionModal } from './components/DailyMissionModal';
 import { ProfileStatsModal } from './components/ProfileStatsModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
 
+const ACTIVE_RANKED_MATCH_KEY = 'augrps_active_ranked_match_v1';
+
+interface ActiveRankedMatchSnapshot {
+  roomToken: string;
+  userId: string;
+  savedAt: number;
+}
+
+function saveActiveRankedMatch(snapshot: ActiveRankedMatchSnapshot): void {
+  try {
+    localStorage.setItem(ACTIVE_RANKED_MATCH_KEY, JSON.stringify(snapshot));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadActiveRankedMatch(): ActiveRankedMatchSnapshot | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_RANKED_MATCH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ActiveRankedMatchSnapshot>;
+    if (typeof parsed.roomToken === 'string' && typeof parsed.userId === 'string') {
+      return {
+        roomToken: parsed.roomToken,
+        userId: parsed.userId,
+        savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now(),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function clearActiveRankedMatch(): void {
+  try {
+    localStorage.removeItem(ACTIVE_RANKED_MATCH_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'choosing') {
     return {
@@ -391,6 +433,83 @@ export function App() {
     };
   }, [auth.user, auth.syncPlayerProgressKeepalive]);
 
+  // Track active ranked match in localStorage so mid-match refresh/tab-close cannot dodge rating loss
+  useEffect(() => {
+    const isRanked = mode === 'random' || mode === 'ai_random';
+    if (
+      isRanked &&
+      screen === 'battle' &&
+      matchState &&
+      matchState.phase !== 'game_over' &&
+      auth.user?.id &&
+      matchState.roomToken
+    ) {
+      saveActiveRankedMatch({
+        roomToken: matchState.roomToken,
+        userId: auth.user.id,
+        savedAt: Date.now(),
+      });
+    } else if (matchState?.phase === 'game_over') {
+      clearActiveRankedMatch();
+    }
+  }, [mode, screen, matchState?.phase, matchState?.roomToken, auth.user?.id]);
+
+  // On desktop refresh/tab-close during an active ranked match, send FORFEIT and keepalive rating penalty
+  // (Intentionally uses beforeunload only, NOT pagehide/visibilitychange, so mobile app switching is never penalized)
+  useEffect(() => {
+    const isRanked = mode === 'random' || mode === 'ai_random';
+    if (
+      !isRanked ||
+      screen !== 'battle' ||
+      !matchState ||
+      matchState.phase === 'game_over' ||
+      !auth.user ||
+      !matchState.roomToken
+    ) {
+      return;
+    }
+    const token = matchState.roomToken;
+    const handleRankedBeforeUnload = () => {
+      if (modeRef.current === 'random') {
+        peerRef.current?.send({ type: 'FORFEIT', slot: mySlotRef.current });
+      }
+      if (!claimedTokensRef.current.has(token)) {
+        auth.claimMatchRewardKeepalive(token, false, true, 'random', false);
+      }
+    };
+    window.addEventListener('beforeunload', handleRankedBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleRankedBeforeUnload);
+    };
+  }, [
+    mode,
+    screen,
+    matchState?.phase,
+    matchState?.roomToken,
+    auth.user,
+    auth.claimMatchRewardKeepalive,
+  ]);
+
+  // On boot (home screen), settle any abandoned ranked match left over from a refresh/close
+  useEffect(() => {
+    if (screen !== 'home' || !auth.user || !auth.profile) return;
+    const saved = loadActiveRankedMatch();
+    if (!saved) return;
+    if (saved.userId !== auth.user.id) {
+      clearActiveRankedMatch();
+      return;
+    }
+    clearActiveRankedMatch();
+    if (claimedTokensRef.current.has(saved.roomToken)) return;
+    claimedTokensRef.current.add(saved.roomToken);
+    setRandomMatchNotice('이전 랭크전 진행 중 새로고침/이탈이 감지되어 기권 패배 처리되었습니다.');
+    void auth.claimMatchReward(saved.roomToken, false, true, 'random', false).then((res) => {
+      if (!res || res.already_claimed) {
+        void auth.refreshProfile();
+      }
+    });
+  }, [screen, auth.user, auth.profile, auth.claimMatchReward, auth.refreshProfile]);
+
   // Track daily mission & player stats on each resolved round (Ranked mode only)
   useEffect(() => {
     if (mode !== 'random' && mode !== 'ai_random') return;
@@ -692,18 +811,23 @@ export function App() {
     hostTryResolveRound,
   ]);
 
-  // Online Guest sync recovery + PING/PONG health check & auto-rejoin on app resume
+  // Online P2P sync recovery + PING/PONG health check & auto-rejoin on mobile app resume / network recovery
   useEffect(() => {
     if (!isP2PMode || screen !== 'battle' || !matchState) return;
 
-    const verifyAndRecoverGuest = () => {
+    const verifyAndRecoverPeer = () => {
       const peer = peerRef.current;
       if (!peer) return;
       peer.ensureAlive();
-      if (mySlotRef.current !== 'p2') return;
+      if (mySlotRef.current !== 'p2') {
+        if (!peer.isConnected()) {
+          peer.retryReconnect();
+        }
+        return;
+      }
 
       if (!peer.isConnected()) {
-        peer.reconnectGuest();
+        peer.retryReconnect();
         return;
       }
 
@@ -713,19 +837,25 @@ export function App() {
 
       window.setTimeout(() => {
         if (lastPongRef.current < pingSentAt && peerRef.current === peer) {
-          peer.reconnectGuest();
+          peer.retryReconnect();
         }
       }, 1500);
     };
 
     const handleResume = () => {
       if (document.visibilityState === 'visible' || document.hasFocus()) {
-        verifyAndRecoverGuest();
+        verifyAndRecoverPeer();
       }
+    };
+
+    const handleOnline = () => {
+      verifyAndRecoverPeer();
     };
 
     document.addEventListener('visibilitychange', handleResume);
     window.addEventListener('focus', handleResume);
+    window.addEventListener('pageshow', handleResume);
+    window.addEventListener('online', handleOnline);
 
     let pollTimer: number | null = null;
     if (
@@ -736,7 +866,7 @@ export function App() {
     ) {
       pollTimer = window.setInterval(() => {
         if (!peerRef.current?.isConnected()) {
-          peerRef.current?.reconnectGuest();
+          peerRef.current?.retryReconnect();
         } else {
           peerRef.current?.send({ type: 'REQUEST_SYNC' });
         }
@@ -746,6 +876,8 @@ export function App() {
     return () => {
       document.removeEventListener('visibilitychange', handleResume);
       window.removeEventListener('focus', handleResume);
+      window.removeEventListener('pageshow', handleResume);
+      window.removeEventListener('online', handleOnline);
       if (pollTimer !== null) window.clearInterval(pollTimer);
     };
   }, [
@@ -1540,12 +1672,14 @@ export function App() {
   };
 
   const handleExitBattle = () => {
+    clearActiveRankedMatch();
     cleanupPeer();
     updateMatchState(null);
     setScreen('home');
   };
 
   const handleForfeitExit = () => {
+    clearActiveRankedMatch();
     const cur = stateRef.current;
     const curMode = modeRef.current;
     const slot = mySlotRef.current;
@@ -1948,6 +2082,7 @@ export function App() {
           onOpenCodex={() => setCodexOpen(true)}
           onExit={handleExitBattle}
           onForfeitExit={handleForfeitExit}
+          onRetryReconnect={() => peerRef.current?.retryReconnect()}
           onPickAugment={handlePickAugment}
           onRerollAugment={handleRerollAugment}
           onSendBluff={handleSendBluff}

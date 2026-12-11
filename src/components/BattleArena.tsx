@@ -51,6 +51,7 @@ interface BattleArenaProps {
   onOpenCodex: () => void;
   onExit: () => void;
   onForfeitExit: () => void;
+  onRetryReconnect?: () => void;
   onPickAugment: (slot: PlayerSlot, augmentId: string, isTimeout?: boolean) => void;
   onRerollAugment: (slot: PlayerSlot) => void;
   onSendBluff: (slot: PlayerSlot, hand: HandType) => void;
@@ -80,6 +81,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   onOpenCodex,
   onExit,
   onForfeitExit,
+  onRetryReconnect,
   onPickAugment,
   onRerollAugment,
   onSendBluff,
@@ -643,20 +645,35 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       </header>
 
-      {/* Disconnect Banner (shown during active match; on game_over it's integrated below) */}
+      {/* Disconnect / Auto-Reconnect Banner (shown during active match; on game_over it's integrated below) */}
       {disconnectedNotice && state.phase !== 'game_over' && (
-        <div className="relative z-[60] mb-3 flex items-center justify-between gap-3 rounded-xl border-[3px] border-black bg-[#FF4D4D] px-4 py-3 text-white shadow-[4px_4px_0px_#111]">
-          <div className="flex items-center gap-2 text-sm font-black">
+        <div className="relative z-[60] mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-[3px] border-black bg-[#FF9F1C] px-3.5 py-2.5 text-black shadow-[4px_4px_0px_#111]">
+          <div className="flex items-center gap-2 text-xs font-black sm:text-sm">
             <ShieldAlert className="h-5 w-5 shrink-0" />
-            <span>상대방과의 P2P 연결이 끊어졌습니다.</span>
+            <span>연결이 잠시 끊어졌습니다. 자동 재연결 시도 중...</span>
           </div>
-          <button
-            type="button"
-            onClick={onExit}
-            className="brutal-btn rounded-lg bg-[#FFFDF7] px-3 py-1 text-xs font-black text-black"
-          >
-            홈으로
-          </button>
+          <div className="flex items-center gap-2">
+            {onRetryReconnect && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onRetryReconnect();
+                }}
+                className="brutal-btn flex items-center gap-1 rounded-lg bg-[#FFD60A] px-2.5 py-1 text-xs font-black text-black"
+              >
+                <RotateCcw className="h-3.5 w-3.5 stroke-[2.5]" />
+                재연결
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onExit}
+              className="brutal-btn rounded-lg bg-[#FFFDF7] px-2.5 py-1 text-xs font-black text-black"
+            >
+              홈으로
+            </button>
+          </div>
         </div>
       )}
 

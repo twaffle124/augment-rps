@@ -660,6 +660,40 @@ export function useAuth() {
     }
   }, [user, accessToken]);
 
+  const claimMatchRewardKeepalive = useCallback(
+    (
+      roomToken: string,
+      isWin: boolean,
+      isAfkLoss: boolean,
+      mode: 'random' | 'friend',
+      isDraw = false,
+    ) => {
+      if (!user || !accessToken || !supabaseUrl || !supabaseAnonKey) return;
+      try {
+        const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/claim_match_reward`;
+        void fetch(endpoint, {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            apikey: supabaseAnonKey,
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            p_room_token: roomToken,
+            p_is_win: isWin,
+            p_is_afk_loss: isAfkLoss,
+            p_mode: mode,
+            p_is_draw: isDraw,
+          }),
+        }).catch(() => {});
+      } catch {
+        // ignore unload errors
+      }
+    },
+    [user, accessToken],
+  );
+
   const redeemCoupon = useCallback(
     async (code: string): Promise<{ error?: string; grantedCoins?: number }> => {
       if (!supabase || !user || !profile) return { error: '로그인 후 쿠폰을 등록할 수 있습니다.' };
@@ -768,6 +802,7 @@ export function useAuth() {
     buyEmote,
     equipEmotes,
     claimMatchReward,
+    claimMatchRewardKeepalive,
     claimDailyMission,
     fetchClaimedMissionsToday,
     claimAchievement,

@@ -28,9 +28,30 @@ export class PeerSession {
   private matchedPeerId: string | null = null;
   private hasEverConnected = false;
   private reconnecting = false;
+  private reconnectLoopTimer: number | null = null;
+  private reconnectAttempts = 0;
 
   constructor(callbacks: PeerCallbacks) {
     this.callbacks = callbacks;
+  }
+
+  private clearReconnectLoop(): void {
+    if (this.reconnectLoopTimer !== null) {
+      window.clearInterval(this.reconnectLoopTimer);
+      this.reconnectLoopTimer = null;
+    }
+    this.reconnectAttempts = 0;
+  }
+
+  private attachSignalingAutoRecover(peer: Peer): void {
+    peer.on('disconnected', () => {
+      if (this.destroyed || this.peer !== peer || peer.destroyed) return;
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        window.setTimeout(() => {
+          this.ensureAlive();
+        }, 600);
+      }
+    });
   }
 
   public createRoom(attempt = 0): void {
@@ -44,6 +65,7 @@ export class PeerSession {
       debug: 0,
     });
     this.peer = peer;
+    this.attachSignalingAutoRecover(peer);
 
     peer.on('open', () => {
       if (this.destroyed) return;
@@ -82,6 +104,7 @@ export class PeerSession {
       debug: 0,
     });
     this.peer = peer;
+    this.attachSignalingAutoRecover(peer);
 
     const targetId = `${ROOM_PREFIX}${sanitized}`;
     this.targetPeerId = targetId;
@@ -130,6 +153,7 @@ export class PeerSession {
 
     const peer = new Peer(customPeerId, { debug: 0 });
     this.peer = peer;
+    this.attachSignalingAutoRecover(peer);
 
     peer.on('open', (id) => {
       if (this.destroyed) return;
@@ -191,6 +215,37 @@ export class PeerSession {
         // ignore
       }
     }
+  }
+
+  public retryReconnect(): void {
+    if (this.destroyed) return;
+    this.ensureAlive();
+    if (this.role === 'guest') {
+      this.reconnecting = false;
+      this.reconnectGuest();
+    }
+  }
+
+  private startGuestAutoReconnectLoop(): void {
+    if (this.destroyed || this.role !== 'guest' || !this.hasEverConnected) return;
+    if (this.reconnectLoopTimer !== null) return;
+    this.reconnectAttempts = 0;
+    this.reconnectLoopTimer = window.setInterval(() => {
+      if (this.destroyed || this.isConnected()) {
+        this.clearReconnectLoop();
+        return;
+      }
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
+      this.reconnectAttempts += 1;
+      if (this.reconnectAttempts > 12) {
+        this.clearReconnectLoop();
+        return;
+      }
+      this.reconnecting = false;
+      this.reconnectGuest();
+    }, 2200);
   }
 
   /**
@@ -256,6 +311,8 @@ export class PeerSession {
     conn.on('open', () => {
       if (this.destroyed || this.conn !== conn) return;
       this.hasEverConnected = true;
+      this.reconnecting = false;
+      this.clearReconnectLoop();
       onOpenHook?.();
       this.flushOutbox();
       if (isReconnect) {
@@ -280,6 +337,10 @@ export class PeerSession {
     conn.on('close', () => {
       if (this.destroyed || this.conn !== conn) return;
       this.callbacks.onDisconnected();
+      if (this.role === 'guest' && this.hasEverConnected) {
+        this.reconnectGuest();
+        this.startGuestAutoReconnectLoop();
+      }
     });
 
     conn.on('error', () => {
@@ -323,6 +384,7 @@ export class PeerSession {
 
   public destroy(): void {
     this.destroyed = true;
+    this.clearReconnectLoop();
     this.pendingOutbox = [];
     try {
       this.conn?.close();
