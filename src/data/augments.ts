@@ -294,8 +294,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'REVENGE',
     tier: 'epic',
     icon: '🗡️',
-    shortTag: '패배 후 승 +10',
-    description: '직전 라운드에서 패배한 다음 라운드에 승리 시 피해량이 10 증가합니다.',
+    shortTag: '패배 후 승 +11',
+    description: '직전 라운드에서 패배한 다음 라운드에 승리 시 피해량이 11 증가합니다.',
   },
   {
     id: 'butterfly_effect',

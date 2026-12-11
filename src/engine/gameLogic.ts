@@ -879,11 +879,11 @@ export function resolveRound(
       breakdown.push({ icon: '🐶', label: '언더독 (체력 열세)', value: '+8', accent: 'yellow' });
     }
 
-    // 7h) 복수극: 직전 라운드 패배 직후 승리 시 +10
+    // 7h) 복수극: 직전 라운드 패배 직후 승리 시 +11
     if (attacker.augments.includes('revenge') && attackerPrevLost) {
       markTriggered(attackerSlot, 'revenge');
-      dmg += 10;
-      breakdown.push({ icon: '🗡️', label: '복수극 (패배 후 반격)', value: '+10', accent: 'red' });
+      dmg += 11;
+      breakdown.push({ icon: '🗡️', label: '복수극 (패배 후 반격)', value: '+11', accent: 'red' });
     }
 
     // 7i) 나비효과: 승리할 때마다 영구 +5 누적
