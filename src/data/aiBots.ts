@@ -93,7 +93,6 @@ const AUGMENT_PRIORITY: Record<string, number> = {
   crazy_lucky_punch: 86,
   butterfly_effect: 82,
   revenge: 78,
-  gambler: 74,
   copycat: 68,
   underdog: 66,
   executioner: 64,

@@ -168,7 +168,7 @@ export const AUGMENTS: AugmentDef[] = [
     description: '직전 라운드와 다른 패를 내서 승리 시 피해량이 6 증가합니다.',
   },
 
-  // ================= 희귀 / RARE (9종) =================
+  // ================= 희귀 / RARE (8종) =================
   {
     id: 'lucky_punch',
     name: '럭키 펀치',
@@ -240,15 +240,6 @@ export const AUGMENTS: AugmentDef[] = [
     icon: '🐶',
     shortTag: '체력 열세 +8',
     description: '내 체력이 상대보다 낮을 때 승리 시 피해량이 8 증가합니다.',
-  },
-  {
-    id: 'gambler',
-    name: '도박꾼',
-    enName: 'GAMBLER',
-    tier: 'rare',
-    icon: '🎲',
-    shortTag: '승 +10 / 패 -5',
-    description: '승리 시 피해량이 10 증가하지만, 패배 시 받는 피해량도 5 증가합니다.',
   },
 
   // ================= 영웅 / EPIC (7종) =================

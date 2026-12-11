@@ -879,13 +879,6 @@ export function resolveRound(
       breakdown.push({ icon: '🐶', label: '언더독 (체력 열세)', value: '+8', accent: 'yellow' });
     }
 
-    // 7g) 도박꾼 (공격): 승리 시 +10
-    if (attacker.augments.includes('gambler')) {
-      markTriggered(attackerSlot, 'gambler');
-      dmg += 10;
-      breakdown.push({ icon: '🎲', label: '도박꾼 (승리 보너스)', value: '+10', accent: 'purple' });
-    }
-
     // 7h) 복수극: 직전 라운드 패배 직후 승리 시 +13
     if (attacker.augments.includes('revenge') && attackerPrevLost) {
       markTriggered(attackerSlot, 'revenge');
@@ -940,18 +933,6 @@ export function resolveRound(
         subtitle: `${attacker.name} 역전의 일격 (${dmg} 피해량)!`,
         theme: 'red',
       };
-    }
-
-    // 9b) 도박꾼 (방어 패널티): 패배 시 받는 피해량 +5
-    if (defender.augments.includes('gambler')) {
-      markTriggered(defenderSlot, 'gambler');
-      dmg += 5;
-      breakdown.push({
-        icon: '🎲',
-        label: `${defender.name} 도박꾼 (패배 리스크)`,
-        value: '+5',
-        accent: 'red',
-      });
     }
 
     // 10) 단단한 방패: 패배 시 받는 피해량 -6 (최소 4)
