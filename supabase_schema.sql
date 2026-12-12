@@ -24,12 +24,15 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS daily_friend_reward_date date NULL,
   ADD COLUMN IF NOT EXISTS daily_friend_reward_count int4 NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS daily_ranked_reward_date date NULL,
+  ADD COLUMN IF NOT EXISTS daily_ranked_reward_count int4 NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS equipped_bg text NOT NULL DEFAULT 'default_cream',
   ADD COLUMN IF NOT EXISTS owned_bgs text[] NOT NULL DEFAULT ARRAY['default_cream']::text[],
   ADD COLUMN IF NOT EXISTS stats jsonb NOT NULL DEFAULT '{}'::jsonb,
   ADD COLUMN IF NOT EXISTS daily_mission_progress jsonb NOT NULL DEFAULT '{}'::jsonb,
   ADD COLUMN IF NOT EXISTS owned_emotes text[] NOT NULL DEFAULT ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[],
-  ADD COLUMN IF NOT EXISTS equipped_emotes text[] NOT NULL DEFAULT ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[];
+  ADD COLUMN IF NOT EXISTS equipped_emotes text[] NOT NULL DEFAULT ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[],
+  ADD COLUMN IF NOT EXISTS xmas_event_state jsonb NOT NULL DEFAULT '{}'::jsonb;
 
 -- 2. MATCHMAKING QUEUE TABLE
 CREATE TABLE IF NOT EXISTS public.matchmaking_queue (
@@ -89,9 +92,16 @@ CREATE POLICY "profiles_insert_own"
     AND owned_skins = ARRAY['default']::text[]
     AND equipped_bg = 'default_cream'
     AND owned_bgs = ARRAY['default_cream']::text[]
+    AND owned_emotes = ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[]
+    AND equipped_emotes = ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[]
+    AND stats = '{}'::jsonb
+    AND daily_mission_progress = '{}'::jsonb
+    AND xmas_event_state = '{}'::jsonb
     AND last_daily_bonus_at IS NULL
     AND daily_friend_reward_date IS NULL
     AND daily_friend_reward_count = 0
+    AND daily_ranked_reward_date IS NULL
+    AND daily_ranked_reward_count = 0
   );
 
 -- Allow authenticated users to update ONLY equipped_skin / equipped_bg (enforced by column-level GRANT below)
@@ -177,6 +187,8 @@ DECLARE
   v_next_daily_date date;
   v_friend_date date;
   v_friend_count int4;
+  v_ranked_date date;
+  v_ranked_count int4;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Unauthorized: login required';
@@ -210,12 +222,12 @@ BEGIN
     );
   END IF;
 
-  -- Server-side anti-farming cooldown (20s minimum interval between match reward claims)
+  -- Server-side anti-farming cooldown (40s minimum interval; never bypasses forfeit penalties)
   SELECT max(created_at) INTO v_last_claim
   FROM public.match_history
   WHERE winner_id = v_uid OR loser_id = v_uid;
 
-  IF v_last_claim IS NOT NULL AND v_last_claim > now() - interval '20 seconds' THEN
+  IF NOT p_is_afk_loss AND v_last_claim IS NOT NULL AND v_last_claim > now() - interval '40 seconds' THEN
     RETURN jsonb_build_object(
       'already_claimed', true,
       'granted_coins', 0,
@@ -231,6 +243,11 @@ BEGIN
   v_friend_count := CASE
     WHEN v_profile.daily_friend_reward_date IS DISTINCT FROM v_today THEN 0
     ELSE COALESCE(v_profile.daily_friend_reward_count, 0)
+  END;
+  v_ranked_date := v_profile.daily_ranked_reward_date;
+  v_ranked_count := CASE
+    WHEN v_profile.daily_ranked_reward_date IS DISTINCT FROM v_today THEN 0
+    ELSE COALESCE(v_profile.daily_ranked_reward_count, 0)
   END;
   v_new_wins := v_profile.wins;
   v_new_losses := v_profile.losses;
@@ -273,6 +290,15 @@ BEGIN
       END;
       v_new_losses := v_profile.losses + 1;
     END IF;
+    -- 일일 랭크 코인 보상 상한: 하루 30판 (랭크 점수/승패는 무제한)
+    IF v_coins_reward > 0 THEN
+      IF v_ranked_count < 30 THEN
+        v_ranked_date := v_today;
+        v_ranked_count := v_ranked_count + 1;
+      ELSE
+        v_coins_reward := 0;
+      END IF;
+    END IF;
   ELSIF p_mode = 'friend' THEN
     IF p_is_win AND NOT p_is_draw AND v_friend_count < 5 THEN
       v_coins_reward := 10;
@@ -308,6 +334,8 @@ BEGIN
     last_daily_bonus_at = v_next_daily_date,
     daily_friend_reward_date = v_friend_date,
     daily_friend_reward_count = v_friend_count,
+    daily_ranked_reward_date = v_ranked_date,
+    daily_ranked_reward_count = v_ranked_count,
     xmas_event_state = CASE
       WHEN p_mode = 'random' AND p_is_win AND NOT p_is_draw AND v_today <= DATE '2026-12-25' THEN
         jsonb_set(
@@ -410,7 +438,13 @@ BEGIN
   UPDATE public.profiles
   SET
     coins = v_new_coins,
-    owned_skins = v_new_skins
+    owned_skins = v_new_skins,
+    stats = jsonb_set(
+      COALESCE(v_profile.stats, '{}'::jsonb),
+      '{coinsSpent}',
+      to_jsonb(COALESCE((v_profile.stats->>'coinsSpent')::int4, 0) + v_expected_price),
+      true
+    )
   WHERE id = v_uid;
 
   RETURN jsonb_build_object(
@@ -498,7 +532,13 @@ BEGIN
   UPDATE public.profiles
   SET
     coins = v_new_coins,
-    owned_bgs = v_new_bgs
+    owned_bgs = v_new_bgs,
+    stats = jsonb_set(
+      COALESCE(v_profile.stats, '{}'::jsonb),
+      '{coinsSpent}',
+      to_jsonb(COALESCE((v_profile.stats->>'coinsSpent')::int4, 0) + v_expected_price),
+      true
+    )
   WHERE id = v_uid;
 
   RETURN jsonb_build_object(
@@ -548,6 +588,8 @@ DECLARE
   v_today date := (now() AT TIME ZONE 'Asia/Seoul')::date;
   v_req_date date;
   v_expected_reward int4;
+  v_expected_target int4;
+  v_cur_progress int4;
   v_profile public.profiles%ROWTYPE;
   v_claimed_today int4;
   v_new_coins int4;
@@ -561,7 +603,7 @@ BEGIN
     RAISE EXCEPTION '오늘 날짜의 일일 미션만 수령할 수 있습니다.';
   END IF;
 
-  -- Server-side daily mission catalog validation
+  -- Server-side daily mission catalog & target validation
   v_expected_reward := CASE p_mission_id
     WHEN 'rock_round_wins' THEN 30
     WHEN 'scissors_round_wins' THEN 30
@@ -572,7 +614,17 @@ BEGIN
     ELSE NULL
   END;
 
-  IF v_expected_reward IS NULL THEN
+  v_expected_target := CASE p_mission_id
+    WHEN 'rock_round_wins' THEN 3
+    WHEN 'scissors_round_wins' THEN 3
+    WHEN 'paper_round_wins' THEN 3
+    WHEN 'play_rounds' THEN 10
+    WHEN 'match_wins' THEN 2
+    WHEN 'play_matches' THEN 3
+    ELSE NULL
+  END;
+
+  IF v_expected_reward IS NULL OR v_expected_target IS NULL THEN
     RAISE EXCEPTION 'Invalid mission id: %', p_mission_id;
   END IF;
 
@@ -588,6 +640,16 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  IF COALESCE(v_profile.daily_mission_progress->>'date', '') = to_char(v_today, 'YYYY-MM-DD') THEN
+    v_cur_progress := COALESCE((v_profile.daily_mission_progress->'progress'->>p_mission_id)::int4, 0);
+  ELSE
+    v_cur_progress := 0;
+  END IF;
+
+  IF v_cur_progress < v_expected_target THEN
+    RAISE EXCEPTION '아직 일일 미션 목표를 달성하지 못했습니다.';
   END IF;
 
   IF EXISTS (
@@ -659,6 +721,10 @@ AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_expected_reward int4;
+  v_req_target int4;
+  v_cur_progress int4;
+  v_owned_value int4 := 0;
+  v_item_id text;
   v_profile public.profiles%ROWTYPE;
   v_new_coins int4;
 BEGIN
@@ -715,6 +781,75 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  -- Server-side achievement completion verification
+  v_req_target := split_part(p_achievement_id, '_', 2)::int4;
+  IF p_achievement_id LIKE 'wins_%' THEN
+    v_cur_progress := COALESCE(v_profile.wins, 0);
+  ELSIF p_achievement_id LIKE 'rounds_%' THEN
+    v_cur_progress := COALESCE((v_profile.stats->>'roundsPlayed')::int4, 0);
+  ELSIF p_achievement_id LIKE 'streak_%' THEN
+    v_cur_progress := COALESCE((v_profile.stats->>'bestStreak')::int4, 0);
+  ELSIF p_achievement_id LIKE 'rock_%' THEN
+    v_cur_progress := COALESCE((v_profile.stats->'handWon'->>'rock')::int4, 0);
+  ELSIF p_achievement_id LIKE 'scissors_%' THEN
+    v_cur_progress := COALESCE((v_profile.stats->'handWon'->>'scissors')::int4, 0);
+  ELSIF p_achievement_id LIKE 'paper_%' THEN
+    v_cur_progress := COALESCE((v_profile.stats->'handWon'->>'paper')::int4, 0);
+  ELSIF p_achievement_id LIKE 'spent_%' THEN
+    FOREACH v_item_id IN ARRAY COALESCE(v_profile.owned_skins, ARRAY[]::text[])
+    LOOP
+      v_owned_value := v_owned_value + CASE v_item_id
+        WHEN 'neon_cyber' THEN 300
+        WHEN 'retro_pixel' THEN 300
+        WHEN 'crystal_ice' THEN 700
+        WHEN 'lava_magma' THEN 700
+        WHEN 'golden_gauntlet' THEN 1500
+        ELSE 0
+      END;
+    END LOOP;
+    FOREACH v_item_id IN ARRAY COALESCE(v_profile.owned_bgs, ARRAY[]::text[])
+    LOOP
+      v_owned_value := v_owned_value + CASE v_item_id
+        WHEN 'blueprint_grid' THEN 300
+        WHEN 'retro_stripe' THEN 300
+        WHEN 'checker_duel' THEN 300
+        WHEN 'comic_halftone' THEN 300
+        WHEN 'mint_breeze' THEN 300
+        WHEN 'casino_felt' THEN 600
+        WHEN 'arctic_frost' THEN 600
+        WHEN 'sunset_coral' THEN 600
+        WHEN 'botanical_sage' THEN 600
+        WHEN 'indigo_wave' THEN 600
+        WHEN 'volcanic_ember' THEN 1000
+        WHEN 'golden_luxury' THEN 1000
+        WHEN 'matrix_code' THEN 1000
+        WHEN 'obsidian_royal' THEN 1000
+        WHEN 'midnight_neon' THEN 1500
+        WHEN 'cosmic_aurora' THEN 1500
+        WHEN 'prism_holo' THEN 1500
+        ELSE 0
+      END;
+    END LOOP;
+    FOREACH v_item_id IN ARRAY COALESCE(v_profile.owned_emotes, ARRAY[]::text[])
+    LOOP
+      IF v_item_id = ANY(ARRAY[
+        'cool', 'thinking', 'pray', 'fire', 'skull', 'crown', 'salute', 'party',
+        'cry', 'devil', 'clown', 'heart_hands', 'melting', 'eyes', 'mind_blown',
+        'nails', 'sleep', 'money', 'pleading', 'zipper', 'peek', 'clap',
+        'victory', 'crossed', 'bomb', 'cold'
+      ]::text[]) THEN
+        v_owned_value := v_owned_value + 200;
+      END IF;
+    END LOOP;
+    v_cur_progress := GREATEST(COALESCE((v_profile.stats->>'coinsSpent')::int4, 0), v_owned_value);
+  ELSE
+    v_cur_progress := 0;
+  END IF;
+
+  IF v_cur_progress < v_req_target THEN
+    RAISE EXCEPTION '아직 업적 달성 조건을 충족하지 못했습니다.';
   END IF;
 
   IF EXISTS (
@@ -787,6 +922,17 @@ DECLARE
   v_cur_best_streak int4;
   v_delta_best_streak int4;
   v_delta_matches int4;
+  v_valid_augments text[] := ARRAY[
+    'stronger_rock', 'stronger_scissors', 'stronger_paper', 'sturdy_shield',
+    'first_aid', 'mind_games', 'power_scouter', 'adrenaline', 'flexible_mind',
+    'lucky_punch', 'vampire', 'fever_time', 'now_for_real', 'telepathy',
+    'copycat', 'executioner', 'underdog', 'fair_play', 'reroll_again',
+    'thorns_armor', 'play_it_again', 'bored_quit', 'catch_breath',
+    'angry_berserker', 'revenge', 'butterfly_effect', 'blood_pact',
+    'last_spark', 'insane_shield', 'muk_jji_ppa', 'thief',
+    'crazy_lucky_punch', 'solid_basics', 'alchemy'
+  ]::text[];
+  v_aug_loop_count int4 := 0;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Unauthorized: login required';
@@ -812,6 +958,11 @@ BEGIN
     v_delta_augs := COALESCE(p_stats_delta->'augmentStats', '{}'::jsonb);
     FOR v_aug_key, v_aug_val IN SELECT key, value FROM jsonb_each(v_delta_augs)
     LOOP
+      EXIT WHEN v_aug_loop_count >= 15;
+      IF NOT (v_aug_key = ANY(v_valid_augments)) THEN
+        CONTINUE;
+      END IF;
+      v_aug_loop_count := v_aug_loop_count + 1;
       v_cur_aug := COALESCE(v_cur_augs->v_aug_key, '{"picks":0,"wins":0}'::jsonb);
       v_cur_augs := jsonb_set(
         v_cur_augs,
@@ -855,7 +1006,7 @@ BEGIN
       'phoenixRevives', COALESCE((v_cur_stats->>'phoenixRevives')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'phoenixRevives')::int4, 0))),
       'phoenixComebackWins', COALESCE((v_cur_stats->>'phoenixComebackWins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'phoenixComebackWins')::int4, 0))),
       'flawlessWins', COALESCE((v_cur_stats->>'flawlessWins')::int4, 0) + LEAST(20, GREATEST(0, COALESCE((p_stats_delta->>'flawlessWins')::int4, 0))),
-      'coinsSpent', COALESCE((v_cur_stats->>'coinsSpent')::int4, 0) + LEAST(10000, GREATEST(0, COALESCE((p_stats_delta->>'coinsSpent')::int4, 0)))
+      'coinsSpent', COALESCE((v_cur_stats->>'coinsSpent')::int4, 0)
     );
   ELSE
     v_next_stats := v_cur_stats;
@@ -1182,7 +1333,13 @@ BEGIN
   UPDATE public.profiles
   SET
     coins = v_new_coins,
-    owned_emotes = v_new_emotes
+    owned_emotes = v_new_emotes,
+    stats = jsonb_set(
+      COALESCE(v_profile.stats, '{}'::jsonb),
+      '{coinsSpent}',
+      to_jsonb(COALESCE((v_profile.stats->>'coinsSpent')::int4, 0) + v_expected_price),
+      true
+    )
   WHERE id = v_uid;
 
   RETURN jsonb_build_object(

@@ -594,6 +594,7 @@ export function App() {
 
   const handleClaimDailyMission = useCallback(
     async (missionId: DailyMissionId, reward: number): Promise<{ error?: string }> => {
+      await auth.syncPlayerProgress();
       const res = await auth.claimDailyMission(missionState.date, missionId, reward);
       if (!res.error) {
         setMissionState(markMissionClaimedLocal(missionId));
@@ -605,6 +606,7 @@ export function App() {
 
   const handleClaimAchievement = useCallback(
     async (achievementId: AchievementId): Promise<{ error?: string }> => {
+      await auth.syncPlayerProgress();
       const res = await auth.claimAchievement(achievementId);
       if (!res.error) {
         setPlayerStats(markAchievementClaimedLocal(achievementId));
@@ -1269,9 +1271,10 @@ export function App() {
             break;
           }
           case 'REMATCH_READY': {
+            // Guest only accepts Host ('p1') ready signal from incoming peer message
             updateRematchReady({
               ...rematchReadyRef.current,
-              [msg.slot]: true,
+              p1: true,
             });
             break;
           }
@@ -1282,17 +1285,19 @@ export function App() {
           }
           case 'SEND_BLUFF': {
             const cur = stateRef.current;
-            if (!cur || cur.phase !== 'choosing' || cur.p2Bluff !== null) return;
+            if (!cur || cur.phase !== 'choosing' || cur.p1Bluff !== null) return;
+            if (msg.hand !== 'rock' && msg.hand !== 'scissors' && msg.hand !== 'paper') return;
             sound.playTick(true);
-            const updated: MatchState =
-              msg.slot === 'p1' ? { ...cur, p1Bluff: msg.hand } : { ...cur, p2Bluff: msg.hand };
+            // Guest only accepts bluff updates for Host ('p1') to prevent slot spoofing
+            const updated: MatchState = { ...cur, p1Bluff: msg.hand };
             updateMatchState(updated);
             break;
           }
           case 'SEND_EMOTE': {
             if (!msg.emoteId || !(msg.emoteId in EMOTE_MAP)) return;
+            // Guest only accepts emotes from Host ('p1')
             setActiveEmoteEvent({
-              slot: msg.slot === 'p1' ? 'p1' : 'p2',
+              slot: 'p1',
               emoteId: msg.emoteId,
               key: Date.now() + Math.random(),
             });
@@ -1305,13 +1310,13 @@ export function App() {
           case 'FORFEIT': {
             const cur = stateRef.current;
             if (!cur || cur.phase === 'game_over') return;
-            const winnerSlot: PlayerSlot = msg.slot === 'p1' ? 'p2' : 'p1';
+            // Guest only allows Host ('p1') to forfeit its own slot — prevents spoofed Guest forfeit!
             const forfeited: MatchState = withMatchWinScore(
               {
                 ...cur,
                 phase: 'game_over',
-                matchWinner: winnerSlot,
-                forfeitLoser: msg.slot,
+                matchWinner: 'p2',
+                forfeitLoser: 'p1',
                 forfeitReason: 'surrender',
               },
               cur.sessionScore,
