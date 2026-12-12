@@ -464,13 +464,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-xs font-black sm:text-sm">
-                      <span className="truncate">크리스마스 출석체크</span>
+                      <span className="truncate">크리스마스 이벤트</span>
                       <span className="shrink-0 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[10px] font-black text-black">
                         ~12/25
                       </span>
                     </div>
                     <div className="truncate text-[11px] font-bold text-white/85">
-                      매일 출석 30🪙 & 랭크 3승 한정 이모지·배경!
+                      매일 출석 30
+                      <CoinIcon className="mx-0.5 inline-block h-3 w-3 align-middle -translate-y-[1px]" />
+                      & 랭크 3승 한정 이모지·배경!
                     </div>
                   </div>
                 </div>

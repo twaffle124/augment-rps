@@ -321,8 +321,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'BUTTERFLY EFFECT',
     tier: 'epic',
     icon: '🦋',
-    shortTag: '승리당 영구 +5',
-    description: '라운드 승리 시마다 승리 피해량이 영구적으로 5씩 누적 증가합니다.',
+    shortTag: '승리당 영구 +4',
+    description: '라운드 승리 시마다 승리 피해량이 영구적으로 4씩 누적 증가합니다.',
   },
   {
     id: 'blood_pact',

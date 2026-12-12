@@ -98,7 +98,7 @@ export const ChristmasEventModal: React.FC<ChristmasEventModalProps> = ({
             </span>
             <div className="min-w-0">
               <h2 className="font-display truncate text-xl leading-tight sm:text-2xl">
-                크리스마스 출석체크
+                크리스마스 이벤트
               </h2>
               <p className="text-[11px] font-bold text-white/85">
                 12월 25일까지 매일 출석 & 3승 한정 보상!

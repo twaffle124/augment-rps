@@ -1381,7 +1381,7 @@ BEGIN
       v_new_emotes := array_append(v_new_emotes, 'xmas_snowman');
     END IF;
   ELSIF v_next_day = 6 THEN
-    v_new_coins := v_new_coins + 600;
+    v_new_coins := v_new_coins + 500;
   ELSIF v_next_day = 7 THEN
     IF NOT ('christmas_eve' = ANY(v_new_bgs)) THEN
       v_new_bgs := array_append(v_new_bgs, 'christmas_eve');

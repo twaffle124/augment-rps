@@ -937,11 +937,11 @@ export function resolveRound(
       breakdown.push({ icon: '🗡️', label: '복수극 (패배 후 반격)', value: '+11', accent: 'red' });
     }
 
-    // 7i) 나비효과: 승리한 다음 라운드부터 승리당 영구 +5 누적 적용
+    // 7i) 나비효과: 승리한 다음 라운드부터 승리당 영구 +4 누적 적용
     if (hasAugment(attacker, 'butterfly_effect')) {
       const currentStacks = attacker.butterflyStacks ?? 0;
       if (currentStacks > 0) {
-        const bonus = currentStacks * 5;
+        const bonus = currentStacks * 4;
         markTriggered(attackerSlot, 'butterfly_effect');
         dmg += bonus;
         breakdown.push({

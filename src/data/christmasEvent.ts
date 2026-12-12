@@ -61,9 +61,9 @@ export const XMAS_DAY_REWARDS: XmasDayReward[] = [
     day: 6,
     kind: 'coins',
     icon: '🪙',
-    title: '600',
+    title: '500',
     subtitle: '보너스 코인',
-    coins: 600,
+    coins: 500,
   },
   {
     day: 7,
