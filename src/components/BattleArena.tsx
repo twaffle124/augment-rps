@@ -1222,7 +1222,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     </button>
                   ) : (
                     <div className="flex flex-wrap items-center justify-center gap-2">
-                      {renderEmotePicker('center')}
+                      {renderEmotePicker('left')}
                       <div className="rounded-xl border-2 border-black bg-[#F4F1EA] px-5 py-2 text-xs font-black text-neutral-700">
                         {res.matchWinner
                           ? '잠시 후 최종 결과 화면으로 이동합니다...'

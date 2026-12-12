@@ -165,7 +165,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'common',
     icon: '🧠',
     shortTag: '다른 패 승리 +6',
-    description: '직전 라운드와 다른 패를 내서 승리 시 피해량이 6 증가합니다.',
+    description: '이전 라운드와 다른 패를 내서 승리 시 피해량이 6 증가합니다.',
   },
 
   // ================= 희귀 / RARE (8종) =================
@@ -211,8 +211,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'TELEPATHY',
     tier: 'rare',
     icon: '⚡',
-    shortTag: '무승부 피해 10',
-    description: '무승부 시 상대에게 피해 10을 입힙니다.',
+    shortTag: '무승부 피해 9',
+    description: '무승부 시 상대에게 피해 9를 입힙니다.',
   },
   {
     id: 'copycat',
@@ -220,8 +220,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'COPYCAT',
     tier: 'rare',
     icon: '🪞',
-    shortTag: '상대 직전 패 +10',
-    description: '직전 라운드에 상대가 낸 패와 같은 패로 승리 시 피해량이 10 증가합니다.',
+    shortTag: '상대 이전 패 +10',
+    description: '이전 라운드에 상대가 낸 손과 같은 손으로 승리 시 피해량이 10 증가합니다.',
   },
   {
     id: 'executioner',
@@ -229,8 +229,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'EXECUTIONER',
     tier: 'rare',
     icon: '🪓',
-    shortTag: '상대 체력≤40 +10',
-    description: '상대 체력이 40 이하일 때 승리 시 피해량이 10 증가합니다.',
+    shortTag: '상대 체력≤40 +9',
+    description: '상대 체력이 40 이하일 때 승리 시 피해량이 9 증가합니다.',
   },
   {
     id: 'underdog',
@@ -249,8 +249,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'THORNS ARMOR',
     tier: 'epic',
     icon: '🌵',
-    shortTag: '피해량 35% 반사',
-    description: '패배 시 받은 피해량의 35%를 상대에게 반사합니다.',
+    shortTag: '피해량 30% 반사',
+    description: '패배 시 받은 피해량의 30%를 상대에게 반사합니다.',
   },
   {
     id: 'play_it_again',
@@ -276,8 +276,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'CATCH BREATH',
     tier: 'epic',
     icon: '💨',
-    shortTag: '무승부 체력 +15',
-    description: '무승부 시 체력을 15 회복합니다.',
+    shortTag: '무승부 체력 +13',
+    description: '무승부 시 체력을 13 회복합니다.',
   },
   {
     id: 'angry_berserker',
@@ -295,7 +295,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'epic',
     icon: '🗡️',
     shortTag: '패배 후 승 +11',
-    description: '직전 라운드에서 패배한 다음 라운드에 승리 시 피해량이 11 증가합니다.',
+    description: '이전 라운드에서 패배한 다음 라운드에 승리 시 피해량이 11 증가합니다.',
   },
   {
     id: 'butterfly_effect',

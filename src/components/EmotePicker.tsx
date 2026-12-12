@@ -87,30 +87,36 @@ export const EmotePicker: React.FC<EmotePickerProps> = ({
               <span>{muted ? '차단됨' : '상대 차단'}</span>
             </button>
           </div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {equippedEmotes.slice(0, 4).map((id) => {
-              const def = EMOTE_MAP[id];
-              if (!def) return null;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={cooldownSec > 0}
-                  onClick={() => {
-                    if (cooldownSec > 0) return;
-                    sound.playClick();
-                    onSelectEmote(id);
-                    onClose();
-                  }}
-                  title={def.label}
-                  className="brutal-btn flex flex-col items-center justify-center rounded-lg bg-[#FFF3B0] py-1.5 text-center disabled:opacity-45"
-                >
-                  <span className="text-xl leading-none">{def.emoji}</span>
-                  <span className="mt-0.5 text-[9px] font-black text-black">{def.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {equippedEmotes.length === 0 ? (
+            <div className="py-3 text-center text-xs font-bold text-neutral-400">
+              장착된 이모지 없음
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-1.5">
+              {equippedEmotes.slice(0, 4).map((id) => {
+                const def = EMOTE_MAP[id];
+                if (!def) return null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={cooldownSec > 0}
+                    onClick={() => {
+                      if (cooldownSec > 0) return;
+                      sound.playClick();
+                      onSelectEmote(id);
+                      onClose();
+                    }}
+                    title={def.label}
+                    className="brutal-btn flex flex-col items-center justify-center rounded-lg bg-[#FFF3B0] py-1.5 text-center disabled:opacity-45"
+                  >
+                    <span className="text-xl leading-none">{def.emoji}</span>
+                    <span className="mt-0.5 text-[9px] font-black text-black">{def.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

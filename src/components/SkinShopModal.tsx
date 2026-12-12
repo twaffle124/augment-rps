@@ -308,14 +308,6 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 const isEquipped = equippedEmotes.includes(emoteId);
                 let next: string[];
                 if (isEquipped) {
-                  if (equippedEmotes.length <= 1) {
-                    sound.playDefeat();
-                    setFeedback({
-                      type: 'err',
-                      text: '최소 1개 이상의 이모지를 장착해야 합니다.',
-                    });
-                    return;
-                  }
                   next = equippedEmotes.filter((id) => id !== emoteId);
                 } else {
                   if (equippedEmotes.length >= MAX_EQUIPPED_EMOTES) {

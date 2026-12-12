@@ -99,13 +99,10 @@ export function normalizeOwnedEmotes(raw?: unknown): string[] {
 }
 
 export function normalizeEquippedEmotes(raw: unknown, ownedEmotes: string[]): string[] {
-  const ownedSet = new Set(ownedEmotes);
-  const valid = Array.isArray(raw)
-    ? raw.map((id) => String(id)).filter((id) => ownedSet.has(id))
-    : [];
-  const unique = Array.from(new Set(valid)).slice(0, MAX_EQUIPPED_EMOTES);
-  if (unique.length === 0) {
+  if (!Array.isArray(raw)) {
     return [...DEFAULT_EMOTE_IDS];
   }
-  return unique;
+  const ownedSet = new Set(ownedEmotes);
+  const valid = raw.map((id) => String(id)).filter((id) => ownedSet.has(id));
+  return Array.from(new Set(valid)).slice(0, MAX_EQUIPPED_EMOTES);
 }

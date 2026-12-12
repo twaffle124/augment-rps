@@ -664,25 +664,25 @@ export function resolveRound(
     ) => {
       if (owner.augments.includes('telepathy')) {
         markTriggered(ownerSlot, 'telepathy');
-        dealDamage(enemySlot, 10);
+        dealDamage(enemySlot, 9);
         breakdown.push({
           icon: '⚡',
           label: `${owner.name} 텔레파시`,
-          value: '관통 피해량 10',
+          value: '관통 피해량 9',
           accent: 'yellow',
         });
-        pushPopup(enemySlot, '-10', 'special', '텔레파시 관통!');
+        pushPopup(enemySlot, '-9', 'special', '텔레파시 관통!');
       }
       if (owner.augments.includes('catch_breath')) {
         markTriggered(ownerSlot, 'catch_breath');
-        healPlayer(ownerSlot, 15);
+        healPlayer(ownerSlot, 13);
         breakdown.push({
           icon: '💨',
           label: `${owner.name} 숨 고르기`,
-          value: '체력 +15',
+          value: '체력 +13',
           accent: 'green',
         });
-        pushPopup(ownerSlot, '+15', 'heal', '숨 고르기!');
+        pushPopup(ownerSlot, '+13', 'heal', '숨 고르기!');
       }
     };
 
@@ -865,11 +865,11 @@ export function resolveRound(
       breakdown.push({ icon: '🪞', label: '따라쟁이 (상대 직전 패)', value: '+10', accent: 'blue' });
     }
 
-    // 7e) 처형자: 상대 체력 <= 40일 때 승리 시 +10
+    // 7e) 처형자: 상대 체력 <= 40일 때 승리 시 +9
     if (attacker.augments.includes('executioner') && defender.hp <= 40) {
       markTriggered(attackerSlot, 'executioner');
-      dmg += 10;
-      breakdown.push({ icon: '🪓', label: '처형자 (상대 체력≤40)', value: '+10', accent: 'red' });
+      dmg += 9;
+      breakdown.push({ icon: '🪓', label: '처형자 (상대 체력≤40)', value: '+9', accent: 'red' });
     }
 
     // 7f) 언더독: 내 체력이 상대보다 낮을 때 승리 시 +8
@@ -886,18 +886,21 @@ export function resolveRound(
       breakdown.push({ icon: '🗡️', label: '복수극 (패배 후 반격)', value: '+11', accent: 'red' });
     }
 
-    // 7i) 나비효과: 승리할 때마다 영구 +5 누적
+    // 7i) 나비효과: 승리한 다음 라운드부터 승리당 영구 +5 누적 적용
     if (attacker.augments.includes('butterfly_effect')) {
-      attacker.butterflyStacks = (attacker.butterflyStacks ?? 0) + 1;
-      const bonus = attacker.butterflyStacks * 5;
-      markTriggered(attackerSlot, 'butterfly_effect');
-      dmg += bonus;
-      breakdown.push({
-        icon: '🦋',
-        label: `나비효과 (${attacker.butterflyStacks}스택)`,
-        value: `+${bonus}`,
-        accent: 'purple',
-      });
+      const currentStacks = attacker.butterflyStacks ?? 0;
+      if (currentStacks > 0) {
+        const bonus = currentStacks * 5;
+        markTriggered(attackerSlot, 'butterfly_effect');
+        dmg += bonus;
+        breakdown.push({
+          icon: '🦋',
+          label: `나비효과 (${currentStacks}스택)`,
+          value: `+${bonus}`,
+          accent: 'purple',
+        });
+      }
+      attacker.butterflyStacks = currentStacks + 1;
     }
 
     // 8) 럭키 펀치: 30% 확률로 추가 피해량 +20
@@ -994,9 +997,9 @@ export function resolveRound(
     // Apply main combat damage
     dealDamage(defenderSlot, dmg);
 
-    // 12) 가시 갑옷: 패배 시 받은 피해량의 35% 반사
+    // 12) 가시 갑옷: 패배 시 받은 피해량의 30% 반사
     if (defender.augments.includes('thorns_armor') && dmg > 0) {
-      const reflectDmg = Math.round(dmg * 0.35);
+      const reflectDmg = Math.round(dmg * 0.3);
       if (reflectDmg > 0) {
         markTriggered(defenderSlot, 'thorns_armor');
         dealDamage(attackerSlot, reflectDmg);
