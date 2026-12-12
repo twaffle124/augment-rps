@@ -57,6 +57,10 @@ export function createInitialPlayer(
     mjpReady: false,
     mjpCooldown: 0,
     phoenixUsed: false,
+    usedThief: false,
+    usedBloodPact: false,
+    usedAdrenaline: false,
+    usedFairPlay: false,
     adrenalineRoundsLeft: 0,
     lostLastRound: false,
     butterflyStacks: 0,
@@ -124,6 +128,15 @@ export function getStealableAugments(
   );
 }
 
+export function getExcludedUsedIds(player: PlayerState): string[] {
+  const excluded: string[] = [];
+  if (player.phoenixUsed) excluded.push('last_spark');
+  if (player.usedBloodPact) excluded.push('blood_pact');
+  if (player.usedAdrenaline) excluded.push('adrenaline');
+  if (player.usedFairPlay) excluded.push('fair_play');
+  return excluded;
+}
+
 export function rollAugmentChoices(
   ownedIds: string[],
   opponentOwnedIds: string[],
@@ -134,12 +147,14 @@ export function rollAugmentChoices(
   rng: () => number = Math.random,
   usedThief = false,
   playerHp?: number,
+  consumedIds: string[] = [],
 ): string[] {
   const stealableCount = getStealableAugments(ownedIds, opponentOwnedIds).length;
   const hasCommonAugment = ownedIds.some((id) => AUGMENT_MAP[id]?.tier === 'common');
 
   const baseEligible = AUGMENTS.filter((a) => {
     if (ownedIds.includes(a.id)) return false;
+    if (consumedIds.includes(a.id)) return false;
     // 로컬 모드에서는 '심리전' 제외
     if (mode === 'local' && a.id === 'mind_games') return false;
     // 이미 도둑을 사용했거나, 상대가 보유한 증강 중 내가 미보유한 증강이 0개면 '도둑' 제외
@@ -387,6 +402,7 @@ export function rerollDraftForPlayer(
     rng,
     Boolean(player.usedThief),
     player.hp,
+    getExcludedUsedIds(player),
   );
 
   const healedHp = player.augments.includes('reroll_again')
@@ -1353,36 +1369,45 @@ export function finalizeAugmentDraft(
     return applyAugmentEquip(player, augId);
   };
 
+  const p1PreDraftAugments = [...state.p1.augments];
+  const p2PreDraftAugments = [...state.p2.augments];
+
   const p1GrantedIds =
     p1AugmentId === 'blood_pact'
-      ? ['blood_pact', ...state.p1DraftChoices.filter((id) => id !== 'blood_pact')]
+      ? state.p1DraftChoices.filter((id) => id !== 'blood_pact')
       : [p1AugmentId];
   const p2GrantedIds =
     p2AugmentId === 'blood_pact'
-      ? ['blood_pact', ...state.p2DraftChoices.filter((id) => id !== 'blood_pact')]
+      ? state.p2DraftChoices.filter((id) => id !== 'blood_pact')
       : [p2AugmentId];
 
   if (p1AugmentId === 'blood_pact') {
+    nextP1 = {
+      ...nextP1,
+      hp: Math.max(1, nextP1.hp - 20),
+      usedBloodPact: true,
+    };
     notices.push(`🩸 ${nextP1.name} 피의 계약 발동! (체력 -20, 나머지 2장 획득)`);
   }
   if (p2AugmentId === 'blood_pact') {
+    nextP2 = {
+      ...nextP2,
+      hp: Math.max(1, nextP2.hp - 20),
+      usedBloodPact: true,
+    };
     notices.push(`🩸 ${nextP2.name} 피의 계약 발동! (체력 -20, 나머지 2장 획득)`);
-  }
-
-  for (const id of p1GrantedIds) {
-    nextP1 = applyStandardOrAlchemy(nextP1, id);
-  }
-  for (const id of p2GrantedIds) {
-    nextP2 = applyStandardOrAlchemy(nextP2, id);
   }
 
   const executeTheft = (
     thief: PlayerState,
     victim: PlayerState,
+    victimPreDraftAugments: string[],
   ): { thief: PlayerState; victim: PlayerState } => {
     // 카드 도둑 카드는 내 증강 목록에 남지 않고 사라지며, 훔친 카드만 장착됨 (매치당 1회만 등장)
+    // 해당 라운드에서 상대가 새로 뽑은 증강은 훔칠 수 없고, 드래프트 이전 보유 증강 중에서만 강탈
     const thiefMarked: PlayerState = { ...thief, usedThief: true };
-    const stealable = getStealableAugments(thiefMarked.augments, victim.augments);
+    const eligiblePool = victimPreDraftAugments.filter((id) => victim.augments.includes(id));
+    const stealable = getStealableAugments(thiefMarked.augments, eligiblePool);
 
     if (stealable.length === 0) {
       notices.push(`🦝 ${thiefMarked.name}: 훔칠 증강 없음`);
@@ -1412,14 +1437,21 @@ export function finalizeAugmentDraft(
   };
 
   if (p1GrantedIds.includes('thief')) {
-    const res = executeTheft(nextP1, nextP2);
+    const res = executeTheft(nextP1, nextP2, p2PreDraftAugments);
     nextP1 = res.thief;
     nextP2 = res.victim;
   }
   if (p2GrantedIds.includes('thief')) {
-    const res = executeTheft(nextP2, nextP1);
+    const res = executeTheft(nextP2, nextP1, p1PreDraftAugments);
     nextP2 = res.thief;
     nextP1 = res.victim;
+  }
+
+  for (const id of p1GrantedIds) {
+    nextP1 = applyStandardOrAlchemy(nextP1, id);
+  }
+  for (const id of p2GrantedIds) {
+    nextP2 = applyStandardOrAlchemy(nextP2, id);
   }
 
   let nextFairPlayRoundsLeft = state.fairPlayRoundsLeft ?? 0;
@@ -1469,12 +1501,36 @@ export function advanceAfterReveal(
     };
   }
 
+  const nextFairPlayLeft = res.nextFairPlayRoundsLeft ?? state.fairPlayRoundsLeft ?? 0;
+  const stripConsumedAugments = (pl: PlayerState): PlayerState => {
+    const removeIds = new Set<string>();
+    if (pl.phoenixUsed && pl.augments.includes('last_spark')) {
+      removeIds.add('last_spark');
+    }
+    if (pl.augments.includes('adrenaline') && (pl.adrenalineRoundsLeft ?? 0) <= 0) {
+      removeIds.add('adrenaline');
+    }
+    if (nextFairPlayLeft <= 0 && pl.augments.includes('fair_play')) {
+      removeIds.add('fair_play');
+    }
+    if (removeIds.size === 0) return pl;
+    return {
+      ...pl,
+      augments: pl.augments.filter((id) => !removeIds.has(id)),
+      usedAdrenaline: Boolean(pl.usedAdrenaline) || removeIds.has('adrenaline'),
+      usedFairPlay: Boolean(pl.usedFairPlay) || removeIds.has('fair_play'),
+    };
+  };
+
+  const cleanedP1 = stripConsumedAugments(res.nextP1);
+  const cleanedP2 = stripConsumedAugments(res.nextP2);
+
   // If Muk-Jji-Ppa overtime is active, stay on the SAME round and go straight to choosing!
   if (res.nextMjpState && res.nextMjpState.active) {
     return {
       ...state,
-      p1: res.nextP1,
-      p2: res.nextP2,
+      p1: cleanedP1,
+      p2: cleanedP2,
       consecutiveDraws: res.nextConsecutiveDraws,
       mjpState: res.nextMjpState,
       p1Bluff: null,
@@ -1491,8 +1547,8 @@ export function advanceAfterReveal(
   if (state.round >= MAX_ROUNDS) {
     return {
       ...state,
-      p1: res.nextP1,
-      p2: res.nextP2,
+      p1: cleanedP1,
+      p2: cleanedP2,
       consecutiveDraws: res.nextConsecutiveDraws,
       mjpState: null,
       matchWinner: 'draw',
@@ -1504,26 +1560,28 @@ export function advanceAfterReveal(
   const sharedTierSlots = rollTierSlots(nextRound, rng);
 
   const p1Choices = rollAugmentChoices(
-    res.nextP1.augments,
-    res.nextP2.augments,
+    cleanedP1.augments,
+    cleanedP2.augments,
     nextRound,
     mode,
     sharedTierSlots,
     [],
     rng,
-    Boolean(res.nextP1.usedThief),
-    res.nextP1.hp,
+    Boolean(cleanedP1.usedThief),
+    cleanedP1.hp,
+    getExcludedUsedIds(cleanedP1),
   );
   const p2Choices = rollAugmentChoices(
-    res.nextP2.augments,
-    res.nextP1.augments,
+    cleanedP2.augments,
+    cleanedP1.augments,
     nextRound,
     mode,
     sharedTierSlots,
     [],
     rng,
-    Boolean(res.nextP2.usedThief),
-    res.nextP2.hp,
+    Boolean(cleanedP2.usedThief),
+    cleanedP2.hp,
+    getExcludedUsedIds(cleanedP2),
   );
 
   const needsDraft =
@@ -1534,11 +1592,11 @@ export function advanceAfterReveal(
     return {
       ...state,
       round: nextRound,
-      p1: res.nextP1,
-      p2: res.nextP2,
+      p1: cleanedP1,
+      p2: cleanedP2,
       consecutiveDraws: res.nextConsecutiveDraws,
       mjpState: null,
-      fairPlayRoundsLeft: res.nextFairPlayRoundsLeft ?? state.fairPlayRoundsLeft ?? 0,
+      fairPlayRoundsLeft: nextFairPlayLeft,
       p1Bluff: null,
       p2Bluff: null,
       draftNotice: null,
@@ -1556,11 +1614,11 @@ export function advanceAfterReveal(
   return {
     ...state,
     round: nextRound,
-    p1: res.nextP1,
-    p2: res.nextP2,
+    p1: cleanedP1,
+    p2: cleanedP2,
     consecutiveDraws: res.nextConsecutiveDraws,
     mjpState: null,
-    fairPlayRoundsLeft: res.nextFairPlayRoundsLeft ?? state.fairPlayRoundsLeft ?? 0,
+    fairPlayRoundsLeft: nextFairPlayLeft,
     p1Bluff: null,
     p2Bluff: null,
     draftNotice: null,
