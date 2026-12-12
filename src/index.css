@@ -620,17 +620,25 @@
   background-size: 100% 100%;
 }
 
+@keyframes xmasSnowFall {
+  0% {
+    background-position: 0px 0px, 24px 18px, 12px 36px, 0 0;
+  }
+  100% {
+    background-position: 90px 180px, -46px 158px, 67px 256px, 0 0;
+  }
+}
+
 .bg-theme-christmas_eve {
-  background-color: #092018;
+  background-color: #050814;
   background-image:
-    radial-gradient(rgba(255, 255, 255, 0.55) 1.2px, transparent 1.2px),
-    radial-gradient(rgba(253, 224, 71, 0.55) 1.5px, transparent 1.5px),
-    radial-gradient(circle at 18% 20%, rgba(220, 38, 38, 0.28), transparent 46%),
-    radial-gradient(circle at 82% 24%, rgba(250, 204, 21, 0.2), transparent 44%),
-    radial-gradient(circle at 50% 82%, rgba(22, 163, 74, 0.26), transparent 55%),
-    linear-gradient(155deg, #071b14 0%, #0d2b20 52%, #1d0e16 100%);
-  background-size: 38px 38px, 64px 64px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-  background-position: 0 0, 19px 27px, 0 0, 0 0, 0 0, 0 0;
+    radial-gradient(rgba(255, 255, 255, 0.92) 1.6px, transparent 1.7px),
+    radial-gradient(rgba(224, 242, 254, 0.7) 1.2px, transparent 1.3px),
+    radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.1px),
+    linear-gradient(180deg, #03050d 0%, #070d1f 60%, #0b132b 100%);
+  background-size: 90px 90px, 70px 70px, 55px 55px, 100% 100%;
+  background-position: 0px 0px, 24px 18px, 12px 36px, 0 0;
+  animation: xmasSnowFall 9s linear infinite;
 }
 
 /* Matchup VS Intro & Tier Promotion Animations */

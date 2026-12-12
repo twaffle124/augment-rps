@@ -188,7 +188,7 @@ export const BACKGROUNDS: BgDef[] = [
     enName: 'CHRISTMAS EVE',
     tier: 'legendary',
     price: 0,
-    description: '깊은 전나무 밤하늘 위로 따뜻한 황금빛 전구와 반짝이는 눈꽃이 수놓아진 2026 크리스마스 한정판 배경입니다.',
+    description: '까만 겨울 밤하늘 위로 하얀 눈송이가 살포시 내리는 2026 크리스마스 한정판 배경입니다.',
     cssClass: 'bg-theme-christmas_eve',
     isDark: true,
     isEvent: true,
