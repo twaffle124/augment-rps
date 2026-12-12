@@ -28,6 +28,7 @@ import { LegalModal } from './LegalModal';
 import { AUGMENTS } from '../data/augments';
 import { getTierByRating } from '../data/tiers';
 import { sound } from '../utils/sound';
+import { bgm } from '../utils/bgm';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
 interface HomeScreenProps {
@@ -916,6 +917,35 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     {muted ? '0%' : `${settings.volume}%`}
                   </span>
                 </div>
+              </div>
+
+              {/* BGM Toggle */}
+              <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-3">
+                <div>
+                  <div className="flex items-center gap-1.5 text-sm font-black text-black">
+                    <span>배경음악 (BGM)</span>
+                    {bgm.isHolidayActive() && (
+                      <span className="rounded border border-black bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] font-black text-black">
+                        ❄️ 홀리데이 리믹스
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs font-bold text-neutral-600">
+                    메인 화면 및 매치 중 배경음악 재생
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    onUpdateSettings({ bgmEnabled: !settings.bgmEnabled });
+                  }}
+                  className={`brutal-btn rounded-lg px-3.5 py-1.5 text-xs font-black ${
+                    settings.bgmEnabled ? 'bg-[#22C55E] text-white' : 'bg-neutral-300 text-black'
+                  }`}
+                >
+                  {settings.bgmEnabled ? '켜짐' : '꺼짐'}
+                </button>
               </div>
 
               {/* Screen Shake Toggle */}

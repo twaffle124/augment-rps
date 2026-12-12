@@ -64,6 +64,7 @@ import {
   recordRoundStats,
 } from './data/statsAndAchievements';
 import { sound } from './utils/sound';
+import { bgm } from './utils/bgm';
 import { HomeScreen } from './components/HomeScreen';
 import { BattleArena } from './components/BattleArena';
 import { AugmentCodexModal } from './components/AugmentCodexModal';
@@ -137,6 +138,7 @@ const SETTINGS_STORAGE_KEY = 'aug_rps_settings_v1';
 const DEFAULT_SETTINGS: GameSettings = {
   shakeEnabled: true,
   hapticEnabled: true,
+  bgmEnabled: true,
   volume: 80,
   defaultNickname: '도전자',
 };
@@ -248,6 +250,15 @@ export function App() {
     myBgRef.current = auth.profile?.equipped_bg ?? 'default_cream';
     myRatingRef.current = auth.profile?.rating;
   }, [auth.profile?.equipped_skin, auth.profile?.equipped_bg, auth.profile?.rating]);
+
+  // Sync BGM playback & track (main/holiday vs battle)
+  useEffect(() => {
+    bgm.setEnabled(settings.bgmEnabled);
+  }, [settings.bgmEnabled]);
+
+  useEffect(() => {
+    bgm.setTrack(screen === 'battle' ? 'battle' : 'main');
+  }, [screen]);
 
   // Apply equipped background theme to body on home screen; keep outer battle background clean white
   const equippedBg = auth.profile?.equipped_bg ?? 'default_cream';
