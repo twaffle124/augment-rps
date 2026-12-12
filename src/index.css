@@ -620,6 +620,19 @@
   background-size: 100% 100%;
 }
 
+.bg-theme-christmas_eve {
+  background-color: #092018;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.55) 1.2px, transparent 1.2px),
+    radial-gradient(rgba(253, 224, 71, 0.55) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 18% 20%, rgba(220, 38, 38, 0.28), transparent 46%),
+    radial-gradient(circle at 82% 24%, rgba(250, 204, 21, 0.2), transparent 44%),
+    radial-gradient(circle at 50% 82%, rgba(22, 163, 74, 0.26), transparent 55%),
+    linear-gradient(155deg, #071b14 0%, #0d2b20 52%, #1d0e16 100%);
+  background-size: 38px 38px, 64px 64px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: 0 0, 19px 27px, 0 0, 0 0, 0 0, 0 0;
+}
+
 /* Matchup VS Intro & Tier Promotion Animations */
 @keyframes vsSlideLeft {
   0% {

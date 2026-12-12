@@ -74,6 +74,8 @@ import { SkinShopModal } from './components/SkinShopModal';
 import { DailyMissionModal } from './components/DailyMissionModal';
 import { ProfileStatsModal } from './components/ProfileStatsModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { ChristmasEventModal } from './components/ChristmasEventModal';
+import { countClaimableXmasRewards } from './data/christmasEvent';
 
 const ACTIVE_RANKED_MATCH_KEY = 'augrps_active_ranked_match_v1';
 
@@ -185,6 +187,7 @@ export function App() {
   const [missionsOpen, setMissionsOpen] = useState<boolean>(false);
   const [statsOpen, setStatsOpen] = useState<boolean>(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState<boolean>(false);
+  const [xmasEventOpen, setXmasEventOpen] = useState<boolean>(false);
   const [activeEmoteEvent, setActiveEmoteEvent] = useState<{
     slot: PlayerSlot;
     emoteId: string;
@@ -615,6 +618,10 @@ export function App() {
   const claimableAchievementCount = countClaimableAchievements(
     playerStats,
     auth.profile,
+    Boolean(auth.user),
+  );
+  const claimableXmasCount = countClaimableXmasRewards(
+    auth.profile?.xmas_event_state,
     Boolean(auth.user),
   );
 
@@ -2073,6 +2080,8 @@ export function App() {
           onOpenShop={handleOpenShop}
           onOpenMissions={() => setMissionsOpen(true)}
           claimableMissionCount={claimableMissionCount + claimableAchievementCount}
+          onOpenXmasEvent={() => setXmasEventOpen(true)}
+          claimableXmasCount={claimableXmasCount}
           onOpenStats={() => setStatsOpen(true)}
           onStartRandomMatch={handleStartRandomMatch}
           onCancelRandomMatch={handleCancelRandomMatch}
@@ -2277,6 +2286,17 @@ export function App() {
         <LeaderboardModal
           isLoggedIn={Boolean(auth.user)}
           onClose={() => setLeaderboardOpen(false)}
+        />
+      )}
+
+      {xmasEventOpen && (
+        <ChristmasEventModal
+          profile={auth.profile}
+          isLoggedIn={Boolean(auth.user)}
+          onClose={() => setXmasEventOpen(false)}
+          onRequireAuth={handleOpenAuth}
+          onClaimDaily={auth.claimXmasDaily}
+          onClaimWinReward={auth.claimXmasWinReward}
         />
       )}
 

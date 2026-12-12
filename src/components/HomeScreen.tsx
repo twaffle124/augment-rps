@@ -27,6 +27,7 @@ import { CoinIcon, CoinText } from './CoinIcon';
 import { LegalModal } from './LegalModal';
 import { AUGMENTS } from '../data/augments';
 import { getTierByRating } from '../data/tiers';
+import { isChristmasEventActive } from '../data/christmasEvent';
 import { sound } from '../utils/sound';
 import { bgm } from '../utils/bgm';
 import { usePwaInstall } from '../hooks/usePwaInstall';
@@ -66,6 +67,8 @@ interface HomeScreenProps {
   onOpenShop: () => void;
   onOpenMissions: () => void;
   claimableMissionCount?: number;
+  onOpenXmasEvent?: () => void;
+  claimableXmasCount?: number;
   onOpenStats: () => void;
   onStartRandomMatch: () => void;
   onCancelRandomMatch: () => void;
@@ -102,6 +105,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenShop,
   onOpenMissions,
   claimableMissionCount = 0,
+  onOpenXmasEvent,
+  claimableXmasCount = 0,
   onOpenStats,
   onStartRandomMatch,
   onCancelRandomMatch,
@@ -443,6 +448,44 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* MAIN VIEW: Online Random Match + Friend Online + Local 2P */}
         {subView === 'main' && (
           <div className="flex w-full max-w-3xl flex-col gap-3.5">
+            {/* Christmas Event Banner (~12/25) */}
+            {onOpenXmasEvent && isChristmasEventActive() && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onOpenXmasEvent();
+                }}
+                className="brutal-card-interactive flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-[#14532D] via-[#166534] to-[#991B1B] px-4 py-2.5 text-left text-white"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-black bg-[#FFD60A] text-lg shadow-[2px_2px_0px_#111]">
+                    🎄
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-black sm:text-sm">
+                      <span className="truncate">크리스마스 출석체크</span>
+                      <span className="shrink-0 rounded border border-black bg-[#FFD60A] px-1.5 py-0.5 font-num text-[10px] font-black text-black">
+                        ~12/25
+                      </span>
+                    </div>
+                    <div className="truncate text-[11px] font-bold text-white/85">
+                      매일 출석 30🪙 & 랭크 3승 한정 이모지·배경!
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 rounded-lg border-2 border-black px-2.5 py-1 text-xs font-black shadow-[2px_2px_0px_#111] ${
+                    claimableXmasCount > 0
+                      ? 'animate-pulse bg-[#FFD60A] text-black'
+                      : 'bg-[#FFFDF7] text-black'
+                  }`}
+                >
+                  {claimableXmasCount > 0 ? `${claimableXmasCount}개 받기!` : '보상 보기 →'}
+                </span>
+              </button>
+            )}
+
             {/* Hero Online Random Match Card */}
             <button
               type="button"

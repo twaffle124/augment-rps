@@ -28,11 +28,20 @@ export type BgId =
   | 'obsidian_royal'
   | 'midnight_neon'
   | 'cosmic_aurora'
-  | 'prism_holo';
+  | 'prism_holo'
+  | 'christmas_eve';
 
 export type GameMode = 'online' | 'local' | 'random' | 'ai_random';
 
 export type PlayerSlot = 'p1' | 'p2';
+
+export interface XmasEventState {
+  daily_dates: string[];
+  win_reward_days: number;
+  win_reward_dates: string[];
+  today_date: string;
+  today_wins: number;
+}
 
 export interface UserProfile {
   id: string;
@@ -53,6 +62,7 @@ export interface UserProfile {
     date?: string;
     progress?: Record<string, number>;
   };
+  xmas_event_state?: XmasEventState;
 }
 
 export interface MatchRewardResult {

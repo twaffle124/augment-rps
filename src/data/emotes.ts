@@ -6,6 +6,7 @@ export interface EmoteDef {
   label: string;
   price: number;
   isDefault?: boolean;
+  isEvent?: boolean;
 }
 
 export const EMOTE_PRICE = 200;
@@ -52,13 +53,21 @@ export const EMOTES: EmoteDef[] = [
   { id: 'crossed', emoji: '🤞', label: '행운', price: EMOTE_PRICE },
   { id: 'bomb', emoji: '💣', label: '폭탄', price: EMOTE_PRICE },
   { id: 'cold', emoji: '🥶', label: '덜덜', price: EMOTE_PRICE },
+
+  // Christmas 2026 event-exclusive emotes
+  { id: 'xmas_snowflake', emoji: '❄️', label: '눈송이', price: 0, isEvent: true },
+  { id: 'xmas_santa', emoji: '🎅', label: '산타', price: 0, isEvent: true },
+  { id: 'xmas_tree', emoji: '🎄', label: '트리', price: 0, isEvent: true },
+  { id: 'xmas_snowman', emoji: '⛄', label: '눈사람', price: 0, isEvent: true },
 ];
 
 export const EMOTE_MAP: Record<string, EmoteDef> = Object.fromEntries(
   EMOTES.map((e) => [e.id, e]),
 );
 
-export const PURCHASABLE_EMOTES: EmoteDef[] = EMOTES.filter((e) => e.price > 0);
+export const PURCHASABLE_EMOTES: EmoteDef[] = EMOTES.filter(
+  (e) => e.price > 0 && !e.isEvent,
+);
 
 function hashString(str: string): number {
   let h = 2166136261;

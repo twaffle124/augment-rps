@@ -576,6 +576,14 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 >
                   {busy ? '장착 중...' : '장착하기'}
                 </button>
+              ) : 'isEvent' in activeItem && activeItem.isEvent ? (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full cursor-not-allowed rounded-xl border-2 border-black/40 bg-[#E5E0D5] py-2.5 font-display text-base text-neutral-600"
+                >
+                  🎄 크리스마스 이벤트 7일차 보상
+                </button>
               ) : (
                 <button
                   type="button"
@@ -754,7 +762,9 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                             {bg.name}
                           </div>
                           <div className="mt-0.5 inline-flex items-center justify-center gap-0.5 font-num text-[11px] font-black text-neutral-700">
-                            {bg.price === 0 ? (
+                            {bg.isEvent ? (
+                              <span className="text-[10px] font-black text-[#DC2626]">🎄 이벤트</span>
+                            ) : bg.price === 0 ? (
                               '무료'
                             ) : (
                               <>

@@ -4,6 +4,7 @@ import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '..
 import { normalizeSkinId } from '../data/skins';
 import { normalizeBgId } from '../data/backgrounds';
 import { normalizeEquippedEmotes, normalizeOwnedEmotes } from '../data/emotes';
+import { isChristmasEventActive, normalizeXmasEventState } from '../data/christmasEvent';
 import { BgId, MatchRewardResult, SkinId, UserProfile } from '../types/game';
 import {
   DailyMissionId,
@@ -94,6 +95,7 @@ function parseProfile(row: Record<string, unknown>): UserProfile {
       row.daily_mission_progress && typeof row.daily_mission_progress === 'object'
         ? (row.daily_mission_progress as { date?: string; progress?: Record<string, number> })
         : undefined,
+    xmas_event_state: normalizeXmasEventState(row.xmas_event_state),
   };
 }
 
@@ -503,11 +505,68 @@ export function useAuth() {
               }
             : prev,
         );
+        if (isWin && !isDraw && mode === 'random' && isChristmasEventActive()) {
+          void fetchProfile(user.id);
+        }
       }
       return result;
     },
-    [user, profile],
+    [user, profile, fetchProfile],
   );
+
+  const claimXmasDaily = useCallback(async (): Promise<{ error?: string }> => {
+    if (!supabase || !user || !profile) return { error: '로그인이 필요합니다.' };
+    const { data, error } = await supabase.rpc('claim_xmas_daily');
+    if (error) return { error: translateAuthError(error.message) };
+    if (data && typeof data === 'object') {
+      const payload = data as { coins?: number; xmas_event_state?: unknown };
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              coins: payload.coins !== undefined ? Number(payload.coins) : prev.coins,
+              xmas_event_state: normalizeXmasEventState(payload.xmas_event_state),
+            }
+          : prev,
+      );
+    }
+    return {};
+  }, [user, profile]);
+
+  const claimXmasWinReward = useCallback(async (): Promise<{
+    error?: string;
+    claimedDay?: number;
+  }> => {
+    if (!supabase || !user || !profile) return { error: '로그인이 필요합니다.' };
+    const { data, error } = await supabase.rpc('claim_xmas_win_reward');
+    if (error) return { error: translateAuthError(error.message) };
+    if (data && typeof data === 'object') {
+      const payload = data as {
+        claimed_day?: number;
+        coins?: number;
+        owned_emotes?: unknown;
+        owned_bgs?: unknown;
+        xmas_event_state?: unknown;
+      };
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              coins: payload.coins !== undefined ? Number(payload.coins) : prev.coins,
+              owned_emotes: payload.owned_emotes
+                ? normalizeOwnedEmotes(payload.owned_emotes)
+                : prev.owned_emotes,
+              owned_bgs: Array.isArray(payload.owned_bgs)
+                ? Array.from(new Set(payload.owned_bgs.map((id) => normalizeBgId(String(id)))))
+                : prev.owned_bgs,
+              xmas_event_state: normalizeXmasEventState(payload.xmas_event_state),
+            }
+          : prev,
+      );
+      return { claimedDay: payload.claimed_day };
+    }
+    return {};
+  }, [user, profile]);
 
   const claimDailyMission = useCallback(
     async (
@@ -810,6 +869,8 @@ export function useAuth() {
     syncPlayerProgress,
     syncPlayerProgressKeepalive,
     redeemCoupon,
+    claimXmasDaily,
+    claimXmasWinReward,
     deleteAccount,
   };
 }

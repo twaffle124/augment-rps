@@ -9,6 +9,7 @@ export interface BgDef {
   description: string;
   cssClass: string;
   isDark?: boolean;
+  isEvent?: boolean;
 }
 
 export const BACKGROUNDS: BgDef[] = [
@@ -180,6 +181,17 @@ export const BACKGROUNDS: BgDef[] = [
     price: 1500,
     description: '선명한 빨주노초파남보 7색 무지개 사선 스트라이프가 돋보이는 전설 배경입니다.',
     cssClass: 'bg-theme-prism_holo',
+  },
+  {
+    id: 'christmas_eve',
+    name: '크리스마스 이브',
+    enName: 'CHRISTMAS EVE',
+    tier: 'legendary',
+    price: 0,
+    description: '깊은 전나무 밤하늘 위로 따뜻한 황금빛 전구와 반짝이는 눈꽃이 수놓아진 2026 크리스마스 한정판 배경입니다.',
+    cssClass: 'bg-theme-christmas_eve',
+    isDark: true,
+    isEvent: true,
   },
 ];
 

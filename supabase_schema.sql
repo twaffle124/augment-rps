@@ -307,7 +307,28 @@ BEGIN
     losses = v_new_losses,
     last_daily_bonus_at = v_next_daily_date,
     daily_friend_reward_date = v_friend_date,
-    daily_friend_reward_count = v_friend_count
+    daily_friend_reward_count = v_friend_count,
+    xmas_event_state = CASE
+      WHEN p_mode = 'random' AND p_is_win AND NOT p_is_draw AND v_today <= DATE '2026-12-25' THEN
+        jsonb_set(
+          jsonb_set(
+            COALESCE(v_profile.xmas_event_state, '{}'::jsonb),
+            '{today_date}',
+            to_jsonb(v_today::text),
+            true
+          ),
+          '{today_wins}',
+          to_jsonb(
+            CASE
+              WHEN COALESCE(v_profile.xmas_event_state->>'today_date', '') = v_today::text
+                THEN COALESCE((v_profile.xmas_event_state->>'today_wins')::int4, 0) + 1
+              ELSE 1
+            END
+          ),
+          true
+        )
+      ELSE COALESCE(v_profile.xmas_event_state, '{}'::jsonb)
+    END
   WHERE id = v_uid;
 
   RETURN jsonb_build_object(
@@ -1207,4 +1228,188 @@ REVOKE ALL ON TABLE public.coupon_redemptions FROM anon, authenticated;
 GRANT SELECT ON TABLE public.coupon_redemptions TO authenticated;
 
 -- Reload PostgREST schema cache so newly created RPCs are immediately callable
+NOTIFY pgrst, 'reload schema';
+
+-- ============================================================
+-- CHRISTMAS 2026 EVENT (~ 2026-12-25 KST)
+-- ============================================================
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS xmas_event_state jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- 1) 매일 출석 체크 (30코인)
+CREATE OR REPLACE FUNCTION public.claim_xmas_daily()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_today text := ((now() AT TIME ZONE 'Asia/Seoul')::date)::text;
+  v_profile public.profiles%ROWTYPE;
+  v_state jsonb;
+  v_daily_dates text[];
+  v_new_coins int4;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: login required';
+  END IF;
+
+  IF (now() AT TIME ZONE 'Asia/Seoul')::date > DATE '2026-12-25' THEN
+    RAISE EXCEPTION '크리스마스 이벤트 기간이 종료되었습니다.';
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  v_state := COALESCE(v_profile.xmas_event_state, '{}'::jsonb);
+  SELECT COALESCE(array_agg(val), ARRAY[]::text[])
+  INTO v_daily_dates
+  FROM jsonb_array_elements_text(COALESCE(v_state->'daily_dates', '[]'::jsonb)) AS val;
+
+  IF v_today = ANY(v_daily_dates) THEN
+    RAISE EXCEPTION '오늘 출석 보상을 이미 받았습니다.';
+  END IF;
+
+  v_daily_dates := array_append(v_daily_dates, v_today);
+  v_state := jsonb_set(v_state, '{daily_dates}', to_jsonb(v_daily_dates), true);
+  v_new_coins := v_profile.coins + 30;
+
+  UPDATE public.profiles
+  SET
+    coins = v_new_coins,
+    xmas_event_state = v_state
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'coins', v_new_coins,
+    'xmas_event_state', v_state
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.claim_xmas_daily() TO authenticated;
+
+-- 2) 매일 3승 달성 1~7일차 단계 보상 수령
+CREATE OR REPLACE FUNCTION public.claim_xmas_win_reward()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_today text := ((now() AT TIME ZONE 'Asia/Seoul')::date)::text;
+  v_profile public.profiles%ROWTYPE;
+  v_state jsonb;
+  v_win_dates text[];
+  v_days int4;
+  v_today_wins int4;
+  v_next_day int4;
+  v_new_coins int4;
+  v_new_emotes text[];
+  v_new_bgs text[];
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: login required';
+  END IF;
+
+  IF (now() AT TIME ZONE 'Asia/Seoul')::date > DATE '2026-12-25' THEN
+    RAISE EXCEPTION '크리스마스 이벤트 기간이 종료되었습니다.';
+  END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = v_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Profile not found';
+  END IF;
+
+  v_state := COALESCE(v_profile.xmas_event_state, '{}'::jsonb);
+  SELECT COALESCE(array_agg(val), ARRAY[]::text[])
+  INTO v_win_dates
+  FROM jsonb_array_elements_text(COALESCE(v_state->'win_reward_dates', '[]'::jsonb)) AS val;
+
+  v_days := COALESCE((v_state->>'win_reward_days')::int4, 0);
+  IF COALESCE(v_state->>'today_date', '') = v_today THEN
+    v_today_wins := COALESCE((v_state->>'today_wins')::int4, 0);
+  ELSE
+    v_today_wins := 0;
+  END IF;
+
+  IF v_days >= 7 THEN
+    RAISE EXCEPTION '모든 일차 보상을 이미 수령했습니다.';
+  END IF;
+
+  IF v_today = ANY(v_win_dates) THEN
+    RAISE EXCEPTION '오늘의 3승 보상을 이미 수령했습니다.';
+  END IF;
+
+  IF v_today_wins < 3 THEN
+    RAISE EXCEPTION '오늘 랭크전 3승을 먼저 달성해야 합니다.';
+  END IF;
+
+  v_next_day := v_days + 1;
+  v_new_coins := v_profile.coins;
+  v_new_emotes := COALESCE(v_profile.owned_emotes, ARRAY['thumbs_up', 'laugh', 'shock', 'angry']::text[]);
+  v_new_bgs := COALESCE(v_profile.owned_bgs, ARRAY['default_cream']::text[]);
+
+  IF v_next_day = 1 THEN
+    IF NOT ('xmas_snowflake' = ANY(v_new_emotes)) THEN
+      v_new_emotes := array_append(v_new_emotes, 'xmas_snowflake');
+    END IF;
+  ELSIF v_next_day = 2 THEN
+    IF NOT ('xmas_santa' = ANY(v_new_emotes)) THEN
+      v_new_emotes := array_append(v_new_emotes, 'xmas_santa');
+    END IF;
+  ELSIF v_next_day = 3 THEN
+    v_new_coins := v_new_coins + 500;
+  ELSIF v_next_day = 4 THEN
+    IF NOT ('xmas_tree' = ANY(v_new_emotes)) THEN
+      v_new_emotes := array_append(v_new_emotes, 'xmas_tree');
+    END IF;
+  ELSIF v_next_day = 5 THEN
+    IF NOT ('xmas_snowman' = ANY(v_new_emotes)) THEN
+      v_new_emotes := array_append(v_new_emotes, 'xmas_snowman');
+    END IF;
+  ELSIF v_next_day = 6 THEN
+    v_new_coins := v_new_coins + 600;
+  ELSIF v_next_day = 7 THEN
+    IF NOT ('christmas_eve' = ANY(v_new_bgs)) THEN
+      v_new_bgs := array_append(v_new_bgs, 'christmas_eve');
+    END IF;
+  END IF;
+
+  v_win_dates := array_append(v_win_dates, v_today);
+  v_state := jsonb_set(v_state, '{win_reward_days}', to_jsonb(v_next_day), true);
+  v_state := jsonb_set(v_state, '{win_reward_dates}', to_jsonb(v_win_dates), true);
+
+  UPDATE public.profiles
+  SET
+    coins = v_new_coins,
+    owned_emotes = v_new_emotes,
+    owned_bgs = v_new_bgs,
+    xmas_event_state = v_state
+  WHERE id = v_uid;
+
+  RETURN jsonb_build_object(
+    'claimed_day', v_next_day,
+    'coins', v_new_coins,
+    'owned_emotes', v_new_emotes,
+    'owned_bgs', v_new_bgs,
+    'xmas_event_state', v_state
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.claim_xmas_win_reward() TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
