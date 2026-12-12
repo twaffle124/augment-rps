@@ -723,3 +723,24 @@
 .animate-emote-pop {
   animation: emotePop 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 18px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.4), 110vh, 0);
+  }
+}
+
+.snowflake-drop {
+  position: absolute;
+  top: -8vh;
+  will-change: transform;
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}

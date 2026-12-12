@@ -31,6 +31,17 @@ import { sound } from '../utils/sound';
 import { bgm } from '../utils/bgm';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
+const SNOWFLAKES = Array.from({ length: 28 }, (_, i) => ({
+  id: i,
+  left: ((i * 37 + 11) % 96) + 2,
+  size: 5 + (i % 5) * 1.4,
+  duration: 8 + (i % 7) * 1.3,
+  delay: -((i * 1.9) % 13),
+  drift: (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6),
+  opacity: 0.55 + (i % 4) * 0.1,
+  isGlyph: i % 6 === 0,
+}));
+
 interface HomeScreenProps {
   muted: boolean;
   settings: GameSettings;
@@ -229,6 +240,55 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col justify-between px-4 py-3 sm:px-6 sm:py-4">
+      {/* Winter Holiday Snowfall Overlay */}
+      {bgm.isHolidayActive() && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[25] overflow-hidden"
+        >
+          {SNOWFLAKES.map((flake) =>
+            flake.isGlyph ? (
+              <span
+                key={flake.id}
+                className="snowflake-drop select-none text-[#7DD3FC] drop-shadow-[0_1px_2px_rgba(0,0,0,0.22)]"
+                style={
+                  {
+                    left: `${flake.left}%`,
+                    fontSize: `${flake.size + 6}px`,
+                    opacity: flake.opacity,
+                    animationDuration: `${flake.duration}s`,
+                    animationDelay: `${flake.delay}s`,
+                    '--snow-drift': `${flake.drift}px`,
+                  } as React.CSSProperties
+                }
+              >
+                ❄
+              </span>
+            ) : (
+              <span
+                key={flake.id}
+                className={`snowflake-drop rounded-full ${
+                  isDarkBg
+                    ? 'bg-white/90 shadow-[0_0_6px_rgba(255,255,255,0.65)]'
+                    : 'border border-[#93C5FD]/60 bg-white/95 shadow-[0_1px_3px_rgba(37,99,235,0.18)]'
+                }`}
+                style={
+                  {
+                    left: `${flake.left}%`,
+                    width: `${flake.size}px`,
+                    height: `${flake.size}px`,
+                    opacity: flake.opacity,
+                    animationDuration: `${flake.duration}s`,
+                    animationDelay: `${flake.delay}s`,
+                    '--snow-drift': `${flake.drift}px`,
+                  } as React.CSSProperties
+                }
+              />
+            ),
+          )}
+        </div>
+      )}
+
       {/* Top Utility Bar: Auth/Profile + Leaderboard + Codex */}
       <header className="flex items-center justify-end gap-1.5 sm:gap-2">
         {/* Profile / Login Area */}
