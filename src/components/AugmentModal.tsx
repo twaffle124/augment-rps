@@ -445,9 +445,7 @@ export const AugmentModal: React.FC<AugmentModalProps> = ({
           <div className="mt-5 flex items-center justify-center gap-3 rounded-xl border-[3px] border-black bg-[#FFD60A] px-4 py-3 shadow-[4px_4px_0px_#111]">
             <span className="inline-block h-3 w-3 animate-ping rounded-full bg-black" />
             <span className="font-display text-lg text-black">
-              {pickedId === '__DONE__'
-                ? '🩸 상대방이 [피의 계약] 추가 증강을 고르는 중입니다...'
-                : '선택 완료! 상대방이 증강을 고르는 중입니다...'}
+              선택 완료! 상대방이 증강을 고르는 중입니다...
             </span>
           </div>
         )}

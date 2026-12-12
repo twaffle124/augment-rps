@@ -126,7 +126,7 @@ function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'augment_draft') {
     return {
       ...state,
-      p1DraftPicked: state.p1DraftPicked === '__DONE__' ? '__DONE__' : null,
+      p1DraftPicked: null,
     };
   }
   return state;
@@ -1763,30 +1763,17 @@ export function App() {
           }
         }
         if (slot === 'p1') {
-          if (base.p2DraftPicked === '__DONE__') {
-            const next = finalizeAugmentDraft(base, augmentId, '__DONE__', Math.random, 'local');
-            updateMatchState(next);
-          } else {
-            updateMatchState({
-              ...base,
-              p1DraftPicked: augmentId,
-              phase: 'local_handoff_draft',
-              localTurn: 'p2',
-            });
-          }
+          updateMatchState({
+            ...base,
+            p1DraftPicked: augmentId,
+            phase: 'local_handoff_draft',
+            localTurn: 'p2',
+          });
         } else {
           const p1Pick = base.p1DraftPicked;
           if (!p1Pick) return;
           const next = finalizeAugmentDraft(base, p1Pick, augmentId, Math.random, 'local');
-          if (next.phase === 'augment_draft' && next.p1DraftPicked === null) {
-            updateMatchState({
-              ...next,
-              phase: 'local_handoff_draft',
-              localTurn: 'p1',
-            });
-          } else {
-            updateMatchState(next);
-          }
+          updateMatchState(next);
         }
         return;
       }

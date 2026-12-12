@@ -1313,14 +1313,14 @@ export function finalizeAugmentDraft(
   p1AugmentId: string,
   p2AugmentId: string,
   rng: () => number = Math.random,
-  mode: GameMode = 'random',
+  _mode: GameMode = 'random',
 ): MatchState {
   let nextP1 = state.p1;
   let nextP2 = state.p2;
   const notices: string[] = [];
 
   const applyStandardOrAlchemy = (player: PlayerState, augId: string): PlayerState => {
-    if (augId === '__DONE__' || augId === 'thief') return player;
+    if (augId === 'thief') return player;
     if (augId === 'alchemy') {
       const commonOwned = player.augments.filter((id) => AUGMENT_MAP[id]?.tier === 'common');
       let updated = player;
@@ -1353,8 +1353,28 @@ export function finalizeAugmentDraft(
     return applyAugmentEquip(player, augId);
   };
 
-  nextP1 = applyStandardOrAlchemy(nextP1, p1AugmentId);
-  nextP2 = applyStandardOrAlchemy(nextP2, p2AugmentId);
+  const p1GrantedIds =
+    p1AugmentId === 'blood_pact'
+      ? ['blood_pact', ...state.p1DraftChoices.filter((id) => id !== 'blood_pact')]
+      : [p1AugmentId];
+  const p2GrantedIds =
+    p2AugmentId === 'blood_pact'
+      ? ['blood_pact', ...state.p2DraftChoices.filter((id) => id !== 'blood_pact')]
+      : [p2AugmentId];
+
+  if (p1AugmentId === 'blood_pact') {
+    notices.push(`🩸 ${nextP1.name} 피의 계약 발동! (체력 -20, 나머지 2장 획득)`);
+  }
+  if (p2AugmentId === 'blood_pact') {
+    notices.push(`🩸 ${nextP2.name} 피의 계약 발동! (체력 -20, 나머지 2장 획득)`);
+  }
+
+  for (const id of p1GrantedIds) {
+    nextP1 = applyStandardOrAlchemy(nextP1, id);
+  }
+  for (const id of p2GrantedIds) {
+    nextP2 = applyStandardOrAlchemy(nextP2, id);
+  }
 
   const executeTheft = (
     thief: PlayerState,
@@ -1391,81 +1411,21 @@ export function finalizeAugmentDraft(
     return { thief: t, victim: v };
   };
 
-  if (p1AugmentId === 'thief') {
+  if (p1GrantedIds.includes('thief')) {
     const res = executeTheft(nextP1, nextP2);
     nextP1 = res.thief;
     nextP2 = res.victim;
   }
-  if (p2AugmentId === 'thief') {
+  if (p2GrantedIds.includes('thief')) {
     const res = executeTheft(nextP2, nextP1);
     nextP2 = res.thief;
     nextP1 = res.victim;
   }
 
   let nextFairPlayRoundsLeft = state.fairPlayRoundsLeft ?? 0;
-  if (p1AugmentId === 'fair_play' || p2AugmentId === 'fair_play') {
+  if (p1GrantedIds.includes('fair_play') || p2GrantedIds.includes('fair_play')) {
     nextFairPlayRoundsLeft = 2;
     notices.push('⚖️ 정정당당 발동! 다음 2라운드 동안 모든 증강 효과 비활성화!');
-  }
-
-  const p1NeedsBonusDraft = p1AugmentId === 'blood_pact';
-  const p2NeedsBonusDraft = p2AugmentId === 'blood_pact';
-
-  if (p1NeedsBonusDraft || p2NeedsBonusDraft) {
-    const bonusTierSlots = rollTierSlots(state.round, rng);
-    const nextP1Choices = p1NeedsBonusDraft
-      ? rollAugmentChoices(
-          nextP1.augments,
-          nextP2.augments,
-          state.round,
-          mode,
-          bonusTierSlots,
-          [],
-          rng,
-          Boolean(nextP1.usedThief),
-          nextP1.hp,
-        )
-      : state.p1DraftChoices;
-    const nextP2Choices = p2NeedsBonusDraft
-      ? rollAugmentChoices(
-          nextP2.augments,
-          nextP1.augments,
-          state.round,
-          mode,
-          bonusTierSlots,
-          [],
-          rng,
-          Boolean(nextP2.usedThief),
-          nextP2.hp,
-        )
-      : state.p2DraftChoices;
-
-    if (p1NeedsBonusDraft) notices.push(`🩸 ${nextP1.name} 피의 계약 발동! (체력 -20, 추가 증강 선택)`);
-    if (p2NeedsBonusDraft) notices.push(`🩸 ${nextP2.name} 피의 계약 발동! (체력 -20, 추가 증강 선택)`);
-
-    const canContinueDraft =
-      (p1NeedsBonusDraft && nextP1Choices.length > 0) ||
-      (p2NeedsBonusDraft && nextP2Choices.length > 0);
-
-    if (canContinueDraft) {
-      return {
-        ...state,
-        p1: nextP1,
-        p2: nextP2,
-        fairPlayRoundsLeft: nextFairPlayRoundsLeft,
-        p1Bluff: null,
-        p2Bluff: null,
-        draftNotice: notices.length > 0 ? notices.join(' / ') : null,
-        p1DraftChoices: nextP1Choices,
-        p2DraftChoices: nextP2Choices,
-        p1DraftPicked: p1NeedsBonusDraft && nextP1Choices.length > 0 ? null : '__DONE__',
-        p2DraftPicked: p2NeedsBonusDraft && nextP2Choices.length > 0 ? null : '__DONE__',
-        p1Choice: null,
-        p2Choice: null,
-        phase: 'augment_draft',
-        localTurn: p1NeedsBonusDraft ? 'p1' : 'p2',
-      };
-    }
   }
 
   return {

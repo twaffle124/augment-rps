@@ -128,7 +128,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'FIRST AID',
     tier: 'common',
     icon: '🩹',
-    shortTag: '체력 +10 / 승 +5',
+    shortTag: '+10♥ / 승 +5',
     description: '즉시 체력 10 회복, 라운드 승리 시마다 체력을 5 회복합니다.',
   },
   {
@@ -294,7 +294,7 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'CATCH BREATH',
     tier: 'epic',
     icon: '💨',
-    shortTag: '무승부 체력 +13',
+    shortTag: '무승부 +13♥',
     description: '무승부 시 체력을 13 회복합니다.',
   },
   {
@@ -330,8 +330,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'BLOOD PACT',
     tier: 'epic',
     icon: '🩸',
-    shortTag: '체력 -20 / +1장 선택',
-    description: '획득 즉시 체력을 20 소모하는 대신, 즉시 증강을 1장 더 선택합니다.',
+    shortTag: '-20♥ / 나머지 2장 획득',
+    description: '체력을 20 소모하는 대신, 나머지 증강 2장을 모두 획득합니다.',
   },
 
   // ================= 전설 / LEGENDARY (5종) =================
