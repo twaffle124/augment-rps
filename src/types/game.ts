@@ -171,6 +171,7 @@ export interface RoundResolution {
   nextP2: PlayerState;
   nextConsecutiveDraws: number;
   nextMjpState: MjpState | null;
+  nextFairPlayRoundsLeft?: number;
   matchWinner: PlayerSlot | 'draw' | null;
 }
 
@@ -190,6 +191,7 @@ export interface MatchState {
   p2: PlayerState;
   consecutiveDraws: number;
   mjpState: MjpState | null;
+  fairPlayRoundsLeft?: number;
   p1Bluff: HandType | null;
   p2Bluff: HandType | null;
   draftNotice: string | null;

@@ -496,17 +496,20 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   }, []);
 
   const getHandCardBonusBadge = (player: typeof activeChooser, hand: HandType): string | null => {
+    if ((state.fairPlayRoundsLeft ?? 0) > 0) return null;
+    const commonMult = player.augments.includes('solid_basics') ? 1.5 : 1;
+    const scaleCommon = (n: number) => Math.round(n * commonMult);
     let totalBonus = 0;
-    if (hand === 'rock' && player.augments.includes('stronger_rock')) totalBonus += 10;
-    if (hand === 'scissors' && player.augments.includes('stronger_scissors')) totalBonus += 10;
-    if (hand === 'paper' && player.augments.includes('stronger_paper')) totalBonus += 10;
-    if (player.augments.includes('mind_games') && mySentBluff === hand) totalBonus += 8;
+    if (hand === 'rock' && player.augments.includes('stronger_rock')) totalBonus += scaleCommon(10);
+    if (hand === 'scissors' && player.augments.includes('stronger_scissors')) totalBonus += scaleCommon(10);
+    if (hand === 'paper' && player.augments.includes('stronger_paper')) totalBonus += scaleCommon(10);
+    if (player.augments.includes('mind_games') && mySentBluff === hand) totalBonus += scaleCommon(8);
     if (player.augments.includes('power_scouter')) {
       const maxCount = Math.max(oppHist.rock, oppHist.scissors, oppHist.paper);
       if (maxCount > 0) {
         const mostUsed = ALL_HANDS.filter((h) => oppHist[h] === maxCount);
         if (mostUsed.includes(HAND_META[hand].beats)) {
-          totalBonus += 7;
+          totalBonus += scaleCommon(7);
         }
       }
     }
@@ -514,7 +517,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       totalBonus += 15;
     }
     if (player.augments.includes('flexible_mind') && player.lastHand !== null && player.lastHand !== hand) {
-      totalBonus += 6;
+      totalBonus += scaleCommon(6);
     }
     const oppForHand = player.slot === 'p1' ? state.p2 : state.p1;
     if (player.augments.includes('copycat') && oppForHand.lastHand === hand) {
@@ -684,6 +687,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       )}
 
+      {/* Fair Play Active Banner */}
+      {(state.fairPlayRoundsLeft ?? 0) > 0 && state.phase !== 'game_over' && (
+        <div className="mb-2.5 rounded-xl border-[3px] border-black bg-[#E0F2FE] px-3.5 py-1.5 text-center text-xs font-black text-black shadow-[3px_3px_0px_#111] sm:text-sm">
+          ⚖️ 정정당당 적용 중! 모든 증강 효과 비활성화 ({state.fairPlayRoundsLeft}라운드 남음)
+        </div>
+      )}
+
       {/* Muk-Jji-Ppa Overtime Alert Banner */}
       {isMjpActive && (
         <div className="tier-legendary-bg mb-3 rounded-xl border-[3px] border-black p-1 shadow-[4px_4px_0px_#111]">
@@ -807,34 +817,39 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         )}
 
         {/* LOCAL PASS-AND-PLAY PRIVACY HANDOFF SCREEN */}
-        {(state.phase === 'local_handoff_draft' || state.phase === 'local_handoff_choose') && (
-          <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-            <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD60A] shadow-[5px_5px_0px_#111]">
-              <EyeOff className="h-10 w-10 stroke-[2.8]" />
+        {(state.phase === 'local_handoff_draft' || state.phase === 'local_handoff_choose') && (() => {
+          const nextTurnPlayer = state.localTurn === 'p1' ? state.p1 : state.p2;
+          const prevTurnPlayer = state.localTurn === 'p1' ? state.p2 : state.p1;
+          const nextTurnLabel = state.localTurn === 'p1' ? 'P1' : 'P2';
+          return (
+            <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD60A] shadow-[5px_5px_0px_#111]">
+                <EyeOff className="h-10 w-10 stroke-[2.8]" />
+              </div>
+              <span className="rounded-lg border-2 border-black bg-[#2563EB] px-3 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
+                {prevTurnPlayer.name} 선택 완료!
+              </span>
+              <h2 className={`font-display mt-4 text-3xl sm:text-4xl ${isDarkBg ? 'text-white' : 'text-black'}`}>
+                기기를 <span className="text-[#FF4D4D]">{nextTurnPlayer.name}</span>에게 넘겨주세요!
+              </h2>
+              <p className={`mt-2 text-sm font-bold ${isDarkBg ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                {state.phase === 'local_handoff_draft'
+                  ? `이제 ${nextTurnLabel}가 증강 카드를 선택할 차례입니다.`
+                  : `이제 ${nextTurnLabel}가 이번 라운드의 패를 선택할 차례입니다.`}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCardFlip();
+                  onLocalConfirmHandoff();
+                }}
+                className="brutal-btn mt-6 rounded-xl bg-[#FF4D4D] px-8 py-3.5 font-display text-2xl text-white"
+              >
+                {nextTurnPlayer.name} 준비 완료! 화면 열기 →
+              </button>
             </div>
-            <span className="rounded-lg border-2 border-black bg-[#2563EB] px-3 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#111]">
-              {state.p1.name} 선택 완료!
-            </span>
-            <h2 className={`font-display mt-4 text-3xl sm:text-4xl ${isDarkBg ? 'text-white' : 'text-black'}`}>
-              기기를 <span className="text-[#FF4D4D]">{state.p2.name}</span>에게 넘겨주세요!
-            </h2>
-            <p className={`mt-2 text-sm font-bold ${isDarkBg ? 'text-neutral-300' : 'text-neutral-600'}`}>
-              {state.phase === 'local_handoff_draft'
-                ? '이제 P2가 증강 카드를 선택할 차례입니다.'
-                : '이제 P2가 이번 라운드의 패를 선택할 차례입니다.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                sound.playCardFlip();
-                onLocalConfirmHandoff();
-              }}
-              className="brutal-btn mt-6 rounded-xl bg-[#FF4D4D] px-8 py-3.5 font-display text-2xl text-white"
-            >
-              {state.p2.name} 준비 완료! 화면 열기 →
-            </button>
-          </div>
-        )}
+          );
+        })()}
 
         {/* CHOOSING & REVEALING STAGE */}
         {(state.phase === 'choosing' || state.phase === 'revealing' || state.phase === 'augment_draft') && (

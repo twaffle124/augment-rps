@@ -126,7 +126,7 @@ function sanitizeStateForGuest(state: MatchState): MatchState {
   if (state.phase === 'augment_draft') {
     return {
       ...state,
-      p1DraftPicked: null,
+      p1DraftPicked: state.p1DraftPicked === '__DONE__' ? '__DONE__' : null,
     };
   }
   return state;
@@ -688,6 +688,8 @@ export function App() {
         cur.mjpState,
         cur.p1Bluff,
         cur.p2Bluff,
+        Math.random,
+        cur.fairPlayRoundsLeft ?? 0,
       );
       const revealedState: MatchState = {
         ...cur,
@@ -721,7 +723,13 @@ export function App() {
   const hostTryFinalizeDraft = useCallback(
     (cur: MatchState) => {
       if (!cur.p1DraftPicked || !cur.p2DraftPicked) return;
-      const next = finalizeAugmentDraft(cur, cur.p1DraftPicked, cur.p2DraftPicked);
+      const next = finalizeAugmentDraft(
+        cur,
+        cur.p1DraftPicked,
+        cur.p2DraftPicked,
+        Math.random,
+        modeRef.current,
+      );
       setOpponentReadyNotice(false);
       updateMatchState(next);
       if (modeRef.current === 'online' || modeRef.current === 'random') {
@@ -1755,17 +1763,30 @@ export function App() {
           }
         }
         if (slot === 'p1') {
-          updateMatchState({
-            ...base,
-            p1DraftPicked: augmentId,
-            phase: 'local_handoff_draft',
-            localTurn: 'p2',
-          });
+          if (base.p2DraftPicked === '__DONE__') {
+            const next = finalizeAugmentDraft(base, augmentId, '__DONE__', Math.random, 'local');
+            updateMatchState(next);
+          } else {
+            updateMatchState({
+              ...base,
+              p1DraftPicked: augmentId,
+              phase: 'local_handoff_draft',
+              localTurn: 'p2',
+            });
+          }
         } else {
           const p1Pick = base.p1DraftPicked;
           if (!p1Pick) return;
-          const next = finalizeAugmentDraft(base, p1Pick, augmentId);
-          updateMatchState(next);
+          const next = finalizeAugmentDraft(base, p1Pick, augmentId, Math.random, 'local');
+          if (next.phase === 'augment_draft' && next.p1DraftPicked === null) {
+            updateMatchState({
+              ...next,
+              phase: 'local_handoff_draft',
+              localTurn: 'p1',
+            });
+          } else {
+            updateMatchState(next);
+          }
         }
         return;
       }

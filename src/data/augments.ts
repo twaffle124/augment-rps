@@ -241,6 +241,24 @@ export const AUGMENTS: AugmentDef[] = [
     shortTag: '체력 열세 +8',
     description: '내 체력이 상대보다 낮을 때 승리 시 피해량이 8 증가합니다.',
   },
+  {
+    id: 'fair_play',
+    name: '정정당당',
+    enName: 'FAIR PLAY',
+    tier: 'rare',
+    icon: '⚖️',
+    shortTag: '2R 증강 비활성화',
+    description: '다음 2라운드 동안 나와 상대 모두 증강의 효과가 발동되지 않습니다.',
+  },
+  {
+    id: 'reroll_again',
+    name: '또 돌려야지',
+    enName: 'REROLL AGAIN',
+    tier: 'rare',
+    icon: '🎲',
+    shortTag: '리롤 +2 / 리롤당 +5♥',
+    description: '리롤 횟수를 2회 획득하며, 리롤을 사용할 때마다 체력을 5 회복합니다.',
+  },
 
   // ================= 영웅 / EPIC (7종) =================
   {
@@ -306,6 +324,15 @@ export const AUGMENTS: AugmentDef[] = [
     shortTag: '승리당 영구 +5',
     description: '라운드 승리 시마다 승리 피해량이 영구적으로 5씩 누적 증가합니다.',
   },
+  {
+    id: 'blood_pact',
+    name: '피의 계약',
+    enName: 'BLOOD PACT',
+    tier: 'epic',
+    icon: '🩸',
+    shortTag: '체력 -20 / +1장 선택',
+    description: '획득 즉시 체력을 20 소모하는 대신, 즉시 증강을 1장 더 선택합니다.',
+  },
 
   // ================= 전설 / LEGENDARY (5종) =================
   {
@@ -352,6 +379,24 @@ export const AUGMENTS: AugmentDef[] = [
     icon: '🎰',
     shortTag: '기본 피해 10~40',
     description: '라운드 승리 시 기본 피해량 20 대신 10 ~ 40 사이의 무작위 피해량이 적용됩니다.',
+  },
+  {
+    id: 'solid_basics',
+    name: '기본기 충실',
+    enName: 'SOLID BASICS',
+    tier: 'legendary',
+    icon: '🧱',
+    shortTag: '일반 증강 1.5배',
+    description: '내가 보유한 모든 일반 등급 증강의 수치 효과가 1.5배로 증가합니다.',
+  },
+  {
+    id: 'alchemy',
+    name: '연금술',
+    enName: 'ALCHEMY',
+    tier: 'legendary',
+    icon: '⚗️',
+    shortTag: '일반→영웅 변환',
+    description: '획득 시 보유한 일반 등급 증강 1개를 무작위로 제거하고, 무작위 영웅 등급 증강 1개를 즉시 얻습니다.',
   },
 ];
 

@@ -133,8 +133,10 @@ export function rollAugmentChoices(
   excludeIds: string[] = [],
   rng: () => number = Math.random,
   usedThief = false,
+  playerHp?: number,
 ): string[] {
   const stealableCount = getStealableAugments(ownedIds, opponentOwnedIds).length;
+  const hasCommonAugment = ownedIds.some((id) => AUGMENT_MAP[id]?.tier === 'common');
 
   const baseEligible = AUGMENTS.filter((a) => {
     if (ownedIds.includes(a.id)) return false;
@@ -142,6 +144,10 @@ export function rollAugmentChoices(
     if (mode === 'local' && a.id === 'mind_games') return false;
     // 이미 도둑을 사용했거나, 상대가 보유한 증강 중 내가 미보유한 증강이 0개면 '도둑' 제외
     if (a.id === 'thief' && (usedThief || stealableCount === 0)) return false;
+    // 체력이 20 이하이면 '피의 계약' 제외
+    if (a.id === 'blood_pact' && playerHp !== undefined && playerHp <= 20) return false;
+    // 보유한 일반 등급 증강이 없으면 '연금술' 제외
+    if (a.id === 'alchemy' && !hasCommonAugment) return false;
     return true;
   });
 
@@ -209,6 +215,7 @@ export function createInitialMatchState(
     p2,
     consecutiveDraws: 0,
     mjpState: null,
+    fairPlayRoundsLeft: 0,
     p1Bluff: null,
     p2Bluff: null,
     draftNotice: null,
@@ -235,7 +242,18 @@ export function applyImmediateAugmentEffect(
   const next: PlayerState = { ...player };
 
   if (augmentId === 'first_aid') {
-    next.hp = Math.min(next.maxHp, next.hp + 10);
+    const healAmt = next.augments.includes('solid_basics') ? 15 : 10;
+    next.hp = Math.min(next.maxHp, next.hp + healAmt);
+  }
+
+  // 또 돌려야지: 리롤 횟수 +2회 획득
+  if (augmentId === 'reroll_again') {
+    next.rerollsLeft = (next.rerollsLeft ?? 0) + 2;
+  }
+
+  // 피의 계약: 획득 즉시 체력 20 소모 (최소 1 유지)
+  if (augmentId === 'blood_pact') {
+    next.hp = Math.max(1, next.hp - 20);
   }
 
   // 미친 단단한 방패: 장착 즉시 발동 제거 -> 장착 후 3라운드마다 1회 충전
@@ -368,10 +386,16 @@ export function rerollDraftForPlayer(
     currentChoices,
     rng,
     Boolean(player.usedThief),
+    player.hp,
   );
+
+  const healedHp = player.augments.includes('reroll_again')
+    ? Math.min(player.maxHp, player.hp + 5)
+    : player.hp;
 
   const updatedPlayer: PlayerState = {
     ...player,
+    hp: healedHp,
     rerollsLeft: player.rerollsLeft - 1,
   };
 
@@ -403,7 +427,14 @@ export function resolveRound(
   p1Bluff: HandType | null = null,
   p2Bluff: HandType | null = null,
   rng: () => number = Math.random,
+  fairPlayRoundsLeft = 0,
 ): RoundResolution {
+  const isFairPlayActive = fairPlayRoundsLeft > 0;
+  const nextFairPlayRoundsLeft = isFairPlayActive ? Math.max(0, fairPlayRoundsLeft - 1) : 0;
+  const hasAugment = (pl: PlayerState, id: string): boolean =>
+    !isFairPlayActive && pl.augments.includes(id);
+  const scaleCommon = (pl: PlayerState, base: number): number =>
+    Math.round(base * (hasAugment(pl, 'solid_basics') ? 1.5 : 1));
   // 라운드 시작 시점의 누적 패 기록 및 직전 패를 보존 (전투력 측정기 / 유연한 사고 / 따라쟁이 판정용)
   const prevP1Hist = { ...p1.handHistory };
   const prevP2Hist = { ...p2.handHistory };
@@ -435,6 +466,17 @@ export function resolveRound(
   };
 
   const breakdown: DamageBreakdownItem[] = [];
+  if (isFairPlayActive) {
+    breakdown.push({
+      icon: '⚖️',
+      label: '정정당당 적용 중',
+      value:
+        nextFairPlayRoundsLeft > 0
+          ? `증강 비활성화 (${nextFairPlayRoundsLeft}R 남음)`
+          : '증강 비활성화 (마지막)',
+      accent: 'yellow',
+    });
+  }
   const popups: CombatPopup[] = [];
   let popupCounter = 0;
   const pushPopup = (
@@ -543,6 +585,7 @@ export function resolveRound(
         nextP2,
         nextConsecutiveDraws: consecutiveDraws,
         nextMjpState: nextMjp,
+        nextFairPlayRoundsLeft: fairPlayRoundsLeft,
         matchWinner: null,
       };
     }
@@ -566,7 +609,7 @@ export function resolveRound(
     const defender = defenderSlot === 'p1' ? nextP1 : nextP2;
     const attacker = winner === 'p1' ? nextP1 : nextP2;
 
-    if (defender.mjpReady) {
+    if (!isFairPlayActive && defender.mjpReady) {
       defender.mjpReady = false;
       defender.mjpCooldown = 3; // 이후 3라운드마다 1회 활성화
       // 만약 양쪽 모두 묵찌빠가 활성화된 턴이었다면 1회만 실행되도록 공격자 측도 함께 소비
@@ -633,6 +676,7 @@ export function resolveRound(
         nextP2,
         nextConsecutiveDraws: 0,
         nextMjpState: nextMjp,
+        nextFairPlayRoundsLeft: fairPlayRoundsLeft,
         matchWinner: null,
       };
     }
@@ -649,10 +693,10 @@ export function resolveRound(
     nextP2.lastWonHand = null;
     nextP1.lostLastRound = false;
     nextP2.lostLastRound = false;
-    if (nextP1.augments.includes('bored_quit')) {
+    if (hasAugment(nextP1, 'bored_quit')) {
       nextP1.boredDraws = (nextP1.boredDraws ?? 0) + 1;
     }
-    if (nextP2.augments.includes('bored_quit')) {
+    if (hasAugment(nextP2, 'bored_quit')) {
       nextP2.boredDraws = (nextP2.boredDraws ?? 0) + 1;
     }
     headline = nextConsecutiveDraws >= 2 ? `${nextConsecutiveDraws}연속 무승부!` : '무승부!';
@@ -662,7 +706,7 @@ export function resolveRound(
       ownerSlot: PlayerSlot,
       enemySlot: PlayerSlot,
     ) => {
-      if (owner.augments.includes('telepathy')) {
+      if (hasAugment(owner, 'telepathy')) {
         markTriggered(ownerSlot, 'telepathy');
         dealDamage(enemySlot, 9);
         breakdown.push({
@@ -673,7 +717,7 @@ export function resolveRound(
         });
         pushPopup(enemySlot, '-9', 'special', '텔레파시 관통!');
       }
-      if (owner.augments.includes('catch_breath')) {
+      if (hasAugment(owner, 'catch_breath')) {
         markTriggered(ownerSlot, 'catch_breath');
         healPlayer(ownerSlot, 13);
         breakdown.push({
@@ -725,7 +769,7 @@ export function resolveRound(
 
     // 1) Base Damage (미친 럭키 펀치 보유 시 10~40 랜덤)
     let dmg = BASE_DAMAGE;
-    if (attacker.augments.includes('crazy_lucky_punch')) {
+    if (hasAugment(attacker, 'crazy_lucky_punch')) {
       const crazyBase = 10 + Math.floor(rng() * 31);
       dmg = crazyBase;
       markTriggered(attackerSlot, 'crazy_lucky_punch');
@@ -752,32 +796,36 @@ export function resolveRound(
       });
     }
 
-    // 2) Hand-specific Common Augments (+10)
-    if (winningHand === 'rock' && attacker.augments.includes('stronger_rock')) {
+    // 2) Hand-specific Common Augments (+10, 기본기 충실 시 +15)
+    if (winningHand === 'rock' && hasAugment(attacker, 'stronger_rock')) {
+      const val = scaleCommon(attacker, 10);
       markTriggered(attackerSlot, 'stronger_rock');
-      dmg += 10;
-      breakdown.push({ icon: '✊', label: '더 강한 바위', value: '+10', accent: 'red' });
+      dmg += val;
+      breakdown.push({ icon: '✊', label: '더 강한 바위', value: `+${val}`, accent: 'red' });
     }
-    if (winningHand === 'scissors' && attacker.augments.includes('stronger_scissors')) {
+    if (winningHand === 'scissors' && hasAugment(attacker, 'stronger_scissors')) {
+      const val = scaleCommon(attacker, 10);
       markTriggered(attackerSlot, 'stronger_scissors');
-      dmg += 10;
-      breakdown.push({ icon: '✌️', label: '더 강한 가위', value: '+10', accent: 'yellow' });
+      dmg += val;
+      breakdown.push({ icon: '✌️', label: '더 강한 가위', value: `+${val}`, accent: 'yellow' });
     }
-    if (winningHand === 'paper' && attacker.augments.includes('stronger_paper')) {
+    if (winningHand === 'paper' && hasAugment(attacker, 'stronger_paper')) {
+      const val = scaleCommon(attacker, 10);
       markTriggered(attackerSlot, 'stronger_paper');
-      dmg += 10;
-      breakdown.push({ icon: '🖐️', label: '더 강한 보자기', value: '+10', accent: 'blue' });
+      dmg += val;
+      breakdown.push({ icon: '🖐️', label: '더 강한 보자기', value: `+${val}`, accent: 'blue' });
     }
 
-    // 3) 심리전: 내가 예고한 패를 실제로 내서 승리 시 추가 피해량 +8
-    if (attacker.augments.includes('mind_games') && attackerBluff === winningHand) {
+    // 3) 심리전: 내가 예고한 패를 실제로 내서 승리 시 추가 피해량 +8 (기본기 충실 시 +12)
+    if (hasAugment(attacker, 'mind_games') && attackerBluff === winningHand) {
+      const val = scaleCommon(attacker, 8);
       markTriggered(attackerSlot, 'mind_games');
-      dmg += 8;
-      breakdown.push({ icon: '🎭', label: '심리전 (예고 적중)', value: '+8', accent: 'yellow' });
+      dmg += val;
+      breakdown.push({ icon: '🎭', label: '심리전 (예고 적중)', value: `+${val}`, accent: 'yellow' });
     }
 
-    // 4) 전투력 측정기: 상대 최다 사용 패(공동 1위 인정, 전부 0% 미발동) 카운터 승리 시 +7
-    if (attacker.augments.includes('power_scouter')) {
+    // 4) 전투력 측정기: 상대 최다 사용 패 카운터 승리 시 +7 (기본기 충실 시 +11)
+    if (hasAugment(attacker, 'power_scouter')) {
       const maxCount = Math.max(
         defenderPrevHist.rock,
         defenderPrevHist.scissors,
@@ -787,12 +835,13 @@ export function resolveRound(
         const mostUsedHands = ALL_HANDS.filter((h) => defenderPrevHist[h] === maxCount);
         const counteredHand = HAND_META[winningHand].beats;
         if (mostUsedHands.includes(counteredHand)) {
+          const val = scaleCommon(attacker, 7);
           markTriggered(attackerSlot, 'power_scouter');
-          dmg += 7;
+          dmg += val;
           breakdown.push({
             icon: '📊',
             label: '전투력 측정기 (패턴 카운터)',
-            value: '+7',
+            value: `+${val}`,
             accent: 'blue',
           });
         }
@@ -800,14 +849,14 @@ export function resolveRound(
     }
 
     // 5) 또 내야지: 직전 라운드와 같은 패로 연속 승리 시 +15
-    if (attacker.augments.includes('play_it_again') && prevWonHand === winningHand) {
+    if (hasAugment(attacker, 'play_it_again') && prevWonHand === winningHand) {
       markTriggered(attackerSlot, 'play_it_again');
       dmg += 15;
       breakdown.push({ icon: '🔁', label: '또 내야지', value: '+15', accent: 'purple' });
     }
 
     // 6) 피버타임: 연승당 +9 (2연승 +9, 3연승 +18...)
-    if (attacker.augments.includes('fever_time') && attacker.winStreak >= 2) {
+    if (hasAugment(attacker, 'fever_time') && attacker.winStreak >= 2) {
       markTriggered(attackerSlot, 'fever_time');
       const bonus = (attacker.winStreak - 1) * 9;
       dmg += bonus;
@@ -820,7 +869,7 @@ export function resolveRound(
     }
 
     // 7) 화난 광전사: 잃은 체력 10마다 +3 (최대 +27)
-    if (attacker.augments.includes('angry_berserker')) {
+    if (hasAugment(attacker, 'angry_berserker')) {
       const missing = Math.max(0, attacker.maxHp - attacker.hp);
       const stacks = Math.min(9, Math.floor(missing / 10));
       if (stacks > 0) {
@@ -831,32 +880,34 @@ export function resolveRound(
       }
     }
 
-    // 7b) 아드레날린: 획득 후 3라운드 동안 승리 시 +10
-    if (attacker.augments.includes('adrenaline') && (attacker.adrenalineRoundsLeft ?? 0) > 0) {
+    // 7b) 아드레날린: 획득 후 3라운드 동안 승리 시 +10 (기본기 충실 시 +15)
+    if (hasAugment(attacker, 'adrenaline') && (attacker.adrenalineRoundsLeft ?? 0) > 0) {
+      const val = scaleCommon(attacker, 10);
       markTriggered(attackerSlot, 'adrenaline');
-      dmg += 10;
+      dmg += val;
       breakdown.push({
         icon: '💉',
         label: `아드레날린 (남은 ${attacker.adrenalineRoundsLeft}R)`,
-        value: '+10',
+        value: `+${val}`,
         accent: 'red',
       });
     }
 
-    // 7c) 유연한 사고: 직전 라운드와 다른 패로 승리 시 +6
+    // 7c) 유연한 사고: 직전 라운드와 다른 패로 승리 시 +6 (기본기 충실 시 +9)
     if (
-      attacker.augments.includes('flexible_mind') &&
+      hasAugment(attacker, 'flexible_mind') &&
       attackerPrevHand !== null &&
       attackerPrevHand !== winningHand
     ) {
+      const val = scaleCommon(attacker, 6);
       markTriggered(attackerSlot, 'flexible_mind');
-      dmg += 6;
-      breakdown.push({ icon: '🧠', label: '유연한 사고 (다른 패)', value: '+6', accent: 'blue' });
+      dmg += val;
+      breakdown.push({ icon: '🧠', label: '유연한 사고 (다른 패)', value: `+${val}`, accent: 'blue' });
     }
 
     // 7d) 따라쟁이: 직전 라운드에 상대가 낸 패와 같은 패로 승리 시 +10
     if (
-      attacker.augments.includes('copycat') &&
+      hasAugment(attacker, 'copycat') &&
       defenderPrevHand !== null &&
       defenderPrevHand === winningHand
     ) {
@@ -866,28 +917,28 @@ export function resolveRound(
     }
 
     // 7e) 처형자: 상대 체력 <= 40일 때 승리 시 +9
-    if (attacker.augments.includes('executioner') && defender.hp <= 40) {
+    if (hasAugment(attacker, 'executioner') && defender.hp <= 40) {
       markTriggered(attackerSlot, 'executioner');
       dmg += 9;
       breakdown.push({ icon: '🪓', label: '처형자 (상대 체력≤40)', value: '+9', accent: 'red' });
     }
 
     // 7f) 언더독: 내 체력이 상대보다 낮을 때 승리 시 +8
-    if (attacker.augments.includes('underdog') && attacker.hp < defender.hp) {
+    if (hasAugment(attacker, 'underdog') && attacker.hp < defender.hp) {
       markTriggered(attackerSlot, 'underdog');
       dmg += 8;
       breakdown.push({ icon: '🐶', label: '언더독 (체력 열세)', value: '+8', accent: 'yellow' });
     }
 
     // 7h) 복수극: 직전 라운드 패배 직후 승리 시 +11
-    if (attacker.augments.includes('revenge') && attackerPrevLost) {
+    if (hasAugment(attacker, 'revenge') && attackerPrevLost) {
       markTriggered(attackerSlot, 'revenge');
       dmg += 11;
       breakdown.push({ icon: '🗡️', label: '복수극 (패배 후 반격)', value: '+11', accent: 'red' });
     }
 
     // 7i) 나비효과: 승리한 다음 라운드부터 승리당 영구 +5 누적 적용
-    if (attacker.augments.includes('butterfly_effect')) {
+    if (hasAugment(attacker, 'butterfly_effect')) {
       const currentStacks = attacker.butterflyStacks ?? 0;
       if (currentStacks > 0) {
         const bonus = currentStacks * 5;
@@ -905,7 +956,7 @@ export function resolveRound(
 
     // 8) 럭키 펀치: 30% 확률로 추가 피해량 +20
     let isLucky = false;
-    if (attacker.augments.includes('lucky_punch') && rng() < 0.3) {
+    if (hasAugment(attacker, 'lucky_punch') && rng() < 0.3) {
       isLucky = true;
       markTriggered(attackerSlot, 'lucky_punch');
       dmg += 20;
@@ -921,7 +972,7 @@ export function resolveRound(
     }
 
     // 9) 지금부터가 진짜: 내 체력 <= 30 시 승리 피해량 +15
-    if (attacker.augments.includes('now_for_real') && attacker.hp <= 30) {
+    if (hasAugment(attacker, 'now_for_real') && attacker.hp <= 30) {
       markTriggered(attackerSlot, 'now_for_real');
       dmg += 15;
       breakdown.push({
@@ -938,9 +989,10 @@ export function resolveRound(
       };
     }
 
-    // 10) 단단한 방패: 패배 시 받는 피해량 -6 (최소 4)
-    if (defender.augments.includes('sturdy_shield')) {
-      const reduced = Math.max(4, dmg - 6);
+    // 10) 단단한 방패: 패배 시 받는 피해량 -6 (기본기 충실 시 -9, 최소 4)
+    if (hasAugment(defender, 'sturdy_shield')) {
+      const blockAmt = scaleCommon(defender, 6);
+      const reduced = Math.max(4, dmg - blockAmt);
       const diff = dmg - reduced;
       dmg = reduced;
       if (diff > 0) {
@@ -955,7 +1007,7 @@ export function resolveRound(
     }
 
     // 11) 미친 단단한 방패: 충전 시 패배 피해량 상한 최대 10으로 제한
-    if (defender.shieldReady) {
+    if (!isFairPlayActive && defender.shieldReady) {
       markTriggered(defenderSlot, 'insane_shield');
       defender.shieldReady = false;
       defender.shieldCooldown = 3;
@@ -998,7 +1050,7 @@ export function resolveRound(
     dealDamage(defenderSlot, dmg);
 
     // 12) 가시 갑옷: 패배 시 받은 피해량의 30% 반사
-    if (defender.augments.includes('thorns_armor') && dmg > 0) {
+    if (hasAugment(defender, 'thorns_armor') && dmg > 0) {
       const reflectDmg = Math.round(dmg * 0.3);
       if (reflectDmg > 0) {
         markTriggered(defenderSlot, 'thorns_armor');
@@ -1014,7 +1066,7 @@ export function resolveRound(
     }
 
     // 13) 흡혈귀: 상대에게 가한 피해량의 35% 회복
-    if (attacker.augments.includes('vampire') && dmg > 0) {
+    if (hasAugment(attacker, 'vampire') && dmg > 0) {
       const vampHeal = Math.round(dmg * 0.35);
       if (vampHeal > 0) {
         markTriggered(attackerSlot, 'vampire');
@@ -1029,17 +1081,18 @@ export function resolveRound(
       }
     }
 
-    // 14) 응급 처치: 라운드 승리 시 체력 +5
-    if (attacker.augments.includes('first_aid')) {
+    // 14) 응급 처치: 라운드 승리 시 체력 +5 (기본기 충실 시 +8)
+    if (hasAugment(attacker, 'first_aid')) {
+      const healAmt = scaleCommon(attacker, 5);
       markTriggered(attackerSlot, 'first_aid');
-      healPlayer(attackerSlot, 5);
+      healPlayer(attackerSlot, healAmt);
       breakdown.push({
         icon: '🩹',
         label: `${attacker.name} 응급 처치`,
-        value: '체력 +5',
+        value: `체력 +${healAmt}`,
         accent: 'green',
       });
-      pushPopup(attackerSlot, '+5', 'heal', '응급 처치');
+      pushPopup(attackerSlot, `+${healAmt}`, 'heal', '응급 처치');
     }
   }
 
@@ -1049,7 +1102,7 @@ export function resolveRound(
     victimSlot: PlayerSlot,
     enemySlot: PlayerSlot,
   ) => {
-    if (victim.hp <= 0 && victim.augments.includes('last_spark') && !victim.phoenixUsed) {
+    if (victim.hp <= 0 && hasAugment(victim, 'last_spark') && !victim.phoenixUsed) {
       victim.phoenixUsed = true;
       victim.hp = 20;
       markTriggered(victimSlot, 'last_spark');
@@ -1176,8 +1229,10 @@ export function resolveRound(
     }
   };
 
-  tickCooldowns(nextP1, p1JustConsumedShield, p1JustTriggeredMjp);
-  tickCooldowns(nextP2, p2JustConsumedShield, p2JustTriggeredMjp);
+  if (!isFairPlayActive) {
+    tickCooldowns(nextP1, p1JustConsumedShield, p1JustTriggeredMjp);
+    tickCooldowns(nextP2, p2JustConsumedShield, p2JustTriggeredMjp);
+  }
 
   // Match Winner Check
   let matchWinner: PlayerSlot | 'draw' | null = null;
@@ -1240,6 +1295,7 @@ export function resolveRound(
     nextP2,
     nextConsecutiveDraws,
     nextMjpState: null,
+    nextFairPlayRoundsLeft,
     matchWinner,
   };
 }
@@ -1257,17 +1313,48 @@ export function finalizeAugmentDraft(
   p1AugmentId: string,
   p2AugmentId: string,
   rng: () => number = Math.random,
+  mode: GameMode = 'random',
 ): MatchState {
   let nextP1 = state.p1;
   let nextP2 = state.p2;
   const notices: string[] = [];
 
-  if (p1AugmentId !== 'thief') {
-    nextP1 = applyAugmentEquip(nextP1, p1AugmentId);
-  }
-  if (p2AugmentId !== 'thief') {
-    nextP2 = applyAugmentEquip(nextP2, p2AugmentId);
-  }
+  const applyStandardOrAlchemy = (player: PlayerState, augId: string): PlayerState => {
+    if (augId === '__DONE__' || augId === 'thief') return player;
+    if (augId === 'alchemy') {
+      const commonOwned = player.augments.filter((id) => AUGMENT_MAP[id]?.tier === 'common');
+      let updated = player;
+      let removedName = '';
+      if (commonOwned.length > 0) {
+        const removeId = commonOwned[Math.floor(rng() * commonOwned.length)];
+        removedName = AUGMENT_MAP[removeId]?.name ?? removeId;
+        updated = removeAugmentFromPlayer(updated, removeId);
+      }
+      const epicPool = AUGMENTS.filter(
+        (a) =>
+          a.tier === 'epic' &&
+          a.id !== 'blood_pact' &&
+          !updated.augments.includes(a.id),
+      );
+      if (epicPool.length > 0) {
+        const gained = epicPool[Math.floor(rng() * epicPool.length)];
+        updated = applyAugmentEquip(updated, gained.id);
+        if (removedName) {
+          notices.push(`⚗️ ${updated.name}: [${removedName}] → [${gained.icon} ${gained.name}] 연금술 변환!`);
+        } else {
+          notices.push(`⚗️ ${updated.name}: [${gained.icon} ${gained.name}] 획득!`);
+        }
+      } else {
+        updated = { ...updated, hp: Math.min(updated.maxHp, updated.hp + 15) };
+        notices.push(`⚗️ ${updated.name} 연금술: 체력 +15 회복!`);
+      }
+      return updated;
+    }
+    return applyAugmentEquip(player, augId);
+  };
+
+  nextP1 = applyStandardOrAlchemy(nextP1, p1AugmentId);
+  nextP2 = applyStandardOrAlchemy(nextP2, p2AugmentId);
 
   const executeTheft = (
     thief: PlayerState,
@@ -1315,10 +1402,77 @@ export function finalizeAugmentDraft(
     nextP1 = res.victim;
   }
 
+  let nextFairPlayRoundsLeft = state.fairPlayRoundsLeft ?? 0;
+  if (p1AugmentId === 'fair_play' || p2AugmentId === 'fair_play') {
+    nextFairPlayRoundsLeft = 2;
+    notices.push('⚖️ 정정당당 발동! 다음 2라운드 동안 모든 증강 효과 비활성화!');
+  }
+
+  const p1NeedsBonusDraft = p1AugmentId === 'blood_pact';
+  const p2NeedsBonusDraft = p2AugmentId === 'blood_pact';
+
+  if (p1NeedsBonusDraft || p2NeedsBonusDraft) {
+    const bonusTierSlots = rollTierSlots(state.round, rng);
+    const nextP1Choices = p1NeedsBonusDraft
+      ? rollAugmentChoices(
+          nextP1.augments,
+          nextP2.augments,
+          state.round,
+          mode,
+          bonusTierSlots,
+          [],
+          rng,
+          Boolean(nextP1.usedThief),
+          nextP1.hp,
+        )
+      : state.p1DraftChoices;
+    const nextP2Choices = p2NeedsBonusDraft
+      ? rollAugmentChoices(
+          nextP2.augments,
+          nextP1.augments,
+          state.round,
+          mode,
+          bonusTierSlots,
+          [],
+          rng,
+          Boolean(nextP2.usedThief),
+          nextP2.hp,
+        )
+      : state.p2DraftChoices;
+
+    if (p1NeedsBonusDraft) notices.push(`🩸 ${nextP1.name} 피의 계약 발동! (체력 -20, 추가 증강 선택)`);
+    if (p2NeedsBonusDraft) notices.push(`🩸 ${nextP2.name} 피의 계약 발동! (체력 -20, 추가 증강 선택)`);
+
+    const canContinueDraft =
+      (p1NeedsBonusDraft && nextP1Choices.length > 0) ||
+      (p2NeedsBonusDraft && nextP2Choices.length > 0);
+
+    if (canContinueDraft) {
+      return {
+        ...state,
+        p1: nextP1,
+        p2: nextP2,
+        fairPlayRoundsLeft: nextFairPlayRoundsLeft,
+        p1Bluff: null,
+        p2Bluff: null,
+        draftNotice: notices.length > 0 ? notices.join(' / ') : null,
+        p1DraftChoices: nextP1Choices,
+        p2DraftChoices: nextP2Choices,
+        p1DraftPicked: p1NeedsBonusDraft && nextP1Choices.length > 0 ? null : '__DONE__',
+        p2DraftPicked: p2NeedsBonusDraft && nextP2Choices.length > 0 ? null : '__DONE__',
+        p1Choice: null,
+        p2Choice: null,
+        phase: 'augment_draft',
+        localTurn: p1NeedsBonusDraft ? 'p1' : 'p2',
+      };
+    }
+  }
+
   return {
     ...state,
     p1: nextP1,
     p2: nextP2,
+    fairPlayRoundsLeft: nextFairPlayRoundsLeft,
     p1Bluff: null,
     p2Bluff: null,
     draftNotice: notices.length > 0 ? notices.join(' / ') : null,
@@ -1398,6 +1552,7 @@ export function advanceAfterReveal(
     [],
     rng,
     Boolean(res.nextP1.usedThief),
+    res.nextP1.hp,
   );
   const p2Choices = rollAugmentChoices(
     res.nextP2.augments,
@@ -1408,6 +1563,7 @@ export function advanceAfterReveal(
     [],
     rng,
     Boolean(res.nextP2.usedThief),
+    res.nextP2.hp,
   );
 
   const needsDraft =
@@ -1422,6 +1578,7 @@ export function advanceAfterReveal(
       p2: res.nextP2,
       consecutiveDraws: res.nextConsecutiveDraws,
       mjpState: null,
+      fairPlayRoundsLeft: res.nextFairPlayRoundsLeft ?? state.fairPlayRoundsLeft ?? 0,
       p1Bluff: null,
       p2Bluff: null,
       draftNotice: null,
@@ -1443,6 +1600,7 @@ export function advanceAfterReveal(
     p2: res.nextP2,
     consecutiveDraws: res.nextConsecutiveDraws,
     mjpState: null,
+    fairPlayRoundsLeft: res.nextFairPlayRoundsLeft ?? state.fairPlayRoundsLeft ?? 0,
     p1Bluff: null,
     p2Bluff: null,
     draftNotice: null,
