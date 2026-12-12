@@ -1412,4 +1412,40 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.claim_xmas_win_reward() TO authenticated;
 
+-- ============================================================
+-- DEV HELPER (Supabase SQL Editor 전용 — 클라이언트 호출 불가)
+-- 사용법: SELECT public.dev_unlock_all_bgs('본인닉네임');
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.dev_unlock_all_bgs(
+  p_nickname text
+)
+RETURNS text[]
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_all_bgs text[] := ARRAY[
+    'default_cream', 'blueprint_grid', 'retro_stripe', 'checker_duel', 'comic_halftone',
+    'casino_felt', 'arctic_frost', 'mint_breeze', 'sunset_coral', 'botanical_sage',
+    'indigo_wave', 'volcanic_ember', 'golden_luxury', 'matrix_code', 'obsidian_royal',
+    'midnight_neon', 'cosmic_aurora', 'prism_holo', 'christmas_eve'
+  ]::text[];
+  v_updated text[];
+BEGIN
+  UPDATE public.profiles
+  SET owned_bgs = v_all_bgs
+  WHERE nickname = p_nickname
+  RETURNING owned_bgs INTO v_updated;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION '해당 닉네임의 프로필을 찾을 수 없습니다: %', p_nickname;
+  END IF;
+
+  RETURN v_updated;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.dev_unlock_all_bgs(text) FROM PUBLIC, anon, authenticated;
+
 NOTIFY pgrst, 'reload schema';
