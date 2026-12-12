@@ -308,11 +308,25 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       if (settings.shakeEnabled) {
         setShakeClass('animate-shake-heavy');
       }
+      const notice = state.draftNotice;
+      const isThief = notice.includes('🦝');
+      const isAlchemy = notice.includes('⚗️');
+      const isBloodPact = notice.includes('🩸');
+      const isFairPlay = notice.includes('⚖️');
+      const flashMeta = isThief
+        ? { icon: '🦝', title: '증강 도둑!!', theme: 'rainbow' as const }
+        : isAlchemy
+          ? { icon: '⚗️', title: '연금술 발동!!', theme: 'purple' as const }
+          : isBloodPact
+            ? { icon: '🩸', title: '피의 계약!!', theme: 'red' as const }
+            : isFairPlay
+              ? { icon: '⚖️', title: '정정당당!!', theme: 'gold' as const }
+              : { icon: '✨', title: '특수 증강 발동!!', theme: 'gold' as const };
       setActiveFlash({
-        icon: '🦝',
-        title: '증강 도둑!!',
-        subtitle: state.draftNotice.replace(/^🦝\s*/, ''),
-        theme: 'rainbow',
+        icon: flashMeta.icon,
+        title: flashMeta.title,
+        subtitle: notice.replace(/^(🦝|⚗️|🩸|⚖️)\s*/, ''),
+        theme: flashMeta.theme,
       });
       const t1 = window.setTimeout(() => setShakeClass(''), 650);
       const t2 = window.setTimeout(() => setActiveFlash(null), 1600);
@@ -745,6 +759,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           accentColor="blue"
           align="left"
           bgId={leftBgId}
+          hideTier
           augmentsExpanded={augmentsExpanded}
           onToggleAugmentsExpanded={() => setAugmentsExpanded((prev) => !prev)}
           isActiveTurn={

@@ -18,10 +18,51 @@ class BgmManager {
   private enabled = true;
   private baseVolume = 0.36;
   private listenersBound = false;
+  private fadeTimer: number | null = null;
 
   private resolveSrc(track: BgmTrack): string {
     if (track === 'battle') return BGM_URLS.battle;
     return isWinterHolidaySeason() ? BGM_URLS.main_holiday : BGM_URLS.main;
+  }
+
+  private clearFade(): void {
+    if (this.fadeTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
+  private fadeVolume(
+    toVolume: number,
+    durationMs: number,
+    onDone?: () => void,
+  ): void {
+    const el = this.audio;
+    if (!el || typeof window === 'undefined') {
+      onDone?.();
+      return;
+    }
+    this.clearFade();
+    const fromVolume = el.volume;
+    if (durationMs <= 0 || Math.abs(toVolume - fromVolume) < 0.005) {
+      el.volume = Math.max(0, Math.min(1, toVolume));
+      onDone?.();
+      return;
+    }
+
+    const stepMs = 30;
+    const totalSteps = Math.max(1, Math.round(durationMs / stepMs));
+    let step = 0;
+
+    this.fadeTimer = window.setInterval(() => {
+      step += 1;
+      const ratio = Math.min(1, step / totalSteps);
+      el.volume = Math.max(0, Math.min(1, fromVolume + (toVolume - fromVolume) * ratio));
+      if (ratio >= 1) {
+        this.clearFade();
+        onDone?.();
+      }
+    }, stepMs);
   }
 
   private ensureAudio(): HTMLAudioElement | null {
@@ -30,7 +71,7 @@ class BgmManager {
       const el = new Audio();
       el.loop = true;
       el.preload = 'auto';
-      el.volume = this.baseVolume;
+      el.volume = 0;
       this.audio = el;
     }
     this.bindGlobalListeners();
@@ -43,16 +84,17 @@ class BgmManager {
 
     const unlockAndPlay = () => {
       if (!this.enabled || !this.currentTrack) return;
-      this.tryPlay();
+      this.tryPlayWithFade();
     };
 
     const handleVisibility = () => {
       const el = this.audio;
       if (!el) return;
       if (document.visibilityState === 'hidden') {
+        this.clearFade();
         el.pause();
       } else if (document.visibilityState === 'visible' && this.enabled && this.currentTrack) {
-        this.tryPlay();
+        this.tryPlayWithFade();
       }
     };
 
@@ -61,14 +103,20 @@ class BgmManager {
     document.addEventListener('visibilitychange', handleVisibility);
   }
 
-  private tryPlay(): void {
+  private tryPlayWithFade(): void {
     const el = this.ensureAudio();
     if (!el || !this.enabled || !this.currentSrc) return;
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     if (!el.paused) return;
-    el.play().catch(() => {
-      // Browser autoplay policy blocked until user gesture; global listener will retry.
-    });
+    el.volume = 0;
+    el
+      .play()
+      .then(() => {
+        this.fadeVolume(this.baseVolume, 550);
+      })
+      .catch(() => {
+        // Browser autoplay policy blocked until user gesture; global listener will retry.
+      });
   }
 
   public setTrack(track: BgmTrack): void {
@@ -78,17 +126,26 @@ class BgmManager {
     const el = this.ensureAudio();
     if (!el) return;
 
-    if (this.currentSrc !== nextSrc) {
+    if (this.currentSrc === nextSrc) {
+      if (this.enabled) this.tryPlayWithFade();
+      return;
+    }
+
+    const switchToNext = () => {
+      if (this.currentTrack !== track) return;
       this.currentSrc = nextSrc;
       el.pause();
       el.src = nextSrc;
       el.currentTime = 0;
-    }
+      if (this.enabled) {
+        this.tryPlayWithFade();
+      }
+    };
 
-    if (this.enabled) {
-      this.tryPlay();
+    if (!el.paused && el.volume > 0.01) {
+      this.fadeVolume(0, 420, switchToNext);
     } else {
-      el.pause();
+      switchToNext();
     }
   }
 
@@ -102,9 +159,16 @@ class BgmManager {
         this.currentSrc = this.resolveSrc(this.currentTrack);
         el.src = this.currentSrc;
       }
-      this.tryPlay();
+      this.tryPlayWithFade();
     } else {
-      el.pause();
+      if (!el.paused) {
+        this.fadeVolume(0, 300, () => {
+          if (!this.enabled) el.pause();
+        });
+      } else {
+        this.clearFade();
+        el.pause();
+      }
     }
   }
 
