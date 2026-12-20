@@ -414,7 +414,7 @@ export const AUGMENTS: AugmentDef[] = [
     tier: 'legendary',
     icon: '⚗️',
     shortTag: '증강 2개 제거 / +60♥',
-    description: '가장 오래된 증강 2개를 제거하고, 체력 60을 회복합니다. (오버 체력 가능)',
+    description: '가장 오래된 증강 2개를 제거하고, 체력 60을 회복합니다. (최대 체력 초과 가능)',
   },
 ];
 
