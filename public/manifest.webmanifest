@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "증강 가위바위보 — Augmented RPS",
+  "name": "증강 가위바위보",
   "short_name": "증강 가위바위보",
-  "description": "매 2라운드마다 랜덤 증강 카드로 규칙을 뒤집는 네오 브루탈리즘 실시간 가위바위보 대전 게임",
+  "description": "34종의 증강 카드로 판을 뒤집는 실시간 1:1 심리전 가위바위보 웹게임",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -19,7 +19,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icon-192.png",
+      "src": "/icon-192-maskable.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
@@ -31,16 +31,10 @@
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

@@ -15,6 +15,7 @@ import {
   LogIn,
   LogOut,
   Trophy,
+  Download,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
@@ -26,6 +27,7 @@ import { getTierByRating } from '../data/tiers';
 import { isChristmasEventActive } from '../data/christmasEvent';
 import { sound } from '../utils/sound';
 import { bgm } from '../utils/bgm';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 
 const SNOWFLAKES = Array.from({ length: 28 }, (_, i) => ({
   id: i,
@@ -122,6 +124,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [guideOpen, setGuideOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState<'terms' | 'privacy' | null>(null);
+  const pwa = usePwaInstall();
 
   useEffect(() => {
     if (profile?.nickname) {
@@ -852,6 +855,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <Settings className="h-4 w-4 stroke-[2.8]" />
           <span>설정</span>
         </button>
+
+        {pwa.canInstall && (
+          <button
+            type="button"
+            onClick={() => {
+              sound.playClick();
+              void pwa.promptInstall();
+            }}
+            className="brutal-btn col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFD60A] px-3.5 py-2.5 text-xs font-black text-black sm:col-auto sm:gap-2 sm:px-5 sm:text-sm"
+          >
+            <Download className="h-4 w-4 stroke-[2.8]" />
+            <span>앱 설치</span>
+          </button>
+        )}
       </footer>
 
       {/* 10s Random Matchmaking Searching Modal */}
