@@ -167,6 +167,15 @@ export const AUGMENTS: AugmentDef[] = [
     shortTag: '다른 패 승리 +6',
     description: '이전 라운드와 다른 패를 내서 승리 시 피해량이 6 증가합니다.',
   },
+  {
+    id: 'keep_lead',
+    name: '굳히기',
+    enName: 'KEEP LEAD',
+    tier: 'common',
+    icon: '🔒',
+    shortTag: '체력≥70 +6',
+    description: '내 체력이 70 이상일 때 승리 시 피해량이 6 증가합니다.',
+  },
 
   // ================= 희귀 / RARE (8종) =================
   {
@@ -333,6 +342,15 @@ export const AUGMENTS: AugmentDef[] = [
     shortTag: '-20♥ / 나머지 2장 획득',
     description: '체력을 20 소모하는 대신, 나머지 증강 2장을 모두 획득합니다.',
   },
+  {
+    id: 'hot_potato',
+    name: '폭탄 돌리기',
+    enName: 'HOT POTATO',
+    tier: 'epic',
+    icon: '💣',
+    shortTag: '폭탄 20 / 3턴',
+    description: '상대에게 피해량 20의 폭탄을 넘깁니다. 폭탄은 패배자에게 넘어가며, 3턴 뒤에 터집니다.',
+  },
 
   // ================= 전설 / LEGENDARY (5종) =================
   {
@@ -395,8 +413,8 @@ export const AUGMENTS: AugmentDef[] = [
     enName: 'ALCHEMY',
     tier: 'legendary',
     icon: '⚗️',
-    shortTag: '일반→영웅 변환',
-    description: '획득 시 보유한 일반 등급 증강 1개를 무작위로 제거하고, 무작위 영웅 등급 증강 1개를 즉시 얻습니다.',
+    shortTag: '증강 2개 제거 / +60♥',
+    description: '가장 오래된 증강 2개를 제거하고, 체력 60을 회복합니다. (오버 체력 가능)',
   },
 ];
 

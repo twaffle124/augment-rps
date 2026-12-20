@@ -314,19 +314,22 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       const isAlchemy = notice.includes('⚗️');
       const isBloodPact = notice.includes('🩸');
       const isFairPlay = notice.includes('⚖️');
+      const isHotPotato = notice.includes('💣');
       const flashMeta = isThief
         ? { icon: '🦝', title: '증강 도둑!!', theme: 'rainbow' as const }
         : isAlchemy
           ? { icon: '⚗️', title: '연금술 발동!!', theme: 'purple' as const }
           : isBloodPact
             ? { icon: '🩸', title: '피의 계약!!', theme: 'red' as const }
-            : isFairPlay
-              ? { icon: '⚖️', title: '정정당당!!', theme: 'gold' as const }
-              : { icon: '✨', title: '특수 증강 발동!!', theme: 'gold' as const };
+            : isHotPotato
+              ? { icon: '💣', title: '폭탄 투척!!', theme: 'red' as const }
+              : isFairPlay
+                ? { icon: '⚖️', title: '정정당당!!', theme: 'gold' as const }
+                : { icon: '✨', title: '특수 증강 발동!!', theme: 'gold' as const };
       setActiveFlash({
         icon: flashMeta.icon,
         title: flashMeta.title,
-        subtitle: notice.replace(/^(🦝|⚗️|🩸|⚖️)\s*/, ''),
+        subtitle: notice.replace(/^(🦝|⚗️|🩸|⚖️|💣)\s*/, ''),
         theme: flashMeta.theme,
       });
       const t1 = window.setTimeout(() => setShakeClass(''), 650);

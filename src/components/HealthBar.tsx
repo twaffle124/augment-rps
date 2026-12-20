@@ -61,14 +61,18 @@ export const HealthBar: React.FC<HealthBarProps> = ({
   }, [hpPct]);
 
   const isLowHp = player.hp <= 30 && player.hp > 0;
+  const isOverheal = player.hp > player.maxHp;
+  const bombTurns = player.bombTurnsLeft ?? 0;
 
   const badgeColor =
     accentColor === 'blue' ? 'bg-[#2563EB] text-white' : 'bg-[#FF4D4D] text-white';
-  const hpFillColor = isLowHp
-    ? 'bg-[#FF4D4D]'
-    : accentColor === 'blue'
-      ? 'bg-[#2563EB]'
-      : 'bg-[#FF4D4D]';
+  const hpFillColor = isOverheal
+    ? 'bg-[#22C55E]'
+    : isLowHp
+      ? 'bg-[#FF4D4D]'
+      : accentColor === 'blue'
+        ? 'bg-[#2563EB]'
+        : 'bg-[#FF4D4D]';
 
   return (
     <div
@@ -125,17 +129,41 @@ export const HealthBar: React.FC<HealthBarProps> = ({
           })()}
         </div>
 
-        <div className="flex shrink-0 items-baseline gap-0.5 rounded-lg border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 sm:gap-1 sm:px-2.5">
-          <span
-            className={`font-num text-sm font-black leading-none sm:text-2xl ${
-              isLowHp ? 'text-[#FF4D4D]' : 'text-black'
-            }`}
-          >
-            {player.hp}
-          </span>
-          <span className="font-num text-[10px] font-bold text-neutral-600 sm:text-xs">
-            /{player.maxHp}
-          </span>
+        <div
+          className={`flex shrink-0 items-center gap-1 sm:gap-1.5 ${
+            align === 'right' ? 'flex-row-reverse' : ''
+          }`}
+        >
+          {bombTurns > 0 && (
+            <span
+              className={`inline-flex shrink-0 items-center gap-0.5 rounded-lg border-2 border-black px-1.5 py-0.5 font-num text-[10px] font-black shadow-[2px_2px_0px_#111] sm:px-2 sm:text-xs ${
+                bombTurns === 1
+                  ? 'animate-pulse bg-[#FF4D4D] text-white'
+                  : 'bg-[#FFD60A] text-black'
+              }`}
+              title={`폭탄 보유 중! ${bombTurns}턴 후 피해량 20 폭발 (승리 시 상대에게 넘김)`}
+            >
+              <span>💣</span>
+              <span>{bombTurns}</span>
+              <span className="hidden sm:inline">턴</span>
+            </span>
+          )}
+          <div className="flex shrink-0 items-baseline gap-0.5 rounded-lg border-2 border-black bg-[#F4F1EA] px-1.5 py-0.5 sm:gap-1 sm:px-2.5">
+            <span
+              className={`font-num text-sm font-black leading-none sm:text-2xl ${
+                isOverheal
+                  ? 'text-[#16A34A]'
+                  : isLowHp
+                    ? 'text-[#FF4D4D]'
+                    : 'text-black'
+              }`}
+            >
+              {player.hp}
+            </span>
+            <span className="font-num text-[10px] font-bold text-neutral-600 sm:text-xs">
+              /{player.maxHp}
+            </span>
+          </div>
         </div>
       </div>
 

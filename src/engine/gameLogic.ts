@@ -61,6 +61,8 @@ export function createInitialPlayer(
     usedBloodPact: false,
     usedAdrenaline: false,
     usedFairPlay: false,
+    usedHotPotato: false,
+    bombTurnsLeft: 0,
     adrenalineRoundsLeft: 0,
     lostLastRound: false,
     butterflyStacks: 0,
@@ -134,6 +136,7 @@ export function getExcludedUsedIds(player: PlayerState): string[] {
   if (player.usedBloodPact) excluded.push('blood_pact');
   if (player.usedAdrenaline) excluded.push('adrenaline');
   if (player.usedFairPlay) excluded.push('fair_play');
+  if (player.usedHotPotato) excluded.push('hot_potato');
   return excluded;
 }
 
@@ -150,7 +153,6 @@ export function rollAugmentChoices(
   consumedIds: string[] = [],
 ): string[] {
   const stealableCount = getStealableAugments(ownedIds, opponentOwnedIds).length;
-  const hasCommonAugment = ownedIds.some((id) => AUGMENT_MAP[id]?.tier === 'common');
 
   const baseEligible = AUGMENTS.filter((a) => {
     if (ownedIds.includes(a.id)) return false;
@@ -161,8 +163,8 @@ export function rollAugmentChoices(
     if (a.id === 'thief' && (usedThief || stealableCount === 0)) return false;
     // 체력이 20 이하이면 '피의 계약' 제외
     if (a.id === 'blood_pact' && playerHp !== undefined && playerHp <= 20) return false;
-    // 보유한 일반 등급 증강이 없으면 '연금술' 제외
-    if (a.id === 'alchemy' && !hasCommonAugment) return false;
+    // 보유한 증강이 2개 미만이면 '연금술' 제외
+    if (a.id === 'alchemy' && ownedIds.length < 2) return false;
     return true;
   });
 
@@ -258,7 +260,7 @@ export function applyImmediateAugmentEffect(
 
   if (augmentId === 'first_aid') {
     const healAmt = next.augments.includes('solid_basics') ? 15 : 10;
-    next.hp = Math.min(next.maxHp, next.hp + healAmt);
+    next.hp = Math.max(next.hp, Math.min(next.maxHp, next.hp + healAmt));
   }
 
   // 또 돌려야지: 리롤 횟수 +2회 획득
@@ -406,7 +408,7 @@ export function rerollDraftForPlayer(
   );
 
   const healedHp = player.augments.includes('reroll_again')
-    ? Math.min(player.maxHp, player.hp + 5)
+    ? Math.max(player.hp, Math.min(player.maxHp, player.hp + 5))
     : player.hp;
 
   const updatedPlayer: PlayerState = {
@@ -946,6 +948,14 @@ export function resolveRound(
       breakdown.push({ icon: '🐶', label: '언더독 (체력 열세)', value: '+8', accent: 'yellow' });
     }
 
+    // 7g) 굳히기: 내 체력이 70 이상일 때 승리 시 +6 (기본기 충실 시 +9)
+    if (hasAugment(attacker, 'keep_lead') && attacker.hp >= 70) {
+      const val = scaleCommon(attacker, 6);
+      markTriggered(attackerSlot, 'keep_lead');
+      dmg += val;
+      breakdown.push({ icon: '🔒', label: '굳히기 (체력≥70)', value: `+${val}`, accent: 'blue' });
+    }
+
     // 7h) 복수극: 직전 라운드 패배 직후 승리 시 +11
     if (hasAugment(attacker, 'revenge') && attackerPrevLost) {
       markTriggered(attackerSlot, 'revenge');
@@ -1111,6 +1121,60 @@ export function resolveRound(
       pushPopup(attackerSlot, `+${healAmt}`, 'heal', '응급 처치');
     }
   }
+
+  // 14b) 폭탄 돌리기: 승패가 갈렸을 때 승자가 폭탄을 들고 있으면 패배자에게 넘긴 뒤, 남은 턴 차감 및 폭발
+  const p1BombBefore = nextP1.bombTurnsLeft ?? 0;
+  const p2BombBefore = nextP2.bombTurnsLeft ?? 0;
+  if (winner !== 'draw') {
+    if (winner === 'p1' && p1BombBefore > 0) {
+      nextP1.bombTurnsLeft = 0;
+      nextP2.bombTurnsLeft = p2BombBefore > 0 ? Math.min(p2BombBefore, p1BombBefore) : p1BombBefore;
+      breakdown.push({
+        icon: '💣',
+        label: `${nextP1.name} 폭탄 넘기기!`,
+        value: `→ ${nextP2.name}`,
+        accent: 'yellow',
+      });
+      pushPopup('p2', '폭탄 받음!', 'special', `${nextP1.name} 투척!`);
+    } else if (winner === 'p2' && p2BombBefore > 0) {
+      nextP2.bombTurnsLeft = 0;
+      nextP1.bombTurnsLeft = p1BombBefore > 0 ? Math.min(p1BombBefore, p2BombBefore) : p2BombBefore;
+      breakdown.push({
+        icon: '💣',
+        label: `${nextP2.name} 폭탄 넘기기!`,
+        value: `→ ${nextP1.name}`,
+        accent: 'yellow',
+      });
+      pushPopup('p1', '폭탄 받음!', 'special', `${nextP2.name} 투척!`);
+    }
+  }
+
+  const tickBomb = (pl: PlayerState, slot: PlayerSlot) => {
+    const turns = pl.bombTurnsLeft ?? 0;
+    if (turns <= 0) return;
+    const nextTurns = turns - 1;
+    if (nextTurns <= 0) {
+      pl.bombTurnsLeft = 0;
+      dealDamage(slot, 20);
+      breakdown.push({
+        icon: '💣',
+        label: `${pl.name} 폭탄 폭발!`,
+        value: '피해량 20',
+        accent: 'red',
+      });
+      pushPopup(slot, '-20', 'crit', '폭탄 폭발!!');
+      flashEvent = {
+        icon: '💣',
+        title: '폭탄 폭발!!',
+        subtitle: `${pl.name}에게 폭탄 피해 20 작렬!`,
+        theme: 'red',
+      };
+    } else {
+      pl.bombTurnsLeft = nextTurns;
+    }
+  };
+  tickBomb(nextP1, 'p1');
+  tickBomb(nextP2, 'p2');
 
   // 15) 마지막 불꽃: 체력 0 이하 시 1회 한정 체력 20 부활 + 반격 피해량 10
   const checkLastSpark = (
@@ -1336,33 +1400,22 @@ export function finalizeAugmentDraft(
   const notices: string[] = [];
 
   const applyStandardOrAlchemy = (player: PlayerState, augId: string): PlayerState => {
-    if (augId === 'thief') return player;
+    if (augId === 'thief' || augId === 'hot_potato') return player;
     if (augId === 'alchemy') {
-      const commonOwned = player.augments.filter((id) => AUGMENT_MAP[id]?.tier === 'common');
+      const toRemove = player.augments.slice(0, 2);
       let updated = player;
-      let removedName = '';
-      if (commonOwned.length > 0) {
-        const removeId = commonOwned[Math.floor(rng() * commonOwned.length)];
-        removedName = AUGMENT_MAP[removeId]?.name ?? removeId;
+      const removedNames: string[] = [];
+      for (const removeId of toRemove) {
+        removedNames.push(AUGMENT_MAP[removeId]?.name ?? removeId);
         updated = removeAugmentFromPlayer(updated, removeId);
       }
-      const epicPool = AUGMENTS.filter(
-        (a) =>
-          a.tier === 'epic' &&
-          a.id !== 'blood_pact' &&
-          !updated.augments.includes(a.id),
-      );
-      if (epicPool.length > 0) {
-        const gained = epicPool[Math.floor(rng() * epicPool.length)];
-        updated = applyAugmentEquip(updated, gained.id);
-        if (removedName) {
-          notices.push(`⚗️ ${updated.name}: [${removedName}] → [${gained.icon} ${gained.name}] 연금술 변환!`);
-        } else {
-          notices.push(`⚗️ ${updated.name}: [${gained.icon} ${gained.name}] 획득!`);
-        }
+      updated = { ...updated, hp: updated.hp + 60 }; // 오버 체력 가능
+      if (removedNames.length > 0) {
+        notices.push(
+          `⚗️ ${updated.name} 연금술: [${removedNames.join(', ')}] 제거 → 체력 +60 회복!`,
+        );
       } else {
-        updated = { ...updated, hp: Math.min(updated.maxHp, updated.hp + 15) };
-        notices.push(`⚗️ ${updated.name} 연금술: 체력 +15 회복!`);
+        notices.push(`⚗️ ${updated.name} 연금술: 체력 +60 회복!`);
       }
       return updated;
     }
@@ -1452,6 +1505,17 @@ export function finalizeAugmentDraft(
   }
   for (const id of p2GrantedIds) {
     nextP2 = applyStandardOrAlchemy(nextP2, id);
+  }
+
+  if (p1GrantedIds.includes('hot_potato')) {
+    nextP1 = { ...nextP1, usedHotPotato: true };
+    nextP2 = { ...nextP2, bombTurnsLeft: 3 };
+    notices.push(`💣 ${nextP1.name} → ${nextP2.name}에게 폭탄(피해량 20, 3턴) 투척!`);
+  }
+  if (p2GrantedIds.includes('hot_potato')) {
+    nextP2 = { ...nextP2, usedHotPotato: true };
+    nextP1 = { ...nextP1, bombTurnsLeft: 3 };
+    notices.push(`💣 ${nextP2.name} → ${nextP1.name}에게 폭탄(피해량 20, 3턴) 투척!`);
   }
 
   let nextFairPlayRoundsLeft = state.fairPlayRoundsLeft ?? 0;

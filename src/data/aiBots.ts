@@ -103,6 +103,8 @@ const AUGMENT_PRIORITY: Record<string, number> = {
   blood_pact: 75,
   solid_basics: 84,
   alchemy: 85,
+  keep_lead: 58,
+  hot_potato: 78,
 };
 
 export function pickAiAugment(choices: string[]): string {

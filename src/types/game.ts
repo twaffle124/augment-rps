@@ -120,6 +120,8 @@ export interface PlayerState {
   usedBloodPact?: boolean;
   usedAdrenaline?: boolean;
   usedFairPlay?: boolean;
+  usedHotPotato?: boolean;
+  bombTurnsLeft?: number;
   adrenalineRoundsLeft?: number;
   lostLastRound?: boolean;
   butterflyStacks?: number;
