@@ -16,6 +16,7 @@ import {
   LogOut,
   Trophy,
   Download,
+  X,
 } from 'lucide-react';
 import { GameSettings, SkinId, UserProfile } from '../types/game';
 import { HandIcon } from './HandIcon';
@@ -124,6 +125,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [guideOpen, setGuideOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState<'terms' | 'privacy' | null>(null);
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
   const pwa = usePwaInstall();
 
   useEffect(() => {
@@ -238,6 +240,52 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               />
             ),
           )}
+        </div>
+      )}
+
+      {/* Top PWA Install Banner (hidden when already installed / standalone) */}
+      {pwa.canInstall && !installBannerDismissed && (
+        <div className="mb-2.5 flex items-center justify-between gap-2.5 rounded-xl border-[3px] border-black bg-[#FFD60A] px-3 py-2 shadow-[3px_3px_0px_#111] sm:mb-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/icon-192.png"
+              alt="증강 가위바위보 앱 아이콘"
+              className="h-9 w-9 shrink-0 rounded-lg border-2 border-black bg-[#FFFDF7] object-cover"
+            />
+            <div className="min-w-0">
+              <div className="truncate text-xs font-black text-black sm:text-sm">
+                증강 가위바위보 앱 설치
+              </div>
+              <div className="truncate text-[10px] font-bold text-black/75 sm:text-xs">
+                홈 화면에 추가해 전체 화면으로 바로 플레이!
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                void pwa.promptInstall();
+              }}
+              className="brutal-btn inline-flex items-center gap-1 rounded-lg bg-[#111111] px-3 py-1.5 text-xs font-black text-[#FFD60A]"
+            >
+              <Download className="h-3.5 w-3.5 stroke-[2.8]" />
+              <span>설치</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setInstallBannerDismissed(true);
+              }}
+              aria-label="배너 닫기"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border-2 border-black/30 bg-white/70 text-black hover:bg-white"
+            >
+              <X className="h-3.5 w-3.5 stroke-[3]" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -855,20 +903,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <Settings className="h-4 w-4 stroke-[2.8]" />
           <span>설정</span>
         </button>
-
-        {pwa.canInstall && (
-          <button
-            type="button"
-            onClick={() => {
-              sound.playClick();
-              void pwa.promptInstall();
-            }}
-            className="brutal-btn col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFD60A] px-3.5 py-2.5 text-xs font-black text-black sm:col-auto sm:gap-2 sm:px-5 sm:text-sm"
-          >
-            <Download className="h-4 w-4 stroke-[2.8]" />
-            <span>앱 설치</span>
-          </button>
-        )}
       </footer>
 
       {/* 10s Random Matchmaking Searching Modal */}
